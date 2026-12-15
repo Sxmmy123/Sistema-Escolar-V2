@@ -77,12 +77,20 @@ try {
 
   upgraded = true;
   await entry.goto(base + "ingreso.html", {waitUntil:"commit"});
-  await teacher.waitForFunction(() => window.actualizada, null, {polling:100});
+  // controllerchange puede ocurrir mientras el evento activate todavía
+  // está retirando la portada anterior. Esperar a que termine waitUntil.
+  await teacher.waitForFunction(() => {
+    const worker = navigator.serviceWorker.controller;
+    return window.actualizada && worker?.state === "activated" &&
+      new URL(worker.scriptURL).searchParams.get("ingreso") === "2";
+  }, null, {polling:100});
   await login(entry);
-  assert.equal(await teacher.evaluate(async () => {
-    const old = await caches.open("escolar-v2:" + location.origin + location.pathname + ":legacy");
-    return !!await old.match("./index.html");
-  }), false, "Se conservó la portada obsoleta.");
+  const previousFiles = await teacher.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const old = await caches.open("escolar-v2:" + registration.scope + ":legacy");
+    return (await old.keys()).map(item => new URL(item.url).pathname);
+  });
+  assert.deepEqual(previousFiles, [prefix + chunk], "La versión anterior solo debe conservar el módulo del aula.");
   const root = await context.newPage();
   await root.goto(base);
   await login(root);
