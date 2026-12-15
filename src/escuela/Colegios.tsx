@@ -1,17 +1,26 @@
+import { Marca } from "./Marca";
 import { AdminLocal } from "./AdminLocal";
 import {useState, type FormEvent, type CSSProperties} from "react";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
-import {ArrowLeft,ArrowRight,BookOpen,Building2,CalendarDays,Check,Clock3,Copy,ImageUp,LogOut,MapPin,Palette,Pencil,Plus,Search,UsersRound} from "lucide-react";
+import {ArrowLeft,ArrowRight,BookOpen,Building2,CalendarDays,Check,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
 import { Button } from "../components/ui/button";
 import {gestionDelCalendario} from "../services/fechaEscolar.js";
 import {paleta} from "./contexto.js";
 import {abrir,colegios,guardar,gestiones,mensaje} from "./datos";
 import {borrador,codigo,escudoPNG,horasBase,niveles,type Colegio} from "./modelo";
 
+function Paisaje() {
+  return <svg aria-hidden="true" className="mountains" viewBox="0 0 400 100" preserveAspectRatio="none" fill="currentColor">
+    <circle cx="289" cy="43" r="22" opacity=".12"/>
+    <path d="M0 77 64 52 105 66 170 32 204 47 224 41 273 63 321 45 400 73V100H0Z" opacity=".09"/>
+    <path d="M0 74 57 64 106 82 211 54 244 63 266 51 312 72 380 29 400 37V100H0Z" opacity=".11"/>
+    <path d="M0 82Q62 63 126 85T281 84Q343 64 400 67V100H0Z" opacity=".17"/>
+  </svg>;
+}
 const anio=String(gestionDelCalendario());
 const style=(c:Colegio)=>({"--tinta":c.color} as CSSProperties);
 function Escudo({c}:{c:Colegio}) {
-  return <div className="crest" style={style(c)}>{c.escudo?<img alt={"Escudo de "+c.nombre} src={c.escudo}/>:<Building2 size={28}/>}</div>
+  return <div className="crest" style={style(c)}>{c.escudo?<img alt={"Escudo de "+c.nombre} src={c.escudo}/>:<School size={30}/>}</div>
 }
 type FormProps={inicial?:Colegio;volver:()=>void;listo:(c:Colegio)=>void};
 export function Editor({inicial,volver,listo}:FormProps) {
@@ -36,7 +45,7 @@ export function Editor({inicial,volver,listo}:FormProps) {
           <label className="span">Código interno<input required disabled={!!inicial} maxLength={63} pattern="[a-z0-9][a-z0-9\-]{0,62}" value={c.id} onChange={e=>{setCambio(true);actualizar({id:e.target.value.toLowerCase()})}}/><small>Identifica al colegio en el sistema. Queda fijo al guardar.</small></label>
           <label>Distrito<input maxLength={100} value={c.distrito} onChange={e=>actualizar({distrito:e.target.value})}/></label>
           <label>Turno<input maxLength={60} value={c.turno} placeholder="Ej. Mañana" onChange={e=>actualizar({turno:e.target.value})}/></label>
-          <label className="span">Nombre de dirección <small>Opcional</small><input maxLength={120} value={c.director} onChange={e=>actualizar({director:e.target.value})}/></label>
+          <label className="span">Nombre del director <small>(opcional)</small><input maxLength={120} value={c.director} onChange={e=>actualizar({director:e.target.value})}/></label>
         </div>
         <label className="toggle-row"><span>Multigrado de Inicial y Preinicial<small>Si un docente tiene los dos cursos, trabajará con un grupo. Las matrículas y los informes se conservan por curso.</small></span>
           <input type="checkbox" role="switch" checked={c.multigrado} onChange={e=>actualizar({multigrado:e.target.checked})}/></label>
@@ -51,8 +60,8 @@ export function Editor({inicial,volver,listo}:FormProps) {
         <div className="swatches" role="group" aria-label="Paleta institucional">{paleta.map((color,i)=><button type="button" key={color} style={{backgroundColor:color}} aria-pressed={c.color===color} aria-label={["Turquesa","Azul","Violeta","Frambuesa","Terracota","Verde","Pizarra"][i]} onClick={()=>actualizar({color})}>{color===c.color&&<Check/>}</button>)}</div>
       </section>
       <section className="panel">
-        <h3><Clock3/>Duración de los periodos</h3>
-        <p className="muted">Modifica solo las horas de inicio y fin. Se conservan el orden y los recreos.</p>
+        <h3><Clock3/>Horario de periodos</h3>
+        <p className="muted">Ajusta las horas de cada clase y recreo por nivel.</p>
         <div className="tabs">{(["horasPrimaria","horasInicial"] as const).map(b=><button type="button" key={b} aria-pressed={b===bloque} onClick={()=>setBloque(b)}>{b==="horasPrimaria"?"Primaria":"Inicial y Preinicial"}</button>)}</div>
         <div className="hours"><span>Periodo</span><span>Inicio</span><span>Fin</span></div>
         {c[bloque].map((hora,i)=>{
@@ -64,7 +73,8 @@ export function Editor({inicial,volver,listo}:FormProps) {
       </section>
     </fieldset>
     <aside className="summary panel">
-      <div className="sample"><Escudo c={c}/><strong>{c.nombre||"Nombre del colegio"}</strong><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Vista previa"}</span></div>
+      <div className="preview-label">Vista previa</div>
+      <div className="sample"><Paisaje/><Escudo c={c}/><strong>{c.nombre||"Nombre del colegio"}</strong><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito y turno"}</span></div>
       <div className="summary-info"><p><BookOpen/>Primaria · Inicial · Preinicial</p><p><UsersRound/>{c.multigrado?"Multigrado habilitado":"Cursos separados"}</p></div>
       {error&&<p className="problem" role="alert">{error}</p>}
       <Button disabled={busy||img} className="w-full">{busy?"Guardando…":inicial?"Guardar cambios":"Guardar y elegir gestión"}<ArrowRight size={18}/></Button>
@@ -80,7 +90,7 @@ function Gestion({c,volver}:{c:Colegio;volver:()=>void}) {
   const [busy,setBusy]=useState(false);
   const actual=choice||data?.activa||anio;
   const opciones=Array.from(new Set([anio,...(data?.anios||[])])).sort().reverse();
-  return <section className="panel year" style={style(c)}>
+  return <section className="panel year year-choice" style={style(c)}>
     <Escudo c={c}/><h2>{c.nombre}</h2><p className="muted">{[c.distrito,c.turno].filter(Boolean).join(" · ")}</p>
     <label>Gestión escolar<select value={actual} disabled={!data||busy} onChange={e=>setChoice(e.target.value)}>{opciones.map(g=><option key={g} value={g}>{g}{g===data?.activa?" · activa":g===anio?" · actual":" · solo lectura"}</option>)}</select></label>
     {data && (actual!==data.activa&&data.activa?<p className="notice">Esta selección cambia la gestión activa para todo el colegio. {actual!==anio&&"Un año anterior permite solo consultas."}</p>:<p className="muted">{data.activa?"Podrás cambiar de gestión desde Administración.":"Se creará la gestión con su propio registro de matrículas, asignaciones y horarios."}</p>)}
@@ -99,28 +109,87 @@ export function Colegios({salir}:{salir:()=>void}) {
   const [local,setLocal]=useState<Colegio>();
   const [bloqueado,bloquear]=useState(false);
   const [activo,setActivo]=useState<Colegio>();
-  const [copiado,setCopiado]=useState("");
+  const [copiado,setCopiado]=useState(false);
+  const [filas,setFilas]=useState(false);
+  const portada=!local&&!activo&&edit===undefined;
+  async function copiar() {
+    const url=location.origin+location.pathname;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiado(true);
+      setTimeout(()=>setCopiado(false),2200);
+    } catch {window.prompt("Enlace de acceso",url)}
+  }
+  function mostrar(accion:()=>void) {accion();window.scrollTo(0,0)}
   const volver=()=>{if(bloqueado)return;setLocal(undefined);setActivo(undefined);setEdit(undefined);window.scrollTo(0,0)};
   const lista=data.filter(c=>[c.nombre,c.id,c.distrito].some(v=>v.toLowerCase().includes(buscar.trim().toLowerCase())||!!codigo(buscar)&&codigo(v).includes(codigo(buscar))));
+  const nuevo=<Button onClick={()=>mostrar(()=>setEdit(null))}><Plus size={19}/>Nuevo colegio</Button>;
   return <div className="v2 management">
-    <header><div className="bound"><div className="wordmark"><BookOpen/>Sistema Escolar</div><Button variant="outline" disabled={bloqueado} onClick={salir}><LogOut size={16}/>Salir</Button></div></header>
+    <header><div className="bound">
+      <Marca/>
+      <div className="session">
+        <span><ShieldCheck size={18}/>Administrador general</span>
+        <Button variant="outline" disabled={bloqueado} onClick={salir}><LogOut size={17}/>Salir</Button>
+      </div>
+    </div></header>
     <main className="bound">
-      {(local||activo||edit!==undefined)&&<button className="link back" disabled={bloqueado} onClick={volver}><ArrowLeft size={17}/>Mis colegios</button>}
-      <div className="title-row"><div><span className="eyebrow">{activo?"Paso 2 de 2":edit===null?"Paso 1 de 2":"Administración"}</span>
-        <h1>{local?"Nuevo administrador":activo?"Elegir gestión":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1></div>
-        {!local&&!activo&&edit===undefined&&<Button onClick={()=>setEdit(null)}><Plus size={18}/>Nuevo colegio</Button>}
+      {!portada&&<button className="link back" disabled={bloqueado} onClick={volver}><ArrowLeft size={17}/>Mis colegios</button>}
+      <div className="title-row">
+        <div>
+          <h1>{local?"Nuevo administrador":activo?"Elegir gestión":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
+          {portada&&data.length>0&&<p className="muted">Selecciona un colegio para entrar a su gestión escolar.</p>}
+        </div>
+        {portada&&data.length>0&&nuevo}
+        {(activo||edit===null)&&<ol className="stepper" aria-label="Configuración del colegio">
+          <li aria-current={activo?undefined:"step"}><span>{activo?<Check size={15}/>:1}</span>Colegio</li>
+          <li aria-current={activo?"step":undefined}><span>2</span>Gestión</li>
+        </ol>}
       </div>
       {local?<AdminLocal c={local} volver={volver} bloquear={bloquear}/>:activo?<Gestion c={activo} volver={volver}/>:edit!==undefined?<Editor inicial={edit||undefined} volver={volver} listo={c=>{client.invalidateQueries({queryKey:["colegios"]});volver();if(!edit)setActivo(c)}}/>:
       <>
-        {data.length>0&&<label className="control search"><Search/><input aria-label="Buscar colegio" placeholder="Buscar por nombre, distrito o código" value={buscar} onChange={e=>setBuscar(e.target.value)}/></label>}
-        {error?<div className="problem">{mensaje(error)} <button className="link" onClick={()=>refetch()}>Reintentar</button></div>:isPending?<p role="status">Consultando colegios…</p>:!lista.length?<section className="empty panel"><Building2 size={40}/><h2>{data.length?"Sin coincidencias":"Registra tu primer colegio"}</h2><p className="muted">{data.length?"Prueba con otro nombre o código.":"Elige el escudo, los colores y las horas de cada periodo. Después podrás activar la gestión escolar."}</p></section>:
-        <div className="grid-schools">{lista.map(c=><article className="school-card panel" key={c.id} style={style(c)}>
-          <div className="logo-row"><Escudo c={c}/><Button variant="ghost" aria-label={"Editar "+c.nombre} onClick={()=>setEdit(c)}><Pencil size={17}/>Editar</Button></div>
-          <h3>{c.nombre}</h3><p className="muted"><MapPin size={15}/>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito sin especificar"}</p>
-          <span className="badge">{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</span>
-          <button className="code" onClick={async()=>{const url=location.origin+location.pathname;try{await navigator.clipboard.writeText(url);setCopiado(c.id);setTimeout(()=>setCopiado(""),2000)}catch{window.prompt("Enlace de acceso",url)}}}>{copiado===c.id?"Enlace copiado":"Copiar enlace de ingreso"}<Copy size={15}/></button>
-          <Button onClick={()=>setActivo(c)}>Abrir colegio <ArrowRight size={17}/></Button>
-          <Button variant="outline" onClick={()=>setLocal(c)}>Añadir administrador</Button>
+        {data.length>0&&<div className="catalog-tools">
+          <div className="control search">
+            <Search/><input type="search" aria-label="Buscar colegio" placeholder="Buscar por nombre, distrito o código" value={buscar} onChange={e=>setBuscar(e.target.value)}/>
+          </div>
+          <button className="code" onClick={copiar} aria-live="polite">{copiado?<Check size={17}/>:<Copy size={17}/>}{copiado?"Enlace copiado":"Copiar enlace de ingreso"}</button>
+          <div className="view-picker" role="group" aria-label="Vista de colegios">
+            <button type="button" aria-label="Tarjetas" title="Tarjetas" aria-pressed={!filas} onClick={()=>setFilas(false)}><LayoutGrid size={17}/></button>
+            <button type="button" aria-label="Lista" title="Lista" aria-pressed={filas} onClick={()=>setFilas(true)}><List size={19}/></button>
+          </div>
+        </div>}
+        {error?<div className="problem">{mensaje(error)} <button className="link" onClick={()=>refetch()}>Reintentar</button></div>
+        :isPending?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>Consultando colegios…</p>
+        :!data.length?<div className="welcome panel">
+          <section className="welcome-main">
+            <div>
+              <h2>Registra tu primer colegio</h2>
+              <p>Crea el perfil de tu unidad educativa. Después podrás elegir la gestión escolar y dar acceso a tu equipo.</p>
+              {nuevo}
+            </div>
+            <div className="welcome-art" aria-hidden="true"/>
+          </section>
+          <ol className="setup-guide">
+            <li><i><Palette/></i><div><strong>Identidad</strong><p>Sube el escudo y elige los colores del colegio.</p></div></li>
+            <li><i><Clock3/></i><div><strong>Cursos y horarios</strong><p>Ajusta los periodos y habilita multigrado si corresponde.</p></div></li>
+            <li><i><CalendarDays/></i><div><strong>Gestión escolar</strong><p>Elige el año para organizar tus matrículas y registros.</p></div></li>
+          </ol>
+        </div>
+        :!lista.length?<section className="empty panel"><Search size={36}/><h2>Sin coincidencias</h2>
+          <button type="button" className="link" onClick={()=>setBuscar("")}><X size={16}/>Limpiar búsqueda</button></section>
+        :<div className={filas?"grid-schools rows":"grid-schools"}>{lista.map(c=><article className="school-card panel" key={c.id} style={style(c)}>
+          <div className="school-cover">
+            <Paisaje/><Escudo c={c}/>
+            <button className="edit-school" aria-label={"Editar "+c.nombre} onClick={()=>mostrar(()=>setEdit(c))}><Pencil size={15}/>Editar</button>
+          </div>
+          <div className="school-details">
+            <h2>{c.nombre}</h2>
+            <p className="muted"><MapPin size={16}/>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito sin especificar"}</p>
+            <span className="badge"><UsersRound size={15}/>{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</span>
+          </div>
+          <div className="school-actions">
+            <Button onClick={()=>mostrar(()=>setActivo(c))}>Abrir colegio <ArrowRight size={17}/></Button>
+            <Button variant="outline" onClick={()=>mostrar(()=>setLocal(c))}><UserRoundPlus size={17}/>Añadir administrador</Button>
+          </div>
         </article>)}</div>}
       </>}
     </main>

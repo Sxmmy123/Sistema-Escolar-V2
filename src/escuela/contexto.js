@@ -22,7 +22,7 @@ export function seleccionarColegio(colegio) {
   actual = normalizarColegio(colegio || {});
   try { if (actual.id) sessionStorage.setItem(KEY,JSON.stringify(actual)); else sessionStorage.removeItem(KEY); } catch { /* solo memoria */ }
   if (typeof document !== "undefined" && document.documentElement?.style) {
-    let c=actual.color;
+    let c=actual.id ? actual.color : "#2255d7";
     const rgb = c.slice(1).match(/../g).map(x=>parseInt(x,16));
     document.documentElement.style.setProperty("--school-primary",c);
     document.documentElement.style.setProperty("--school-rgb",rgb.join(" "));

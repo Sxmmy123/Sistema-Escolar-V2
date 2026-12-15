@@ -9,15 +9,15 @@ function publicAsset(path) {
 const SCHOOL_LOGO = logoColegio();
 
 export const directorNav = [
-  ["Dashboard", "#/director", "layout-dashboard"],
+  ["Panel", "#/director", "layout-dashboard"],
   ["Estudiantes", "#/director/estudiantes", "users"],
   ["Docentes", "#/director/docentes", "graduation-cap"],
-  ["Cursos y Horarios", "#/director/cursos-horarios", "school"],
+  ["Cursos y horarios", "#/director/cursos-horarios", "school"],
   ["Asistencia", "#/director/asistencia", "clipboard-check"],
   ["Notas", "#/director/notas", "notebook-tabs"],
   ["Inicial y Preinicial", "#/director/inicial", "clipboard-list"],
   ["Reportes", "#/director/reportes", "chart-no-axes-combined"],
-  ["Configuracion", "#/director/configuracion", "settings"]
+  ["Configuración", "#/director/configuracion", "settings"]
 ];
 
 function todayHeader() {
@@ -31,7 +31,7 @@ function todayHeader() {
 function directorNavLink([label, href, iconName], activeRoute) {
   const active = href === `#${activeRoute}` || (activeRoute === "/director/asistencias" && href === "#/director/asistencia");
   return `
-    <a href="${href}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? "bg-school-green text-white shadow-md" : "text-white/80 hover:bg-white/10 hover:text-white"}">
+    <a href="${href}" ${active ? 'aria-current="page"' : ""} class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? "bg-school-green text-white shadow-md" : "text-white/80 hover:bg-white/10 hover:text-white"}">
       ${icon(iconName, "h-4 w-4")}
       <span>${label}</span>
     </a>
@@ -46,13 +46,13 @@ function directorSidebar(activeRoute) {
           <img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1.5" />
         </div>
         <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase leading-tight">Unidad Educativa</p>
+          <p class="text-xs font-semibold uppercase leading-tight">Unidad educativa</p>
           <p class="truncate text-base font-semibold uppercase leading-tight">${textoColegio()}</p>
         </div>
       </div>
       <div class="my-4 h-px shrink-0 bg-white/10"></div>
-      <nav class="min-h-0 flex-1 overflow-y-auto pr-1">
-        <p class="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Gestion academica</p>
+      <nav aria-label="Navegación de dirección" class="min-h-0 flex-1 overflow-y-auto pr-1">
+        <p class="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Gestión académica</p>
         <div class="grid gap-1">
           ${directorNav.slice(0, 4).map((item) => directorNavLink(item, activeRoute)).join("")}
         </div>
@@ -60,7 +60,7 @@ function directorSidebar(activeRoute) {
         <div class="grid gap-1">
           ${directorNav.slice(4, 8).map((item) => directorNavLink(item, activeRoute)).join("")}
         </div>
-        <p class="mb-1 mt-4 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Administracion</p>
+        <p class="mb-1 mt-4 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Administración</p>
         <div class="grid gap-1">
           ${directorNav.slice(8).map((item) => directorNavLink(item, activeRoute)).join("")}
         </div>
@@ -70,13 +70,13 @@ function directorSidebar(activeRoute) {
           <div class="grid h-12 w-12 place-items-center rounded-full bg-white/15">${icon("user-round", "h-6 w-6")}</div>
           <div class="min-w-0">
             <p class="truncate font-semibold">Director</p>
-            <p class="text-xs text-white/60">Rol Director</p>
+            <p class="text-xs text-white/60">Dirección académica</p>
           </div>
         </div>
         <div class="sidebar-toolbar sidebar-toolbar-on-brand">
         ${themeToggle()}
         <button class="sidebar-session-button" data-action="logout">
-          ${icon("log-out", "h-4 w-4")} Cerrar sesion
+          ${icon("log-out", "h-4 w-4")} Cerrar sesión
         </button>
         </div>
       </div>
@@ -86,7 +86,7 @@ function directorSidebar(activeRoute) {
 
 export function DirectorShell(activeRoute, content, options = {}) {
   const date = todayHeader();
-  const title = options.title || "Buenos dias, Director!";
+  const title = options.title || "Panel de dirección";
   const subtitle = options.subtitle || "Resumen general de " + textoColegio();
   return `
     <div class="director-shell min-h-screen bg-slate-50 text-slate-900 lg:pl-72">
@@ -95,9 +95,9 @@ export function DirectorShell(activeRoute, content, options = {}) {
       </aside>
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur">
         <div class="flex items-center gap-4 px-4 py-3 lg:px-8">
-          <button class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menu">${icon("menu", "h-5 w-5")}</button>
+          <button class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menú">${icon("menu", "h-5 w-5")}</button>
           <div class="min-w-0 flex-1">
-            <h1 class="truncate text-lg font-semibold text-slate-950 sm:text-xl">${title}</h1>
+            <h1 class="academic-page-title truncate text-lg font-semibold text-slate-950 sm:text-xl">${title}</h1>
             <p class="truncate text-xs text-slate-500 sm:text-sm">${subtitle}</p>
           </div>
           <div class="relative" data-director-alerts>
@@ -145,7 +145,7 @@ export function DirectorShell(activeRoute, content, options = {}) {
 
 export function directorCard(title, content, extra = "") {
   return `
-    <article class="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${extra}">
+    <article class="academic-card min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${extra}">
       <h2 class="text-xs font-semibold uppercase text-slate-900 sm:text-sm">${title}</h2>
       <div class="mt-3">${content}</div>
     </article>
@@ -154,7 +154,7 @@ export function directorCard(title, content, extra = "") {
 
 export function directorStat(label, value, detail, iconName, tone = "bg-school-green text-white") {
   return `
-    <article class="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+    <article class="academic-stat min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
       <div class="flex items-center gap-2 sm:gap-3">
         <div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg sm:h-11 sm:w-11 ${tone}">${icon(iconName, "h-4 w-4 sm:h-5 sm:w-5")}</div>
         <div class="min-w-0">

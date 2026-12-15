@@ -24,7 +24,7 @@ test("la cuenta docente conserva solo el cambio de clave en un modal compacto", 
     assert.equal((html.match(/data-account-password-form/g) || []).length, 1);
     assert.doesNotMatch(html, /data-account-email-form|Establecer Gmail|Guardar correo|Seguridad y recuperacion/);
     assert.match(html, /w-full max-w-md rounded-lg overflow-y-auto/);
-    assert.match(html, /id="account-modal-title"[^>]*>Cambiar contrasena/);
+    assert.match(html, /id="account-modal-title"[^>]*>Cambiar contraseña/);
     assert.match(html, /Entre 12 y 128 caracteres/);
     assert.match(html, /Cuenta docente/);
   }

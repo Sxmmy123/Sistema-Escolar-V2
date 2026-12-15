@@ -40,12 +40,12 @@ function dueText(date) {
   if (!date) return "Sin fecha";
   if (diff === 0) return "Hoy";
   if (diff === 1) return "Mañana";
-  if (diff === 2) return "En 2 dias";
+  if (diff === 2) return "En 2 días";
   if (diff > 2 && diff <= 6) return `Este ${weekDayName(date)}`;
-  if (diff >= 7 && diff <= 13) return `Proximo ${weekDayName(date)}`;
-  if (diff > 13) return `En ${diff} dias`;
+  if (diff >= 7 && diff <= 13) return `Próximo ${weekDayName(date)}`;
+  if (diff > 13) return `En ${diff} días`;
   if (diff === -1) return "Ayer";
-  return `Hace ${Math.abs(diff)} dias`;
+  return `Hace ${Math.abs(diff)} días`;
 }
 
 function shortDate(date) {
@@ -102,7 +102,7 @@ function materialRow(activity) {
 
 function shellHeader() {
   return `
-    <section class="rounded-xl border border-green-100 bg-white px-3.5 py-3 shadow-sm sm:px-4 sm:py-3.5">
+    <section class="student-welcome rounded-xl border border-green-100 bg-white px-3.5 py-3 shadow-sm sm:px-4 sm:py-3.5">
       <div class="flex min-w-0 items-center gap-3">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-green-50 text-school-green">${icon("user-round", "h-5 w-5")}</span>
         <div class="min-w-0 flex-1">

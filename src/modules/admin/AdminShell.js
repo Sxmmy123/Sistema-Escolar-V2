@@ -17,13 +17,13 @@ export const adminNav = [
   ["Director", "#/admin/director", "user-cog"],
   ["Horarios", "#/admin/horarios", "calendar-days"],
   ["Carga de datos", "#/admin/carga-historica", "database-zap"],
-  ["Auditoria", "#/admin/auditoria", "activity"]
+  ["Auditoría", "#/admin/auditoria", "activity"]
 ];
 
 const adminSections = [
   { label: "General", items: adminNav.slice(0, 1) },
   { label: "Personas", items: adminNav.slice(1, 4) },
-  { label: "Organizacion", items: adminNav.slice(4, 6) },
+  { label: "Organización", items: adminNav.slice(4, 6) },
   { label: "Control", items: adminNav.slice(6) }
 ];
 
@@ -37,7 +37,7 @@ function currentDate() {
 
 function navLink([label, href, iconName], activeRoute) {
   if (href !== "#/admin" && !gestionAdministrativaDisponible(configuracionActual())) {
-    return `<span aria-disabled="true" title="Primero confirma el ano escolar en el panel" class="flex min-h-10 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] text-white/45">
+    return `<span aria-disabled="true" title="Primero confirma el año escolar en el panel" class="flex min-h-10 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px] text-white/45">
       ${icon(iconName, "h-4 w-4 shrink-0")}<span class="truncate">${label}</span>${icon("lock-keyhole", "ml-auto h-3.5 w-3.5 shrink-0")}
     </span>`;
   }
@@ -60,17 +60,17 @@ function sidebar(activeRoute, mobile = false) {
             <img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1.5">
           </span>
           <span class="min-w-0">
-            <span class="block text-[10px] font-medium uppercase tracking-[.1em] text-white/55">Unidad Educativa</span>
+            <span class="block text-[10px] font-medium uppercase tracking-[.1em] text-white/55">Unidad educativa</span>
             <span class="block truncate text-sm font-semibold text-white">${textoColegio()}</span>
           </span>
         </a>
-        ${mobile ? `<button type="button" data-action="close-menu" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white transition hover:bg-white/20" aria-label="Cerrar menu">${icon("x", "h-4 w-4")}</button>` : ""}
+        ${mobile ? `<button type="button" data-action="close-menu" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white transition hover:bg-white/20" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
 
       <div class="my-4 h-px shrink-0 bg-white/10"></div>
 
-      <nav class="min-h-0 flex-1 overflow-y-auto pr-1" aria-label="Navegacion administrativa">
-        <button type="button" data-colegios hidden class="mb-4 w-full rounded-lg bg-white/10 px-3 py-2.5 text-left text-sm font-semibold text-white hover:bg-white/20">← Mis colegios</button>
+      <nav class="min-h-0 flex-1 overflow-y-auto pr-1" aria-label="Navegación administrativa">
+        <button type="button" data-colegios hidden class="mb-4 w-full rounded-lg bg-white/10 px-3 py-2.5 text-left text-sm font-semibold text-white hover:bg-white/20">${icon("arrow-left", "h-4 w-4")} Mis colegios</button>
         ${adminSections.map((section, index) => `
           <div class="${index ? "mt-4" : ""}">
             <p class="mb-1 px-3 text-[9px] font-semibold uppercase tracking-[.15em] text-white/40">${section.label}</p>
@@ -84,13 +84,13 @@ function sidebar(activeRoute, mobile = false) {
           <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-school-gold text-[#393633]">${icon("shield-check", "h-4 w-4")}</span>
           <span class="min-w-0">
             <span class="block truncate text-xs font-semibold text-white">Administrador</span>
-            <span class="block text-[10px] text-white/50">Control del sistema</span>
+            <span class="block text-[10px] text-white/50">Gestión del colegio</span>
           </span>
         </div>
         <div class="sidebar-toolbar sidebar-toolbar-on-brand">
         ${themeToggle()}
         <button type="button" data-action="logout" class="sidebar-session-button">
-          ${icon("log-out", "h-4 w-4")} Cerrar sesion
+          ${icon("log-out", "h-4 w-4")} Cerrar sesión
         </button>
         </div>
       </div>
@@ -111,9 +111,9 @@ export function AdminShell(activeRoute, content, options = {}) {
 
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-3 py-2 sm:px-5 lg:px-7">
-          <button type="button" data-action="open-menu" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm lg:hidden" aria-label="Abrir menu" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
+          <button type="button" data-action="open-menu" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm lg:hidden" aria-label="Abrir menú" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-[#252b27] sm:text-base">${title}</p>
+            <p class="academic-page-title truncate text-sm font-semibold text-[#252b27] sm:text-base">${title}</p>
             <p class="truncate text-[11px] text-slate-500 sm:text-xs">${subtitle}</p>
           </div>
           <div class="hidden items-center gap-2 border-l border-slate-200 pl-4 sm:flex">

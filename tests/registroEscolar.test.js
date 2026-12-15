@@ -50,7 +50,7 @@ test("una carga historica rechaza fechas de otro ano antes de hacer consultas o 
 
 test("el administrador puede habilitar una gestion cuyo documento anual falta", () => {
   const html = renderGestionEscolar({ ...habilitada, gestionHabilitada: false }, ["2026"], ahora);
-  assert.match(html, /Habilitar ano escolar/);
+  assert.match(html, /Habilitar año escolar/);
   assert.match(html, /data-iniciar-gestion="2026"/);
   assert.doesNotMatch(html, /type="number"/);
 });

@@ -1,3 +1,4 @@
+import "./fonts/tipografia.css";
 import "./modules/login/restablecer.css";
 import { authRecuperacion } from "./firebase/authRecuperacion.js";
 import { firebaseConfig } from "./firebase/config.js";
@@ -20,7 +21,7 @@ async function iniciar() {
   const root = document.getElementById("restablecimiento");
   const login = new URL("./", originalHref);
   login.hash = "/";
-  root.innerHTML = RestablecerContrasenaView({ logo: `${import.meta.env.BASE_URL}images/icon.svg`, loginHref: login.href });
+  root.innerHTML = RestablecerContrasenaView({ logo: `${import.meta.env.BASE_URL}images/amanecer.svg`, loginHref: login.href });
   const page = bindRestablecerContrasena(root, { auth: authRecuperacion, code: action?.code, initialError });
   window.addEventListener("pagehide", () => page.desmontar(), { once: true });
 }

@@ -1,0 +1,11 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./jakarta-latin.woff2") format("woff2");
+}
+:root {
+  --font-portal: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-portal);
+}

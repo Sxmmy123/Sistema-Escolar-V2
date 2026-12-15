@@ -436,13 +436,13 @@ function auditPanel() {
         </div>
         <div class="flex items-center justify-between gap-3 border-t border-slate-200 p-3">
           <span class="text-xs text-slate-500" data-audit-progress></span>
-          <button type="button" data-audit-more hidden class="hidden inline-flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-xs font-medium">${icon("chevron-down", "h-4 w-4")}Cargar mas</button>
+          <button type="button" data-audit-more hidden class="hidden inline-flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-xs font-medium">${icon("chevron-down", "h-4 w-4")}Cargar más</button>
         </div>
       </div>
       <div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4" data-audit-modal>
         <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white shadow-2xl">
           <div class="flex items-center justify-between border-b border-slate-100 p-4">
-            <h3 class="text-lg font-semibold text-slate-900">Detalle de auditoria</h3>
+            <h3 class="text-lg font-semibold text-slate-900">Detalle de auditoría</h3>
             <button class="grid h-9 w-9 place-items-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200" data-action="close-audit-modal" aria-label="Cerrar">${icon("x", "h-4 w-4")}</button>
           </div>
           <div class="space-y-4 p-4 sm:p-5" data-audit-detail></div>
@@ -454,11 +454,11 @@ function auditPanel() {
 export function AdminModule(route) {
   const pages = {
     "/admin/alumnos": ["Alumnos", "Registro y accesos", "Alumnos por curso", "", studentsPanel()],
-    "/admin/docentes": ["Docentes", "Asignacion docente", "Crear docentes en Firebase Authentication y guardar su perfil docente en Firestore.", "", userCreatePanel("docente", "Docentes", "Luego se les asignara cursos y materias desde este mismo modulo.")],
-    "/admin/director": ["Director", "Usuario director", "Crear o actualizar el usuario visualizador del colegio.", "", userCreatePanel("director", "Director", "El director podra ingresar a reportes, asistencias y auditoria.")],
-    "/admin/horarios": ["Horarios", "Horario escolar", "Configurar materias por curso con colores fijos por materia.", "", schedulePanel()],
-    "/admin/carga-historica": ["Carga Historica", "Importar datos ya registrados", "Cargar asistencias anteriores directamente al registro normal.", "", historicalPanel()],
-    "/admin/auditoria": ["Auditoria", "Movimientos", "Historial claro de cambios importantes hechos por admin, docente y director.", "", auditPanel()]
+    "/admin/docentes": ["Docentes", "Asignación docente", "Crea cuentas y asigna los cursos y las materias de cada docente.", "", userCreatePanel("docente", "Docentes", "Después podrás asignar los cursos y las materias.")],
+    "/admin/director": ["Director", "Cuenta de dirección", "Administra el acceso de dirección al seguimiento escolar.", "", userCreatePanel("director", "Director", "El director podrá consultar reportes, asistencia y auditoría.")],
+    "/admin/horarios": ["Horarios", "Horario escolar", "Organiza las materias por curso, día y periodo.", "", schedulePanel()],
+    "/admin/carga-historica": ["Carga histórica", "Carga de datos", "Importa la asistencia y las notas de fechas anteriores.", "", historicalPanel()],
+    "/admin/auditoria": ["Auditoría", "Auditoría", "Consulta el historial de cambios del colegio.", "", auditPanel()]
   };
   const page = pages[route] || pages["/admin/alumnos"];
   const statsSection = page[3] ? `<section class="mb-4 grid gap-3 sm:grid-cols-3">${page[3]}</section>` : "";

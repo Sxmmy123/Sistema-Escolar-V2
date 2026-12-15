@@ -15,7 +15,9 @@ import {AccesoPortal} from "./escuela/AccesoPortal";
 import {Colegios} from "./escuela/Colegios";
 import "./styles.css";
 import "./theme.css";
+import "./fonts/tipografia.css";
 import "./escuela/portal.css";
+import "./escuela/ingreso.css";
 import "./escuela/academico.css";
 
 registerServiceWorker();

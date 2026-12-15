@@ -9,7 +9,7 @@ function publicAsset(path) {
 
 function metricCard(label, valueAttr, iconName, accentClass, linkText, href) {
   return `
-    <article class="rounded-lg border border-amber-900/10 bg-white px-2.5 py-2 shadow-soft sm:rounded-xl sm:px-3">
+    <article class="academic-stat rounded-lg border border-amber-900/10 bg-white px-2.5 py-2 shadow-soft sm:rounded-xl sm:px-3">
       <div class="flex items-center gap-2 sm:gap-3">
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg ${accentClass} sm:h-10 sm:w-10 sm:rounded-xl">${icon(iconName, "h-4 w-4 sm:h-5 sm:w-5")}</span>
         <div class="min-w-0">
@@ -38,17 +38,17 @@ function summaryCard(label, valueAttr, toneClass, iconName = "") {
 
 export function DocenteDashboard() {
   return appShell("docente", "/docente", `
-    <div class="mx-auto grid w-full max-w-[1120px] gap-2.5 sm:gap-3 lg:h-full lg:grid-rows-[64px_88px_max-content_minmax(0,1fr)_max-content] lg:overflow-hidden" data-teacher-page>
+    <div class="teacher-overview mx-auto grid w-full max-w-[1120px] gap-2.5 sm:gap-3 lg:h-full lg:grid-rows-[64px_88px_max-content_minmax(0,1fr)_max-content] lg:overflow-hidden" data-teacher-page>
       <section class="rounded-lg border border-school-green/20 bg-white px-2.5 py-2 shadow-soft sm:rounded-xl sm:px-3">
         <div class="flex h-full items-center justify-between gap-2">
-          <p class="text-xs font-medium text-slate-600">Seleccionar trimestre</p>
+          <p class="text-xs font-medium text-slate-600">Trimestre</p>
           <div class="flex shrink-0 gap-1 overflow-x-auto" data-teacher-dashboard-trimesters>
             <span class="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">Cargando...</span>
           </div>
         </div>
       </section>
 
-      <section class="relative overflow-hidden rounded-lg border border-amber-900/10 bg-white px-3 py-2.5 shadow-soft sm:rounded-xl sm:px-4 sm:py-3">
+      <section class="teacher-welcome relative overflow-hidden rounded-lg border border-amber-900/10 bg-white px-3 py-2.5 shadow-soft sm:rounded-xl sm:px-4 sm:py-3">
         <div class="teacher-dashboard-accent absolute inset-y-0 right-0 hidden w-80 bg-gradient-to-l from-school-sky via-school-sky/80 to-transparent lg:block" aria-hidden="true"></div>
         <img src="${logoColegio()}" alt="" class="teacher-dashboard-watermark absolute right-20 top-1/2 hidden h-20 -translate-y-1/2 object-contain opacity-20 lg:block">
         <div class="relative flex h-full items-center justify-between gap-4">
@@ -61,7 +61,7 @@ export function DocenteDashboard() {
             </div>
           </div>
           <div class="hidden shrink-0 rounded-xl border border-school-green/20 bg-green-50 px-3 py-2 text-[11px] font-black text-school-green sm:inline-flex" data-teacher-status>
-            Conectando con Firebase
+            Conectando…
           </div>
         </div>
       </section>
@@ -95,7 +95,7 @@ export function DocenteDashboard() {
         <aside class="col-span-2 self-start rounded-lg border border-amber-900/10 bg-white p-3 shadow-soft sm:rounded-xl sm:p-4 xl:col-span-1">
           <div class="flex items-center gap-2">
             ${icon("layers", "h-4 w-4 text-school-green")}
-            <h2 class="text-sm font-black text-school-bark">Curso y materias</h2>
+            <h2 class="text-sm font-black text-school-bark">Cursos y materias</h2>
           </div>
           <div class="mt-2.5 grid content-start gap-2.5 sm:mt-4 sm:gap-4" data-teacher-courses></div>
         </aside>
@@ -117,7 +117,7 @@ export function DocenteDashboard() {
               <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-yellow-100 text-amber-700">${icon("trophy", "h-5 w-5")}</span>
               <div class="min-w-0">
                 <p class="text-[10px] font-black text-amber-700">Buen trabajo</p>
-                <p class="truncate text-[10px] font-bold text-slate-500">Labor docente al dia.</p>
+                <p class="truncate text-[10px] font-bold text-slate-500">Labor docente al día.</p>
               </div>
             </div>
           </article>
@@ -131,7 +131,7 @@ export function DocenteDashboard() {
           </div>
           <h3 class="mt-4 text-xl font-black text-school-bark">Cambiar trimestre activo</h3>
           <p class="mt-2 text-sm font-semibold leading-6 text-slate-600">
-            Todo lo que registres desde ahora en asistencia, agenda, calificar, regularizacion y notas se guardara en <b data-trimester-confirm-label>este trimestre</b>.
+            La asistencia, la agenda y las notas se guardarán en <b data-trimester-confirm-label>este trimestre</b>.
           </p>
           <div class="mt-5 flex gap-2">
             <button type="button" class="flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-600" data-trimester-cancel>Cancelar</button>

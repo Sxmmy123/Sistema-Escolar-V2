@@ -5,27 +5,27 @@ import { confirmarRestablecimiento, errorRestablecimiento, ocultarCorreo, verifi
 export function RestablecerContrasenaView({ logo, loginHref }) {
   return `
     <div class="password-reset">
-      <header class="password-reset-brand"><img src="${logo}" width="48" height="48" alt="Escudo del colegio"><div><span>Unidad Educativa</span><strong>Sistema Escolar</strong></div></header>
+      <header class="password-reset-brand"><img src="${logo}" width="48" height="48" alt=""><div><strong>Sistema Escolar</strong></div></header>
       <main class="password-reset-main">
-        <div class="password-reset-heading"><span class="password-reset-kicker">Acceso docente</span><h1>Restablecer contrasena</h1></div>
+        <div class="password-reset-heading"><span class="password-reset-kicker">Acceso a tu cuenta</span><h1>Restablecer contraseña</h1></div>
         <section class="password-reset-panel" aria-label="Restablecimiento de acceso">
           <div data-reset-loading class="password-reset-state" role="status"><span class="password-reset-symbol">${icon("loader-circle")}</span><h2>Verificando enlace</h2><p>Espera un momento...</p></div>
-          <form data-reset-form hidden aria-label="Nueva contrasena">
+          <form data-reset-form hidden aria-label="Nueva contraseña">
             <div class="password-reset-account">${icon("shield-check")}<span data-reset-email></span></div>
-            <label for="reset-password">Nueva contrasena</label>
-            <div class="password-reset-input"><input id="reset-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="reset-requirements"><button type="button" data-reset-toggle="password" aria-label="Mostrar nueva contrasena" aria-pressed="false" title="Mostrar nueva contrasena">${icon("eye")}</button></div>
-            <p id="reset-requirements" class="password-reset-help">Entre 12 y 128 caracteres; no uses tu CI ni una clave solo numerica.</p>
-            <label for="reset-confirmation">Confirmar nueva contrasena</label>
-            <div class="password-reset-input"><input id="reset-confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button type="button" data-reset-toggle="confirmation" aria-label="Mostrar confirmacion" aria-pressed="false" title="Mostrar confirmacion">${icon("eye")}</button></div>
+            <label for="reset-password">Nueva contraseña</label>
+            <div class="password-reset-input"><input id="reset-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="reset-requirements"><button type="button" data-reset-toggle="password" aria-label="Mostrar nueva contraseña" aria-pressed="false" title="Mostrar nueva contraseña">${icon("eye")}</button></div>
+            <p id="reset-requirements" class="password-reset-help">Usa entre 12 y 128 caracteres. Evita tu CI y las claves solo numéricas.</p>
+            <label for="reset-confirmation">Confirmar nueva contraseña</label>
+            <div class="password-reset-input"><input id="reset-confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button type="button" data-reset-toggle="confirmation" aria-label="Mostrar confirmación" aria-pressed="false" title="Mostrar confirmación">${icon("eye")}</button></div>
             <p data-reset-form-status class="password-reset-feedback" role="status" aria-live="polite" hidden></p>
-            <button type="submit" class="password-reset-primary">${icon("key-round")}<span data-reset-save-label>Guardar contrasena</span></button>
+            <button type="submit" class="password-reset-primary">${icon("key-round")}<span data-reset-save-label>Guardar contraseña</span></button>
           </form>
-          <div data-reset-success class="password-reset-state" role="status" hidden><span class="password-reset-symbol password-reset-symbol-success">${icon("circle-check")}</span><h2>Contrasena actualizada</h2><p>Ya puedes ingresar con tu nueva contrasena.</p><a class="password-reset-primary" href="${loginHref}">${icon("check")}Ir al ingreso</a></div>
+          <div data-reset-success class="password-reset-state" role="status" hidden><span class="password-reset-symbol password-reset-symbol-success">${icon("circle-check")}</span><h2>Contraseña actualizada</h2><p>Ya puedes ingresar con tu nueva contraseña.</p><a class="password-reset-primary" href="${loginHref}">${icon("check")}Ir al ingreso</a></div>
           <div data-reset-error class="password-reset-state" role="alert" hidden><span class="password-reset-symbol password-reset-symbol-warning">${icon("triangle-alert")}</span><h2 data-reset-error-title>Enlace no disponible</h2><p data-reset-error-message></p><button type="button" class="password-reset-primary" data-reset-retry>${icon("refresh-cw")}Volver a intentar</button></div>
           <a class="password-reset-back" data-reset-back href="${loginHref}">${icon("arrow-left")}Volver al ingreso</a>
         </section>
       </main>
-      <footer class="password-reset-footer">Sistema escolar · Sistema Escolar</footer>
+      <footer class="password-reset-footer">Sistema Escolar</footer>
     </div>`;
 }
 
@@ -48,7 +48,7 @@ export function bindRestablecerContrasena(root, { auth, code, initialError = nul
   };
   const lock = (busy) => {
     for (const control of form.querySelectorAll("input, button")) control.disabled = busy;
-    label.textContent = busy ? "Guardando..." : "Guardar contrasena";
+    label.textContent = busy ? "Guardando..." : "Guardar contraseña";
     form.setAttribute("aria-busy", String(busy));
   };
   const showError = (error) => {
@@ -76,7 +76,7 @@ export function bindRestablecerContrasena(root, { auth, code, initialError = nul
     const input = form.elements.namedItem(button.dataset.resetToggle);
     const visible = input.type === "password";
     input.type = visible ? "text" : "password";
-    const target = button.dataset.resetToggle === "password" ? "nueva contrasena" : "confirmacion";
+    const target = button.dataset.resetToggle === "password" ? "nueva contraseña" : "confirmación";
     button.setAttribute("aria-label", `${visible ? "Ocultar" : "Mostrar"} ${target}`);
     button.setAttribute("aria-pressed", String(visible));
     button.title = `${visible ? "Ocultar" : "Mostrar"} ${target}`;

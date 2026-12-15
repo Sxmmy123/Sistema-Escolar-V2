@@ -18,7 +18,7 @@ test("la bienvenida inicial solo permite iniciar el ano del calendario", () => {
 
 test("una gestion configurada del ano actual solo muestra el ano, sin editor ni nueva bienvenida", () => {
   const html = renderGestionEscolar(configurada, ["2026"], actual2026);
-  assert.match(html, /Gestion 2026/);
+  assert.match(html, /Gestión 2026/);
   assert.doesNotMatch(html, /Bienvenido|data-iniciar-gestion|<input|<select|Cambiar gestion/);
   assert.equal(estadoGestionEscolar(configurada, actual2026).nuevoAno, false);
 });
@@ -29,7 +29,7 @@ test("un nuevo ano ofrece iniciarlo sin cambiar automaticamente la gestion guard
   assert.equal(estado.calendario, "2027");
   assert.equal(estado.nuevoAno, true);
   const html = renderGestionEscolar(configurada, ["2026"], actual2027);
-  assert.match(html, /La gestion activa sigue siendo 2026/);
+  assert.match(html, /La gestión activa sigue siendo 2026/);
   assert.match(html, /data-iniciar-gestion="2027"/);
   assert.doesNotMatch(html, /<input/);
 });

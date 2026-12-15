@@ -1,5 +1,6 @@
 import { createIcons, icons } from "../../ui/icons.js";
 import { icon } from "../../ui/dom.js";
+import { textoColegio } from "../../escuela/contexto.js";
 import { configuracionActual, VERSION_MODELO } from "../../services/rutasFirestore.js";
 import { gestionDelCalendario } from "../../services/fechaEscolar.js";
 import { listarGestiones, prepararGestion } from "../../services/configuracionSistema.js";
@@ -19,35 +20,37 @@ export function renderGestionEscolar(configuracion = configuracionActual(), regi
   const status = `<p data-gestion-status role="status" class="mt-3 text-sm text-slate-600 empty:hidden"></p>`;
   if (!estado.preparada || !estado.habilitada) {
     return `
-      <div class="border-b border-slate-200 py-5 sm:py-7">
-        <p class="text-xs font-medium text-school-green">Paso 1 de configuracion</p>
-        <h2 class="mt-2 text-xl font-semibold text-slate-900">${estado.preparada ? "Habilitar ano escolar" : "Bienvenido al sistema"}</h2>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Confirma el ano escolar actual para habilitar los modulos de registro. Los docentes no podran registrar asistencia, actividades o notas hasta que lo habilites.</p>
+      <div class="school-setup">
+        <p class="school-section-name">Configuración inicial</p>
+        <h2 class="mt-2 text-xl font-semibold text-slate-900">${estado.preparada ? "Habilitar año escolar" : "Bienvenido al sistema"}</h2>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Confirma el año escolar para que los docentes puedan registrar asistencia, actividades y notas.</p>
         <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
           <label class="flex min-h-20 cursor-pointer items-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 has-[:checked]:border-school-green has-[:checked]:bg-green-50">
-            <input type="radio" name="gestion-inicial" data-confirmar-ano value="${estado.calendario}" aria-label="Seleccionar ano escolar ${estado.calendario}" class="h-5 w-5 shrink-0 accent-school-green">
+            <input type="radio" name="gestion-inicial" data-confirmar-ano value="${estado.calendario}" aria-label="Seleccionar año escolar ${estado.calendario}" class="h-5 w-5 shrink-0 accent-school-green">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-green-50 text-school-green">${icon("calendar-days", "h-5 w-5")}</span>
-            <div><p class="text-xs text-slate-600">Ano escolar actual</p><p class="mt-1 text-2xl font-semibold text-slate-900">${estado.calendario}</p></div>
+            <div><p class="text-xs text-slate-600">Año escolar actual</p><p class="mt-1 text-2xl font-semibold text-slate-900">${estado.calendario}</p></div>
           </label>
-          <button type="button" data-iniciar-gestion="${estado.calendario}" disabled class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-school-green px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">${icon("check", "h-4 w-4")} Confirmar ano y continuar</button>
+          <button type="button" data-iniciar-gestion="${estado.calendario}" disabled class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-school-green px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">${icon("check", "h-4 w-4")} Confirmar año y continuar</button>
         </div>
         ${status}
       </div>
     `;
   }
   const selector = estado.anteriores.length > 1
-    ? `<label class="flex flex-wrap items-center gap-2 text-sm text-slate-600">Gestion activa
-        <select data-seleccionar-gestion aria-label="Gestion escolar activa" class="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 disabled:opacity-50">
+    ? `<label class="school-year">Gestión activa
+        <select data-seleccionar-gestion aria-label="Gestión escolar activa" class="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 disabled:opacity-50">
           ${estado.anteriores.map((id) => `<option value="${id}" ${id === estado.activa ? "selected" : ""}>${id}</option>`).join("")}
         </select></label>`
-    : `<span class="inline-flex items-center gap-2 rounded-lg bg-green-50 px-3 py-2 text-sm font-medium text-school-green">${icon("calendar-days", "h-4 w-4")} Gestion ${estado.activa}</span>`;
+    : `<span class="school-year">${icon("calendar-days", "h-4 w-4")} Gestión ${estado.activa}</span>`;
   return `
-    <div class="mb-5 border-b border-slate-200 pb-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-base font-semibold text-slate-900">Gestion escolar</h2>${selector}
+    <div class="mb-5">
+      <div class="school-banner">
+        <p class="school-section-name">Unidad educativa</p>
+        <h1>${textoColegio()}</h1>
+        ${selector}
       </div>
       ${estado.nuevoAno ? `<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-school-green bg-green-50 px-4 py-3">
-        <div><p class="text-sm font-semibold text-slate-900">Ano escolar ${estado.calendario}</p><p class="mt-1 text-sm text-slate-600">La gestion activa sigue siendo ${estado.activa}. Los docentes no pueden registrar cambios hasta que actives el ano actual.</p></div>
+        <div><p class="text-sm font-semibold text-slate-900">Año escolar ${estado.calendario}</p><p class="mt-1 text-sm text-slate-600">La gestión activa sigue siendo ${estado.activa}. Los docentes no pueden registrar cambios hasta que actives el año actual.</p></div>
         <button type="button" data-iniciar-gestion="${estado.calendario}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-school-green px-3 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50">${icon("calendar-check", "h-4 w-4")} ${estado.anteriores.includes(estado.calendario) ? "Activar" : "Iniciar"} ${estado.calendario}</button>
       </div>` : ""}
       ${status}
@@ -74,15 +77,15 @@ export async function bindGestionEscolar() {
     if (seleccion && (!seleccion.checked || seleccion.value !== gestion)) return;
     const selector = root.querySelector("[data-seleccionar-gestion]");
     const accion = selector?.querySelector(`option[value="${gestion}"]`) ? "Activar" : "Iniciar";
-    const detalle = gestion === gestionDelCalendario() ? `Los docentes podran registrar asistencia, actividades y notas en ${gestion}.` : "Los docentes solo podran consultar esta gestion anterior, sin registrar cambios.";
-    if (!seleccion && !window.confirm(`${accion} la gestion ${gestion}? ${detalle} Los datos de otros anos se conservan.`)) {
+    const detalle = gestion === gestionDelCalendario() ? `Los docentes podrán registrar asistencia, actividades y notas en ${gestion}.` : "Los docentes solo podrán consultar esta gestión anterior, sin registrar cambios.";
+    if (!seleccion && !window.confirm(`${accion} la gestión ${gestion}? ${detalle} Los datos de otros años se conservan.`)) {
       if (selector) selector.value = configuracionActual().gestionActivaId;
       return;
     }
     const uid = auth.currentUser?.uid;
     busy = true;
     root.querySelectorAll("button, select, input").forEach((node) => { node.disabled = true; });
-    status(`Configurando gestion ${gestion}...`);
+    status(`Configurando gestión ${gestion}...`);
     try {
       const registradasAntes = preparada ? await listarGestiones() : [];
       if (auth.currentUser?.uid !== uid) return;
@@ -92,7 +95,7 @@ export async function bindGestionEscolar() {
       if (mostrarGuia) programarGuiaRegistro(uid, gestion);
       window.location.reload();
     } catch (error) {
-      status(error?.code === "permission-denied" ? "Publica las reglas actualizadas de Firestore y vuelve a intentar." : error.message || "No se pudo configurar la gestion.", true);
+      status(error?.code === "permission-denied" ? "Publica las reglas actualizadas de Firestore y vuelve a intentar." : error.message || "No se pudo configurar la gestión.", true);
       if (selector) selector.value = configuracionActual().gestionActivaId;
       root.querySelectorAll("button, select, input").forEach((node) => { node.disabled = false; });
       busy = false;
