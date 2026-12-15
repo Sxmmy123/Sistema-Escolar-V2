@@ -25,10 +25,10 @@ export function AdminLocal({c,volver,bloquear}:{c:Colegio;volver:()=>void;bloque
   }
   return <section className="panel year">
     <h3><UserRoundPlus/>{c.nombre}</h3>
-    {ok?<><p className="notice"><CheckCircle2/> Acceso creado para {ok}. El código del colegio es <b>{c.id}</b>. Se pedirá cambiar la clave temporal al ingresar.</p><Button onClick={volver}>Listo</Button></>:
+    {ok?<><p className="notice"><CheckCircle2/> Acceso creado para <b>{ok}</b>. Al ingresar, se abrirá {c.nombre} y se pedirá cambiar la clave temporal.</p><Button onClick={volver}>Listo</Button></>:
     <form onSubmit={submit} autoComplete="off">
       <fieldset disabled={busy} className="stack">
-        <p className="muted">Esta persona administrará solo este colegio. Utiliza un correo que no esté vinculado a otra cuenta.</p>
+        <p className="muted">Esta persona administrará solo este colegio. El usuario y el correo deben ser únicos en el sistema.</p>
         <label>Nombre completo<input required name="nombre" maxLength={120}/></label>
         <label>Usuario<input required name="usuario" maxLength={48} autoCapitalize="none"/></label>
         <label>Correo de recuperación<input type="email" required name="email"/></label>

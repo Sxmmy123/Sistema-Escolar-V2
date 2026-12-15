@@ -19,21 +19,7 @@ export async function handleAccess(request, { db: root, auth, apiKey, ip, ownPas
     };
     return resetPasswordWithCode(input, { ...deps, db: root, resolveStore });
   }
-  if (!ownPassword && input.accion === "recuperar" && !colegioId) {
-    // Las cuentas de plataforma acceden por correo, sin alias institucional.
-    const email = String(input.login || "").trim().toLowerCase();
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith(".invalid")) {
-      throw new SchoolAccessError("invalid-argument", "Selecciona tu colegio o usa tu correo de administración.");
-    }
-    await deps.takeLimit(email, input.accion);
-    try {
-      const user = await auth.getUserByEmail(email);
-      if (!user.disabled && (await root.doc(`plataforma/${user.uid}`).get()).data()?.activo === true) await deps.sendReset(email);
-    } catch (error) {
-      if (error.code !== "auth/user-not-found") throw error;
-    }
-    return { ok: true };
-  }
+  if (!ownPassword && !colegioId) return schoolAccess(input, { ...deps, root });
   if (!validSchoolId(colegioId)) throw new SchoolAccessError("invalid-argument", "Selecciona un colegio válido.");
   const db = createSchoolStore(root, colegioId);
   if (ownPassword) return changeTemporaryPassword({ auth: request.auth, data: input }, { ...deps, db });

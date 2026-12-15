@@ -7,9 +7,9 @@ Portal en español para administrar varios colegios y sus gestiones. Cada colegi
 1. Instala Node 22.15 o posterior, Git, Firebase CLI y Java 21 para los emuladores. Desde la carpeta del código ejecuta `npm ci` y `npm ci --prefix functions`.
 2. En el [proyecto de Firebase](https://console.firebase.google.com/project/sistema-escolar-1415f/overview) habilita Authentication con correo y contraseña y crea la base de Firestore predeterminada. El cliente usa Firestore. La URL de Realtime Database se conserva en la configuración.
 3. Revisa [las instrucciones de servidor](functions/README.md). Activa las reglas y los índices en el proyecto correcto. Comprueba el plan de facturación antes de desplegar Cloud Functions y guarda GEMINI_API_KEY en Secrets. La configuración pública del cliente por sí sola no da acceso para desplegar.
-4. Crea una cuenta de administración de plataforma en Authentication y registra su UID en `plataforma/{uid}` con `activo: true` en Firestore. También puedes usar la utilidad de alta inicial documentada en functions. El primer usuario que entra nunca recibe permisos automáticamente.
-5. Selecciona **Administración de colegios** en la pantalla inicial. Crea un colegio, elige su código permanente, carga el escudo y ajusta las horas del nivel. Activa la gestión del año calendario de Bolivia. Una gestión pasada existente puede seleccionarse para consulta. Cambiar la gestión activa afecta a todo el colegio.
-6. En **Mis colegios**, usa **Añadir administrador** para delegar un solo colegio. Su cuenta de correo debe ser única dentro del proyecto. El código del colegio se comparte con su comunidad educativa. Pulsar sobre el código copia el enlace al portal.
+4. Para [reiniciar las cuentas y crear un solo administrador](functions/README.md#reiniciar-los-accesos), usa la utilidad de mantenimiento de Windows. Si necesitas conservar las cuentas, sigue el alta inicial de la misma guía. El primer usuario que entra nunca recibe permisos automáticamente.
+5. Escribe el correo del gestor en **Usuario** y su contraseña. Se abrirá **Mis colegios**. Crea un colegio, revisa el código interno generado, carga el escudo y ajusta las horas del nivel. Activa la gestión del año calendario de Bolivia. Una gestión pasada existente puede seleccionarse para consulta. Cambiar la gestión activa afecta a todo el colegio.
+6. En **Mis colegios**, usa **Añadir administrador** para delegar un solo colegio. Cada persona ingresa desde el mismo enlace con su usuario, carnet o correo y contraseña. Los nombres de usuario y carnets de acceso son únicos en la plataforma. El sistema busca el colegio asignado al UID autenticado.
 7. En la ficha del colegio abre Administración y registra alumnos, docentes, director y horarios. Registrar la matrícula no crea una cuenta. Para dar acceso, entra en Alumnos, selecciona **Crear accesos** y elige únicamente a quienes corresponda.
 
 ## Operación
@@ -28,6 +28,7 @@ npm ci --prefix functions
 npm run typecheck
 npm test
 npm run test:seguridad
+npm run test:reinicio
 npm run build
 npm run preview
 ```

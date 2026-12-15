@@ -1,4 +1,4 @@
-import { vincularCuenta } from "../firebase/vinculo.js";
+import { aliasValido, errorAlRegistrar, registrarAlias, vincularCuenta } from "../firebase/vinculo.js";
 import { createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { collection, deleteField, doc, getDoc, getDocs, increment, query, runTransaction, serverTimestamp, where, writeBatch } from "../firebase/scope.js";
 import { auth, creatorAuth, firestore } from "../firebase/client.js";
@@ -14,7 +14,7 @@ export async function createStudentAuthAccess(student, course = null, clients = 
   const adminUid = clients.auth.currentUser?.uid;
   if (!adminUid) throw new Error("Ingresa como administrador para preparar los accesos.");
   const usuario = normalizeStudentAccessKey(student?.ci || student?.usuario || student?.id);
-  if (!student?.id || !/^[a-z0-9._-]+$/i.test(usuario)) throw new Error("El alumno no tiene un usuario valido.");
+  if (!student?.id || !aliasValido(usuario)) throw new Error("El alumno no tiene un usuario valido.");
   const year = gestionActual();
   const studentRef = doc(clients.firestore, "alumnos", student.id);
   const matriculaRef = documentoGestion(clients.firestore, "matriculas", student.id, year);
@@ -108,7 +108,7 @@ export async function createStudentAuthAccess(student, course = null, clients = 
         updatedAt: serverTimestamp()
       }, { merge: true });
       transaction.update(studentRef, { authUid: uid, authEmail, password: deleteField(), updatedAt: serverTimestamp() });
-      transaction.set(usernameRef, { uid, authEmail });
+      registrarAlias(transaction, usernameRef, uid, authEmail);
     });
     return { created, usuario, uid, authEmail, alumnoId: student.id, nombre: registeredStudent.nombre || usuario, password: created ? temporary : "" };
   } catch (error) {
@@ -122,7 +122,7 @@ export async function createStudentAuthAccess(student, course = null, clients = 
     if (error.code === "auth/email-already-in-use") {
       throw new Error("Ya existe una cuenta en Authentication para este usuario, pero falta vincularla. Administracion debe revisar esa cuenta; no se cambio su contrasena.");
     }
-    throw error;
+    throw errorAlRegistrar(error);
   } finally {
     if (credential) await signOut(clients.creatorAuth).catch(() => {});
   }

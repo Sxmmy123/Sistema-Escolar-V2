@@ -1,12 +1,46 @@
 import { createHash } from "node:crypto";
-import { ownsAccount, validDocumentId } from "./school-core.js";
+import { createSchoolStore, ownsAccount, validDocumentId, validSchoolId } from "./school-core.js";
 import { validateInitialPassword } from "./password-policy.js";
 export class SchoolAccessError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 const invalid = () => new SchoolAccessError("unauthenticated", "Usuario o contrasena incorrectos.");
 
-export async function schoolAccess(input, { db, auth, verifyPassword, sendReset, takeLimit }) {
+// El índice global solo indica dónde buscar. Nunca autoriza una cuenta por sí solo.
+async function lookupAlias(root, db, key) {
+  let route;
+  if (!db) {
+    route = (await root.doc(`alias_acceso/${key}`).get()).data();
+    if (!validSchoolId(route?.colegioId) || !validDocumentId(route?.uid)) return {};
+    db = createSchoolStore(root, route.colegioId);
+  }
+  const index = (await db.doc(`indice_accesos/${key}`).get()).data();
+  if (!validDocumentId(index?.uid) || (route && route.uid !== index.uid) ||
+      typeof index.authEmail !== "string" || !index.authEmail.includes("@")) return {};
+  return { db, index };
+}
+
+async function activeAccount(root, db, uid) {
+  if (!validDocumentId(uid)) return null;
+  if (!db) {
+    // Solo un correo autenticado o devuelto por Authentication llega sin colegio.
+    if ((await root.doc(`plataforma/${uid}`).get()).data()?.activo === true) return { platform: true };
+    const id = (await root.doc(`vinculaciones/${uid}`).get()).data()?.colegioId;
+    if (!validSchoolId(id)) return null;
+    db = createSchoolStore(root, id);
+  } else if (!await ownsAccount(db, uid)) return null;
+  const ref = db.doc(`usuarios/${uid}`);
+  const profile = (await ref.get()).data();
+  if (profile?.activo !== true || !["admin", "director", "docente", "alumno"].includes(profile.rol)) return null;
+  if (profile.rol === "alumno") {
+    if (!validDocumentId(profile.alumnoId)) return null;
+    const student = (await db.doc(`alumnos/${profile.alumnoId}`).get()).data();
+    if (student?.authUid !== uid || student.activo !== true) return null;
+  }
+  return { ref, profile };
+}
+
+export async function schoolAccess(input, { root, db, auth, verifyPassword, sendReset, takeLimit }) {
   const login = String(input?.login || "").trim().toLowerCase();
   const action = input?.accion;
   if (!["ingresar", "recuperar"].includes(action) || !login || login.length > 254 || Object.keys(input).some((key) => !["accion", "login", "password"].includes(key))) throw new SchoolAccessError("invalid-argument", "Escribe un usuario o correo valido.");
@@ -15,15 +49,14 @@ export async function schoolAccess(input, { db, auth, verifyPassword, sendReset,
   if (isEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login) : !validDocumentId(key) || key.length > 128 || !/^[a-z0-9._-]+$/.test(key)) throw new SchoolAccessError("invalid-argument", "Escribe un usuario o correo valido.");
   if (action === "ingresar" && (typeof input.password !== "string" || !input.password || input.password.length > 128)) throw invalid();
   await takeLimit(key, action);
-  const index = isEmail ? null : (await db.doc(`indice_accesos/${key}`).get()).data();
+  const { db: store, index } = isEmail ? { db } : await lookupAlias(root, db, key);
   const email = isEmail ? login : index?.authEmail;
   if (action === "recuperar") {
     if (email && !email.toLowerCase().endsWith(".invalid")) {
       try {
         const user = await auth.getUserByEmail(email);
-        if (!user.disabled && (isEmail || index.uid === user.uid) && await ownsAccount(db, user.uid)) {
-          const profile = (await db.doc(`usuarios/${user.uid}`).get()).data();
-          if (profile?.activo === true) await sendReset(email);
+        if (!user.disabled && (isEmail || index.uid === user.uid) && await activeAccount(root, store, user.uid)) {
+          await sendReset(email);
         }
       } catch (error) {
         if (error.code !== "auth/user-not-found") throw error;
@@ -33,18 +66,12 @@ export async function schoolAccess(input, { db, auth, verifyPassword, sendReset,
   }
   if (!email) throw invalid();
   const verified = await verifyPassword(email, input.password);
-  if (!verified?.uid || !isEmail && index.uid !== verified.uid || !(await ownsAccount(db, verified.uid))) throw invalid();
-  const profile = (await db.doc(`usuarios/${verified.uid}`).get()).data();
-  if (profile?.activo !== true || !["admin", "director", "docente", "alumno"].includes(profile.rol)) throw invalid();
-  if (profile?.rol === "alumno") {
-    if (!validDocumentId(profile.alumnoId)) throw invalid();
-    const student = (await db.doc(`alumnos/${profile.alumnoId}`).get()).data();
-    if (student?.authUid !== verified.uid || student.activo === false) throw invalid();
-  }
-  let weak = false;
-  try { validateInitialPassword(input.password, profile?.usuario || key); } catch { weak = true; }
-  if (weak && profile && profile.passwordChangeRequired !== true) {
-    await db.doc(`usuarios/${verified.uid}`).update({ passwordChangeRequired: true });
+  if (!verified?.uid || (!isEmail && index.uid !== verified.uid)) throw invalid();
+  const account = await activeAccount(root, store, verified.uid);
+  if (!account) throw invalid();
+  if (!account.platform && account.profile.passwordChangeRequired !== true) {
+    try { validateInitialPassword(input.password, account.profile.usuario || key); }
+    catch { await account.ref.update({ passwordChangeRequired: true }); }
   }
   // Solo una clave correcta permite resolver el correo; no se devuelve ningun token administrativo.
   return { email: verified.email || email };

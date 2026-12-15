@@ -9,6 +9,13 @@ service cloud.firestore {
         get(/databases/$(database)/documents/plataforma/$(request.auth.uid)).data.activo == true;
     }
     function validSchoolId(id) { return id is string && id.matches("[a-z0-9][a-z0-9_-]{0,62}"); }
+    function localAdmin(id) {
+      let actor = get(/databases/$(database)/documents/colegios/$(id)/usuarios/$(request.auth.uid)).data;
+      return actor != null && actor.activo == true && actor.rol == "admin" &&
+        (actor.get("passwordChangeRequired", false) != true ||
+          get(/databases/$(database)/documents/colegios/$(id)/configuracion/sistema).data.get("modoDemostracion", false) == true);
+    }
+    function managesSchool(id) { return isMainAdmin() || (signedIn() && localAdmin(id)); }
 
     // Privilegios administrados fuera del navegador. Nunca se otorgan por correo o por registro.
     match /plataforma/{uid} {
@@ -20,6 +27,26 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == uid &&
         request.resource.data.keys().hasOnly(["colegioId"]) && validSchoolId(request.resource.data.colegioId) &&
         exists(/databases/$(database)/documents/colegios/$(request.resource.data.colegioId));
+    }
+
+    // Solo el servidor resuelve los alias. La reserva permanece aunque se
+    // suspenda la cuenta. Un colegio nunca puede reasignar un alias existente.
+    match /alias_acceso/{alias} {
+      function matchesAccount(id, uid) {
+        let index = getAfter(/databases/$(database)/documents/colegios/$(id)/indice_accesos/$(alias)).data;
+        let owner = getAfter(/databases/$(database)/documents/colegios/$(id)/usuarios/$(uid)).data;
+        return get(/databases/$(database)/documents/vinculaciones/$(uid)).data.colegioId == id &&
+          index.uid == uid && index.authEmail == owner.authEmail && owner.usuario.lower() == alias;
+      }
+      function validReservation() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(["colegioId", "uid"]) && validSchoolId(data.colegioId) &&
+          data.uid is string && data.uid.matches("[^/]{1,128}") &&
+          alias.matches("[a-z0-9._-]{1,128}") && alias != "." && alias != ".." &&
+          !alias.matches("__.*__") && managesSchool(data.colegioId) && matchesAccount(data.colegioId, data.uid);
+      }
+      allow create: if validReservation();
+      allow update: if request.resource.data == resource.data && validReservation();
     }
 
     match /colegios/{colegioId} {
@@ -71,7 +98,7 @@ service cloud.firestore {
         return signedIn() && data != null && data.rol == role && data.activo == true &&
           (data.get("passwordChangeRequired", false) != true || demoMode());
       }
-      function isAdmin() { return isMainAdmin() || hasRole("admin"); }
+      function isAdmin() { return managesSchool(colegioId); }
       function isDocente() { return hasRole("docente"); }
       function isDirector() { return hasRole("director"); }
       function activeYear() { return get(/databases/$(database)/documents/colegios/$(colegioId)/configuracion/sistema).data.gestionActivaId; }

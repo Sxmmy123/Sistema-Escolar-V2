@@ -50,6 +50,9 @@ jobs:
       - name: Test security rules and account operations
         run: npm run test:seguridad
 
+      - name: Test administrator reset in isolated emulators
+        run: npm run test:reinicio
+
       - name: Build
         run: npm run build
 

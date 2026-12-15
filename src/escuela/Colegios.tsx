@@ -33,7 +33,7 @@ export function Editor({inicial,volver,listo}:FormProps) {
         <h3><Building2/>Datos del colegio</h3>
         <div className="fields">
           <label className="span">Nombre de la unidad educativa<input required maxLength={180} placeholder="Nombre completo" value={c.nombre} onChange={e=>actualizar({nombre:e.target.value,...(cambio||inicial?{}:{id:codigo(e.target.value)})})}/></label>
-          <label className="span">Código de acceso<input required disabled={!!inicial} maxLength={63} pattern="[a-z0-9][a-z0-9\-]{0,62}" value={c.id} onChange={e=>{setCambio(true);actualizar({id:e.target.value.toLowerCase()})}}/><small>Se usará para ingresar y no se puede cambiar después del alta.</small></label>
+          <label className="span">Código interno<input required disabled={!!inicial} maxLength={63} pattern="[a-z0-9][a-z0-9\-]{0,62}" value={c.id} onChange={e=>{setCambio(true);actualizar({id:e.target.value.toLowerCase()})}}/><small>Identifica al colegio en el sistema. Queda fijo al guardar.</small></label>
           <label>Distrito<input maxLength={100} value={c.distrito} onChange={e=>actualizar({distrito:e.target.value})}/></label>
           <label>Turno<input maxLength={60} value={c.turno} placeholder="Ej. Mañana" onChange={e=>actualizar({turno:e.target.value})}/></label>
           <label className="span">Nombre de dirección <small>Opcional</small><input maxLength={120} value={c.director} onChange={e=>actualizar({director:e.target.value})}/></label>
@@ -81,7 +81,7 @@ function Gestion({c,volver}:{c:Colegio;volver:()=>void}) {
   const actual=choice||data?.activa||anio;
   const opciones=Array.from(new Set([anio,...(data?.anios||[])])).sort().reverse();
   return <section className="panel year" style={style(c)}>
-    <Escudo c={c}/><h2>{c.nombre}</h2><p className="muted">Código de ingreso · {c.id}</p>
+    <Escudo c={c}/><h2>{c.nombre}</h2><p className="muted">{[c.distrito,c.turno].filter(Boolean).join(" · ")}</p>
     <label>Gestión escolar<select value={actual} disabled={!data||busy} onChange={e=>setChoice(e.target.value)}>{opciones.map(g=><option key={g} value={g}>{g}{g===data?.activa?" · activa":g===anio?" · actual":" · solo lectura"}</option>)}</select></label>
     {data && (actual!==data.activa&&data.activa?<p className="notice">Esta selección cambia la gestión activa para todo el colegio. {actual!==anio&&"Un año anterior permite solo consultas."}</p>:<p className="muted">{data.activa?"Podrás cambiar de gestión desde Administración.":"Se creará la gestión con su propio registro de matrículas, asignaciones y horarios."}</p>)}
     {(aviso||error)&&<p className="problem" role="alert">{aviso||mensaje(error)}</p>}
@@ -118,7 +118,7 @@ export function Colegios({salir}:{salir:()=>void}) {
           <div className="logo-row"><Escudo c={c}/><Button variant="ghost" aria-label={"Editar "+c.nombre} onClick={()=>setEdit(c)}><Pencil size={17}/>Editar</Button></div>
           <h3>{c.nombre}</h3><p className="muted"><MapPin size={15}/>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito sin especificar"}</p>
           <span className="badge">{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</span>
-          <button className="code" title="Copiar enlace de acceso" onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+"?colegio="+c.id);setCopiado(c.id);setTimeout(()=>setCopiado(""),2000)}catch{window.prompt("Enlace de acceso",location.origin+location.pathname+"?colegio="+c.id)}}}>{copiado===c.id?"Enlace copiado":"Código · "+c.id}<Copy size={15}/></button>
+          <button className="code" onClick={async()=>{const url=location.origin+location.pathname;try{await navigator.clipboard.writeText(url);setCopiado(c.id);setTimeout(()=>setCopiado(""),2000)}catch{window.prompt("Enlace de acceso",url)}}}>{copiado===c.id?"Enlace copiado":"Copiar enlace de ingreso"}<Copy size={15}/></button>
           <Button onClick={()=>setActivo(c)}>Abrir colegio <ArrowRight size={17}/></Button>
           <Button variant="outline" onClick={()=>setLocal(c)}>Añadir administrador</Button>
         </article>)}</div>}

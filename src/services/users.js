@@ -1,5 +1,5 @@
 import { colegioActual } from "../escuela/contexto.js";
-import { vincularCuenta } from "../firebase/vinculo.js";
+import { aliasValido, errorAlRegistrar, registrarAlias, vincularCuenta } from "../firebase/vinculo.js";
 ﻿import { createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { deleteUser } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, where } from "../firebase/scope.js";
@@ -49,7 +49,7 @@ export async function createSystemUser({ nombre, username, emailRecuperacion, pa
 
   if (!cleanName) throw new Error("Falta el nombre del usuario.");
   if (!publicUsername) throw new Error("Falta el usuario asignado.");
-  if (!/^[a-z0-9._-]+$/i.test(publicUsername)) throw new Error("El usuario solo puede tener letras, numeros, punto, guion o guion bajo.");
+  if (!aliasValido(usernameKey)) throw new Error("Elige un usuario válido de hasta 128 caracteres con letras, números, punto, guion o guion bajo.");
   validateInitialPassword(cleanPassword, publicUsername);
   if (!ROLES.has(cleanRole)) throw new Error("Rol no valido.");
   const recoveryEmail = normalizarCorreoReal(emailRecuperacion);
@@ -112,7 +112,7 @@ export async function createSystemUser({ nombre, username, emailRecuperacion, pa
       }
       if (clients.auth.currentUser?.uid !== adminUid || gestionActual() !== year) throw new Error("La sesion cambio o se selecciono otra gestion antes de guardar la cuenta.");
       transaction.set(doc(clients.firestore, "usuarios", uid), baseProfile);
-      transaction.set(usernameRef, { uid, authEmail });
+      registrarAlias(transaction, usernameRef, uid, authEmail);
       if (cleanRole === "docente") transaction.set(documentoGestion(clients.firestore, "asignaciones", uid, year), {
         cursos: asignaciones, ...modality,
         ...(plan ? { trimestres: plan.siguientes, reemplazoDeUid: sourceUid, trimestreInicio: reemplazo.trimestreInicio } : {}),
@@ -126,7 +126,7 @@ export async function createSystemUser({ nombre, username, emailRecuperacion, pa
   } catch (error) {
     try { await deleteUser(credential.user); }
     catch { throw new Error("No se guardo el perfil y no se pudo revertir Authentication. Revisa esa cuenta antes de reintentar."); }
-    throw error;
+    throw errorAlRegistrar(error);
   } finally {
     await signOut(clients.creatorAuth).catch(() => {});
   }

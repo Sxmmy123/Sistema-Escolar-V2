@@ -27,8 +27,48 @@ const hooks = registerHooks({
 const {borrador,validar,codigo}=await import("../src/escuela/modelo.ts");
 const {Editor,Colegios}=await import("../src/escuela/Colegios.tsx");
 const {AdminLocal}=await import("../src/escuela/AdminLocal.tsx");
+const {AccesoPortal}=await import("../src/escuela/AccesoPortal.tsx");
+const {destinoCuenta,correoDeAcceso}=await import("../src/escuela/acceso.ts");
 hooks.deregister();
 const colegio={...borrador(),id:"rio",nombre:"Río & Sol", distrito:"Villa Sol"};
+test("la entrada pide solo usuario y contraseña y conserva la recuperación",()=>{
+  const page=renderToStaticMarkup(h(AccesoPortal,{error:"",ingresar:async()=>{}}));
+  assert.equal((page.match(/<input\b/g)||[]).length,2);
+  assert.match(page,/>Usuario<\/label>/);
+  assert.match(page,/>Contraseña<\/label>/);
+  assert.match(page,/autoComplete="username"/i);
+  assert.match(page,/autoComplete="current-password"/i);
+  assert.match(page,/Olvidaste tu contraseña/);
+  assert.doesNotMatch(page,/Código del colegio|Administración de colegios|type="hidden"/);
+});
+test("el correo se autentica directamente y el alias o carnet se verifica sin colegio",async()=>{
+  const resolver=async (login,options)=>{
+    assert.deepEqual(options,{password:"secreto-de-prueba"});
+    assert.ok(["ana","4589"].includes(login));
+    return "persona@example.test";
+  };
+  assert.equal(await correoDeAcceso(" Gestor@example.test ","clave",resolver),"gestor@example.test");
+  for(const login of [" ana ","4589"]) assert.equal(await correoDeAcceso(login,"secreto-de-prueba",resolver),"persona@example.test");
+  await assert.rejects(correoDeAcceso(" ","algo",resolver));
+  await assert.rejects(correoDeAcceso("ana@rio.escolar.invalid","algo",resolver));
+});
+test("solo el UID con permiso de plataforma ve la lista y puede retomar un colegio",async()=>{
+  const leer=async(nombre,uid)=>{
+    assert.equal(uid,"titular"); assert.equal(nombre,"plataforma");
+    return {activo:true};
+  };
+  assert.deepEqual(await destinoCuenta("titular","",leer),{plataforma:true,id:""});
+  assert.deepEqual(await destinoCuenta("titular","rio",leer),{plataforma:true,id:"rio"});
+});
+test("las cuentas locales ignoran el colegio anterior y exigen un vínculo válido",async()=>{
+  const leer=id=>async(nombre,uid)=>{
+    assert.equal(uid,"persona");
+    if(nombre==="plataforma")return {activo:false};
+    assert.equal(nombre,"vinculaciones");return {colegioId:id};
+  };
+  assert.deepEqual(await destinoCuenta("persona","otro",leer("rio")),{plataforma:false,id:"rio"});
+  for(const id of [null,"",undefined,"../otro","a/b"]) await assert.rejects(destinoCuenta("persona","otro",leer(id)),/asignado/);
+});
 test("alta y edición, sin exponer HTML en nombres",()=>{
   const page=renderToStaticMarkup(h(Editor,{inicial:{...colegio,nombre:'<script>Desconocido</script>'}}));
   assert.doesNotMatch(page,/<script>Desconocido/);
@@ -43,6 +83,8 @@ test("listado multiinstitucional y alta de admin local",()=>{
   client.setQueryData(["colegios"],[colegio,{...colegio,id:"otro",nombre:"Cerro Azul",multigrado:true}]);
   const page=renderToStaticMarkup(h(QueryClientProvider,{client},h(Colegios,{salir:()=>{}})));
   assert.match(page,/Río &amp; Sol/); assert.match(page,/Cerro Azul/);
+  assert.match(page,/Copiar enlace de ingreso/);
+  assert.doesNotMatch(page,/Código de ingreso/);
   assert.match(page,/Cursos separados/);assert.match(page,/Inicial y Preinicial multigrado/);
   assert.match(renderToStaticMarkup(h(AdminLocal,{c:colegio})),/Crear acceso de administración/);
   client.clear();

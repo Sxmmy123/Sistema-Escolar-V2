@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Readable } from "node:stream";
 import { accessDevPlugin } from "../functions/dev-access.js";
+import { handleAccess } from "../functions/access-endpoint.js";
 import { schoolAccess, firebasePasswordGateway, createAccessLimiter } from "../functions/access-core.js";
 import { cacheVigente, CACHE_MAX_AGE, limpiarDatosPrivados } from "../src/services/cachePrivada.js";
 import { crearCacheCalificar } from "../src/services/datosCalificarDocente.js";
@@ -208,4 +209,95 @@ test("un correo o alias de otro colegio no concede acceso ni genera notificacion
     assert.deepEqual(await schoolAccess({ accion: "recuperar", login }, f.dependencies), { ok: true });
   }
   assert.equal(f.sent.length, 0);
+});
+
+function portalFixture(t) {
+  const email = "docente@example.test", admin = "gestor@example.test";
+  const users = new Map([[email, { uid: "doc" }], [admin, { uid: "gestor" }]]);
+  const docs = new Map([
+    ["alias_acceso/lucia", { colegioId: "sur", uid: "doc" }],
+    ["colegios/sur/indice_accesos/lucia", { uid: "doc", authEmail: email }],
+    ["vinculaciones/doc", { colegioId: "sur" }],
+    ["colegios/sur/usuarios/doc", { activo: true, rol: "docente" }],
+    ["plataforma/gestor", { activo: true }]
+  ]);
+  const sent = [], counters = new Map();
+  const db = {
+    doc: path => ({ path, get: async () => ({ data: () => docs.get(path) }) }),
+    runTransaction: async callback => callback({
+      get: async ref => ({ data: () => counters.get(ref.path) }),
+      set: (ref, data) => counters.set(ref.path, data)
+    })
+  };
+  const auth = { getUserByEmail: async address => {
+    if (!users.has(address)) throw Object.assign(new Error(), { code: "auth/user-not-found" });
+    return users.get(address);
+  } };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (url.includes("accounts:sendOobCode")) {
+      sent.push(body.email);
+      return { ok: true, json: async () => ({}) };
+    }
+    assert.match(url, /accounts:signInWithPassword/);
+    if (body.password !== "ClaveAcertada2026" || !users.has(body.email)) {
+      return { ok: false, json: async () => ({ error: { message: "INVALID_LOGIN_CREDENTIALS" } }) };
+    }
+    return { ok: true, json: async () => ({ localId: users.get(body.email).uid, email: body.email, idToken: "privado" }) };
+  });
+  const run = data => handleAccess({ data }, { db, auth, ip: "192.0.2.4", apiKey: "demo" });
+  return { docs, users, email, admin, counters, sent,
+    login: (login, password = "ClaveAcertada2026") => run({ accion: "ingresar", login, password }),
+    recover: login => run({ accion: "recuperar", login })
+  };
+}
+
+test("el portal resuelve usuario y carnet sin pedir el colegio y solo devuelve el correo tras autenticar", async t => {
+  const f = portalFixture(t);
+  assert.deepEqual(await f.login(" LucIa "), { email: f.email });
+  assert.deepEqual([...f.counters.values()].map(item => item.cantidad), [1, 1]);
+  await assert.rejects(f.login("lucia", "otra"), { code: "unauthenticated" });
+  const email = "1234@sur.escolar.invalid";
+  f.users.set(email, { uid: "student" });
+  f.docs.set("alias_acceso/1234", { colegioId: "sur", uid: "student" });
+  f.docs.set("colegios/sur/indice_accesos/1234", { uid: "student", authEmail: email });
+  f.docs.set("vinculaciones/student", { colegioId: "sur" });
+  f.docs.set("colegios/sur/usuarios/student", { activo: true, rol: "alumno", alumnoId: "a" });
+  f.docs.set("colegios/sur/alumnos/a", { activo: true, authUid: "student" });
+  assert.deepEqual(await f.login("1234"), { email });
+  assert.deepEqual(await f.recover("1234"), { ok: true });
+  assert.deepEqual(f.sent, []);
+  f.docs.get("colegios/sur/alumnos/a").activo = false;
+  await assert.rejects(f.login("1234"), { code: "unauthenticated" });
+});
+
+test("todo alias ausente, desactivado o con índices contradictorios falla sin filtrar datos del colegio", async t => {
+  const f = portalFixture(t);
+  for (const [path, data] of [
+    ["alias_acceso/lucia", undefined],
+    ["alias_acceso/lucia", { colegioId: "sur", uid: "otro" }],
+    ["colegios/sur/indice_accesos/lucia", { uid: "doc", authEmail: f.admin }],
+    ["vinculaciones/doc", { colegioId: "norte" }],
+    ["colegios/sur/usuarios/doc", { rol: "docente", activo: false }]
+  ]) {
+    const saved = f.docs.get(path);
+    f.docs.set(path, data);
+    await assert.rejects(f.login("lucia"), { code: "unauthenticated", message: "Usuario o contrasena incorrectos." });
+    assert.deepEqual(await f.recover("lucia"), { ok: true });
+    f.docs.set(path, saved);
+  }
+  assert.deepEqual(f.sent, []);
+  await assert.rejects(f.recover("lucia"), { code: "resource-exhausted" });
+});
+
+test("recuperar con usuario, correo escolar o de plataforma no requiere seleccionar colegio", async t => {
+  const f = portalFixture(t);
+  for (const login of ["lucia", f.email, f.admin, "inexistente@example.test"]) {
+    assert.deepEqual(await f.recover(login), { ok: true });
+  }
+  assert.deepEqual(await f.login(f.admin), { email: f.admin });
+  f.docs.get("plataforma/gestor").activo = false;
+  f.users.get(f.email).disabled = true;
+  for (const login of ["lucia", f.email, f.admin]) assert.deepEqual(await f.recover(login), { ok: true });
+  assert.deepEqual(f.sent, [f.email, f.email, f.admin]);
 });

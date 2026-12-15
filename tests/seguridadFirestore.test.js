@@ -195,6 +195,69 @@ test("vinculacion propia unica, sin conceder permisos ni permitir cambiar el col
   await denied(get(newcomer, "alumnos", "alumno-a"));
 });
 
+test("la reserva global exige administrador, vínculo, perfil e índice coincidentes y solo admite repetir al mismo titular", async () => {
+  const alias = "docente.privado";
+  const uid = "alias-privado-uid";
+  const authEmail = "privado@example.test";
+  const reservation = { colegioId, uid };
+  const globalRef = actor => doc(actor.firestore, "alias_acceso", alias);
+  const owner = client("titular-alias", uid);
+  const other = client("admin-alias-ajeno", "admin-alias-ajeno");
+  const otro = "otra-escuela";
+  await serverRoot.doc(`colegios/${otro}/usuarios/admin-alias-ajeno`).set({ rol: "admin", activo: true });
+  await setDoc(ref(admin, "usuarios", uid), { usuario: "Docente.Privado", rol: "docente", activo: true, authEmail });
+  await setDoc(ref(admin, "indice_accesos", alias), { uid, authEmail });
+  await denied(setDoc(globalRef(admin), reservation));
+  await serverRoot.doc(`vinculaciones/${uid}`).set({ colegioId: otro });
+  await denied(setDoc(globalRef(admin), reservation));
+  await serverRoot.doc(`vinculaciones/${uid}`).set({ colegioId });
+  await denied(setDoc(globalRef(admin), { ...reservation, authEmail }));
+  await denied(setDoc(doc(admin.firestore, "alias_acceso", "sin-indice"), reservation));
+  await updateDoc(ref(admin, "indice_accesos", alias), { uid: "otra-cuenta" });
+  await denied(setDoc(globalRef(admin), reservation));
+  await updateDoc(ref(admin, "indice_accesos", alias), { uid });
+  for (const actor of [anonymous, other, owner, teacher, student, director]) {
+    await denied(setDoc(globalRef(actor), reservation));
+  }
+  await setDoc(globalRef(admin), reservation);
+  await setDoc(globalRef(admin), reservation);
+  for (const actor of [anonymous, other, owner, teacher, student, director, admin, bootstrapAdmin]) {
+    await denied(getDocFromServer(globalRef(actor)));
+    await denied(getDocs(collection(actor.firestore, "alias_acceso")));
+    await denied(deleteDoc(globalRef(actor)));
+  }
+  const replacement = { uid: "nuevo-titular", colegioId: otro };
+  await serverRoot.doc(`vinculaciones/${replacement.uid}`).set({ colegioId: otro });
+  await serverRoot.doc(`colegios/${otro}/usuarios/${replacement.uid}`).set({ usuario: alias, authEmail });
+  await serverRoot.doc(`colegios/${otro}/indice_accesos/${alias}`).set({ uid: replacement.uid, authEmail });
+  await denied(setDoc(globalRef(other), replacement));
+  assert.deepEqual((await serverRoot.doc(`alias_acceso/${alias}`).get()).data(), reservation);
+});
+
+test("un alias reservado en otro colegio revierte la cuenta nueva tanto del personal como del alumnado", async t => {
+  const clients = { auth: { currentUser: { uid: "admin-prueba" } }, creatorAuth: creator.auth, firestore: admin.firestore };
+  const pupil = { id: "conflicto-ci", ci: "981082001", cursoId: "cuarto_a" };
+  await registrarAlumno(pupil);
+  t.after(async () => {
+    await deleteDoc(ref(admin, "matriculas", pupil.id));
+    await deleteDoc(ref(admin, "alumnos", pupil.id));
+  });
+  const email = "conflicto@example.test";
+  const existing = { colegioId: "colegio-ajeno", uid: "otra-cuenta" };
+  const aliasRef = serverRoot.doc(`alias_acceso/${pupil.ci}`);
+  await aliasRef.set(existing);
+  await assert.rejects(createSystemUser({
+    nombre: "Otra persona", username: pupil.ci, emailRecuperacion: email, password: "ClaveTemporal2026", rol: "director"
+  }, clients), /reservar el usuario/);
+  await assert.rejects(adminAuth(serverApp).getUserByEmail(email), { code: "auth/user-not-found" });
+  await assert.rejects(createStudentAuthAccess(pupil, null, clients), /reservar el usuario/);
+  await assert.rejects(adminAuth(serverApp).getUserByEmail(usernameToAuthEmail(pupil.ci)), { code: "auth/user-not-found" });
+  assert.equal(creator.auth.currentUser, null);
+  assert.equal((await get(admin, "indice_accesos", pupil.ci)).exists(), false);
+  assert.equal((await get(admin, "alumnos", pupil.id)).data().authUid, undefined);
+  assert.deepEqual((await aliasRef.get()).data(), existing);
+});
+
 test("perfiles de colegio aceptan periodos distintos sin alterar cantidad, orden, formato ni duracion positiva", async () => {
   const school = doc(bootstrapAdmin.firestore, "colegios", colegioId);
   const hours = Array.from({ length: 8 }, (_, i) => ({ inicio: String(7 + i).padStart(2, "0") + ":00", fin: String(7 + i).padStart(2, "0") + ":45" }));
@@ -228,6 +291,7 @@ test("alta completa del colegio, gestion, escudo y primer administrador local co
     await updateDoc(schoolRef, { escudo, gestionId: year, updatedAt: serverTimestamp() });
     const info = { nombre: "Responsable local", username: "admin.rio", emailRecuperacion: "admin.rio@example.test", password: "TemporalPrueba2026", rol: "admin" };
     const account = await createSystemUser(info, clients);
+    assert.deepEqual((await serverRoot.doc("alias_acceso/admin.rio").get()).data(), { colegioId: id, uid: account.id });
     assert.equal(creator.auth.currentUser, null);
     assert.equal(rootClient.auth.currentUser.uid, user.uid);
     const { user: signed } = await signInWithEmailAndPassword(local.auth, info.emailRecuperacion, info.password);
@@ -239,6 +303,9 @@ test("alta completa del colegio, gestion, escudo y primer administrador local co
     await denied(getDocFromServer(yearRef));
     const db = createSchoolStore(serverRoot, id);
     const gateway = firebasePasswordGateway("demo-api-key", (url, options) => fetch(url.replace("https://identitytoolkit.googleapis.com", `http://${authHost}/identitytoolkit.googleapis.com`), options));
+    const access = await schoolAccess({ accion: "ingresar", login: "Admin.Rio", password: info.password },
+      { root: serverRoot, ...gateway, takeLimit: createAccessLimiter(serverRoot, "127.0.0.1") });
+    assert.equal(access.email, info.emailRecuperacion);
     const newPassword = "PruebaLocal2026";
     await changeTemporaryPassword({ auth: { uid: signed.uid }, data: { currentPassword: info.password, newPassword } },
       { db, auth: adminAuth(serverApp), ...gateway, takeLimit: createAccessLimiter(db, "127.0.0.1") });
@@ -804,6 +871,11 @@ test("crear acceso usa un solo perfil y un indice minimo, sin alterar datos acad
   await setDoc(ref(admin, "asistencias", "asistencia-migracion"), attendance({ alumnoId: pupil.id }));
   const clients = { auth: { currentUser: { uid: "admin-prueba" } }, creatorAuth: creator.auth, firestore: admin.firestore };
   const result = await createStudentAuthAccess(pupil, { id: "cuarto_a" }, clients);
+  assert.deepEqual((await serverRoot.doc(`alias_acceso/${pupil.ci}`).get()).data(), { colegioId, uid: result.uid });
+  const gateway = firebasePasswordGateway("demo-api-key", (url, options) => fetch(url.replace("https://identitytoolkit.googleapis.com", `http://${authHost}/identitytoolkit.googleapis.com`), options));
+  const login = await schoolAccess({ accion: "ingresar", login: pupil.ci, password: result.password },
+    { root: serverRoot, ...gateway, takeLimit: createAccessLimiter(serverRoot, "127.0.0.1") });
+  assert.equal(login.email, result.authEmail);
   assert.equal((await get(admin, "usuarios", result.uid)).data().passwordChangeRequired, true);
   await habilitarFixture(result.uid);
   assert.equal(result.created, true);

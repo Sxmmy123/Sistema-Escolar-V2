@@ -2,6 +2,20 @@
 
 Proyecto de destino `sistema-escolar-1415f`. La interfaz usa Firestore, Firebase Authentication y cinco funciones invocables en `us-central1`. La propiedad `databaseURL` de la configuración web no cambia la base de datos usada por los módulos.
 
+## Reiniciar los accesos
+
+**Este procedimiento elimina todas las cuentas de Authentication del proyecto, incluso si fueron creadas fuera del portal.** Hazlo una sola vez al preparar el sistema. Si necesitas conservar las cuentas, usa el apartado de alta inicial.
+
+1. Comprueba que el proyecto sea [sistema-escolar-1415f](https://console.firebase.google.com/project/sistema-escolar-1415f/overview), habilita correo y contraseña en Authentication y crea la base de Firestore predeterminada. Publica las reglas e índices de este repositorio según la sección de configuración del servidor. Evita que haya usuarios trabajando durante el reinicio.
+2. Con Node.js 22 o posterior, abre `Configurar-Administrador.cmd` desde la carpeta del proyecto en Windows. En otros sistemas ejecuta `npm ci --prefix functions` y `node scripts/reiniciar-accesos.mjs --interactivo`.
+3. Indica el correo del administrador. Usa credenciales de aplicación autorizadas para administrar Authentication y Firestore o indica la ruta de un JSON privado de Firebase Admin de este proyecto. Guarda el archivo fuera del repositorio. Nunca pegues su contenido en el portal, en un chat ni en GitHub.
+4. Comprueba el recuento de cuentas de la simulación. Pulsa Intro para cancelar o escribe **REINICIAR** para continuar. Escribe dos veces una contraseña privada. No se muestra en pantalla. El proveedor de Firebase puede exigir una longitud o complejidad mínima.
+5. Espera el mensaje **Comprobado un solo administrador activo**. Inicia sesión desde el portal con el correo en **Usuario**. El gestor verá **Mis colegios** y podrá crear su primera unidad educativa.
+
+La herramienta crea un UID nuevo, comprueba el ingreso con Firebase y verifica el permiso de plataforma antes de retirar el resto de cuentas. Elimina los documentos de plataforma, perfiles e índices de acceso anteriores. Desvincula las cuentas de las fichas estudiantiles. Conserva colegios, matrículas, asistencia, calificaciones e historial académico. Los docentes necesitan nuevas cuentas y asignaciones. No hay una restauración automática después de eliminar las cuentas.
+
+La operación se ejecuta por lotes. Si se interrumpe, revisa los cambios en Authentication y Firestore antes de volver a ejecutar la simulación. Si queda un bloqueo en `mantenimiento/reiniciar_accesos`, comprueba que ya no haya un proceso en curso antes de retirarlo. No se publica ninguna función de borrado en la web.
+
 ## Alta inicial
 
 1. Habilita el proveedor de correo y contraseña en Authentication y crea una cuenta independiente para gestionar los colegios.
@@ -28,6 +42,9 @@ Cada cuenta de personal o de alumno se asocia a un solo colegio. Un estudiante p
 | `vinculaciones/{uid}` | `colegioId` con el identificador exacto del colegio |
 | `colegios/{colegioId}/usuarios/{uid}` | `activo` booleano verdadero, `rol` con valor `admin`, `nombre`, `usuario`, `authEmail` y `passwordChangeRequired` booleano verdadero para una clave temporal |
 | `colegios/{colegioId}/indice_accesos/{alias}` | `uid` y `authEmail` para ingresar por alias en minúsculas y sin espacios |
+| `alias_acceso/{alias}` | `uid` y `colegioId` de la cuenta. El navegador no puede leer este índice ni sobrescribir el registro de otro colegio. |
+
+El portal registra la reserva global al crear accesos. Si conservas cuentas antiguas, comprueba que no haya alias repetidos y añade las reservas que falten antes de usar el ingreso por usuario o carnet. El ingreso por correo va directamente a Firebase Authentication y requiere un permiso de plataforma o una vinculación válida con el colegio.
 
 El vínculo global no concede permisos. La contraseña de cada usuario reside en Authentication. Al usuario escolar le corresponde un perfil local activo. Un administrador no puede restablecer la clave de un estudiante que tenga un UID asociado a otro colegio, aunque duplique su perfil. Los contadores de acceso globales de `limites_acceso` almacenan identificadores hash. Las operaciones de notas e informes se consultan dentro de la gestión del colegio.
 
@@ -50,8 +67,8 @@ Para el servidor local, configura `GOOGLE_APPLICATION_CREDENTIALS`, `GEMINI_API_
 
 | Operación | Datos que delimitan el acceso |
 | --- | --- |
-| `accesoEscolar` con acción `ingresar` | Colegio, alias o correo y contraseña. El alias se resuelve en el colegio seleccionado. |
-| `accesoEscolar` con acción `recuperar` | Colegio y alias o correo. El gestor global usa su correo sin seleccionar colegio. Los alias con dominio interno no reciben correos. |
+| `accesoEscolar` con acción `ingresar` | Usuario o carnet y contraseña. El servidor comprueba el índice privado, el perfil y la vinculación del UID. |
+| `accesoEscolar` con acción `recuperar` | Usuario, carnet o correo. Se usa el correo asociado a la cuenta activa. Los alias con dominio interno no reciben correos. |
 | `accesoEscolar` con acción `restablecer` | El servidor comprueba el código de Firebase y obtiene el colegio del UID verificado. Funciona desde otro dispositivo. |
 | `cambiarClaveTemporal` | `colegioId`, sesión del titular, clave actual y nueva. |
 | `restablecerClaveAlumno` | `colegioId`, administrador autenticado recientemente, ID del alumno, UID esperado y nueva clave temporal. |
