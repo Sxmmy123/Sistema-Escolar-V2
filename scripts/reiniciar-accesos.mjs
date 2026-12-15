@@ -1,5 +1,5 @@
 // Mantenimiento local. Nunca se importa desde el portal ni desde Cloud Functions.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createInterface } from "node:readline/promises";
@@ -13,7 +13,7 @@ import { firebasePasswordGateway } from "../functions/access-core.js";
 const projectId = "sistema-escolar-1415f";
 const usage = "node scripts/reiniciar-accesos.mjs --interactivo | --email CORREO [--apply]";
 const pupilFields = ["authUid", "authEmail", "password"];
-class SetupError extends Error {}
+export class SetupError extends Error {}
 
 async function accounts(auth) {
   const result = [];
@@ -53,9 +53,9 @@ async function checkAdmin(auth, uid, email) {
   }
 }
 
-async function installAdmin({ auth, db, verifyPassword }, previous, email, password) {
+async function installAdmin({ auth, db, verifyPassword, verifyPanel }, previous, email, password) {
   // Reutilizar el UID permitiría a una sesión anterior heredar privilegios.
-  let staged, fresh;
+  let staged, fresh, grant;
   try {
     if (previous) {
       staged = await auth.updateUser(previous.uid, { disabled: true, email: randomUUID() + "@reinicio.invalid" });
@@ -64,10 +64,12 @@ async function installAdmin({ auth, db, verifyPassword }, previous, email, passw
     const verified = await verifyPassword(email, password);
     if (verified.uid !== fresh.uid) throw new SetupError("No se pudo comprobar el acceso nuevo.");
     await checkAdmin(auth, fresh.uid, email);
-    await db.doc("plataforma/" + fresh.uid).create({ activo: true });
+    grant = await db.doc("plataforma/" + fresh.uid).create({ activo: true });
+    if (verifyPanel) await verifyPanel(fresh.uid);
     return fresh.uid;
   } catch (error) {
     // Todavía no se tocó ninguna otra cuenta.
+    if (grant) await db.doc("plataforma/" + fresh.uid).delete({lastUpdateTime:grant.writeTime});
     if (fresh) await auth.deleteUser(fresh.uid);
     if (staged) {
       const { disabled, emailVerified } = previous;
@@ -77,7 +79,7 @@ async function installAdmin({ auth, db, verifyPassword }, previous, email, passw
   }
 }
 
-export async function resetAccess({ email, apply = false, password }, deps) {
+export async function resetAccess({ email, apply = false, password, preview }, deps) {
   const { auth, db, deleteField } = deps;
   const {FIRESTORE_EMULATOR_HOST: fsHost, FIREBASE_AUTH_EMULATOR_HOST: authHost, GCLOUD_PROJECT} = process.env;
   const local = (host) => /^127\.0\.0\.1:\d+$/.test(host || "");
@@ -97,7 +99,12 @@ export async function resetAccess({ email, apply = false, password }, deps) {
     const old = await accounts(auth);
     const { remove, pupils } = await inventory(db);
     const report = { proyecto: target, cuentasAnteriores: old.length, perfilesEIndices: remove.length, alumnosADesvincular: pupils.length };
-    if (!apply) return { ...report, estado: "Simulación sin cambios" };
+    const fingerprint = createHash("sha256").update(JSON.stringify([
+      old.map(u => JSON.stringify(u)).sort(),
+      [...remove,...pupils].map(d => d.ref.path + "@" + d.updateTime).sort()
+    ])).digest("hex");
+    if (!apply) return Object.defineProperty({...report, estado:"Simulación sin cambios"}, "fingerprint", {value:fingerprint});
+    if (preview && preview.fingerprint !== fingerprint) throw new SetupError("Los accesos cambiaron desde la simulación. Vuelve a comprobarlos.");
     const previous = old.find(user => user.email?.toLowerCase() === email);
     const uid = await installAdmin(deps, previous, email, password);
     const role = db.doc("plataforma/" + uid);
@@ -138,7 +145,7 @@ export async function resetAccess({ email, apply = false, password }, deps) {
   }
 }
 
-async function preguntar(pregunta, ocultar = false) {
+export async function preguntar(pregunta, ocultar = false) {
   const input = process.stdin;
   if (!input.isTTY || !process.stdout.isTTY) throw new SetupError("Abre una terminal interactiva.");
   const output = ocultar ? new Writable({write(_chunk, _encoding, done) { done(); }}) : process.stdout;
@@ -154,18 +161,22 @@ async function preguntar(pregunta, ocultar = false) {
   }
 }
 
-async function interactivo(email, deps) {
-  console.log(await resetAccess({email}, deps));
-  console.log("Se eliminarán TODAS las cuentas de Authentication de " + projectId +
-    " y los permisos de V2. Solo quedará el nuevo gestor " + email + ".");
-  console.log("Se conservan colegios, matrículas, notas y asistencia. Cierra las demás sesiones antes de continuar.");
-  if (await preguntar("Escribe REINICIAR para continuar o pulsa Intro para cancelar.") !== "REINICIAR") {
-    console.log("Operación cancelada. Sin cambios.");
-    return;
+export async function interactivo(email, deps) {
+  const preview = await resetAccess({email}, deps);
+  console.log(preview);
+  if (preview.cuentasAnteriores || preview.perfilesEIndices || preview.alumnosADesvincular) {
+    console.log("Se eliminarán TODAS las cuentas de Authentication de " + projectId +
+      " y los permisos de V2. Solo quedará el nuevo gestor " + email + ".");
+    console.log("Se conservan colegios, matrículas, notas y asistencia. Cierra las demás sesiones antes de continuar.");
+    if (await preguntar("Escribe REINICIAR para continuar o pulsa Intro para conservar las cuentas.") !== "REINICIAR") {
+      console.log("Se conservaron las cuentas existentes.");
+      return false;
+    }
   }
   const password = await preguntar("Nueva contraseña del gestor (oculta)", true);
   if (password !== await preguntar("Repite la contraseña", true)) throw new SetupError("Las contraseñas no coinciden.");
-  console.log(await resetAccess({email, password, apply:true}, deps));
+  console.log(await resetAccess({email, password, apply:true, preview}, deps));
+  return true;
 }
 
 async function run() {

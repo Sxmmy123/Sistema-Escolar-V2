@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import { resetAccess } from "../scripts/reiniciar-accesos.mjs";
 import { firebasePasswordGateway } from "../functions/access-core.js";
+import { clientePortal } from "../scripts/comprobar-gestor.mjs";
 
 const projectId = "demo-reinicio";
 const {GCLOUD_PROJECT, FIRESTORE_EMULATOR_HOST, FIREBASE_AUTH_EMULATOR_HOST} = process.env;
@@ -18,6 +19,7 @@ const {getAuth} = require("firebase-admin/auth");
 
 test("reinicio con Auth y Firestore aislados conserva datos escolares y verifica el ingreso del nuevo gestor",async()=>{
   const app = initializeApp({projectId},"reinicio");
+  const web = clientePortal();
   try {
     const db = getFirestore(app), auth = getAuth(app);
     const email = "admin@example.test", password = randomUUID();
@@ -25,7 +27,7 @@ test("reinicio con Auth y Firestore aislados conserva datos escolares y verifica
       const path = new URL(url);
       return fetch("http://" + FIREBASE_AUTH_EMULATOR_HOST + "/identitytoolkit.googleapis.com" + path.pathname + path.search, options);
     });
-    const deps = {db,auth,deleteField:FieldValue.delete,verifyPassword:gateway.verifyPassword};
+    const deps = {db,auth,deleteField:FieldValue.delete,verifyPassword:web.verifyPassword,verifyPanel:web.verifyPanel};
     const existing = await auth.getUserByEmail(email).catch(e=>{
       if(e.code !== "auth/user-not-found")throw e;
     });
@@ -44,9 +46,10 @@ test("reinicio con Auth y Firestore aislados conserva datos escolares y verifica
       record.set({nombre:"A",authUid:pupil.uid,authEmail:pupil.email}),
       marks.set({calificacion:85})
     ]);
-    assert.equal((await resetAccess({email},deps)).alumnosADesvincular,1);
+    const preview = await resetAccess({email},deps);
+    assert.equal(preview.alumnosADesvincular,1);
     assert.equal((await auth.getUser(pupil.uid)).uid,pupil.uid);
-    const result = await resetAccess({email,password,apply:true},deps);
+    const result = await resetAccess({email,password,apply:true,preview},deps);
     assert.equal(result.proyecto,projectId);
     assert.equal((await auth.listUsers()).users.length,1);
     const {uid} = await gateway.verifyPassword(email,password);
@@ -57,5 +60,5 @@ test("reinicio con Auth y Firestore aislados conserva datos escolares y verifica
     assert.deepEqual((await record.get()).data(),{nombre:"A"});
     assert.equal((await marks.get()).get("calificacion"),85);
     assert.equal((await school.get()).get("nombre"),"Río");
-  } finally { await deleteApp(app); }
+  } finally { await Promise.all([web.close(),deleteApp(app)]); }
 });

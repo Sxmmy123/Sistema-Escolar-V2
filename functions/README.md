@@ -2,6 +2,15 @@
 
 Proyecto de destino `sistema-escolar-1415f`. La interfaz usa Firestore, Firebase Authentication y cinco funciones invocables en `us-central1`. La propiedad `databaseURL` de la configuración web no cambia la base de datos usada por los módulos.
 
+## Configurar Firebase en Windows
+
+1. Abre **Configurar-Firebase.cmd** desde la raíz de la copia local con Node.js 22 o posterior. Autoriza la sesión de Google del propietario en la ventana de Firebase CLI. Este asistente usa la versión 15.29.0 de Firebase CLI y sus adaptadores internos. Si falta, la instala en `.firebase/herramientas` dentro del proyecto.
+2. Comprueba el destino `sistema-escolar-1415f`. Si falta la base de Firestore predeterminada, elige una de las ubicaciones disponibles escribiendo su identificador. La ubicación queda fija. El asistente conserva una copia de las reglas existentes en la carpeta local `.firebase`, publica las reglas de V2, comprueba su contenido y envía los índices. Activa correo y contraseña y añade `sxmmy123.github.io` a los dominios autorizados.
+3. Comprueba el correo del gestor. Si no hay un correo local en `.firebase/administrador.txt`, el asistente lo pedirá. Ese archivo es opcional y solo contiene el correo. Si hay accesos existentes, revisa el recuento. **REINICIAR elimina todas las cuentas anteriores de Firebase Authentication del proyecto y sus permisos de V2**. Pulsa Intro para conservar las cuentas y salir después de la configuración de servicios. Si no hay cuentas, se prepara el primer gestor directamente.
+4. Elige una contraseña privada para el sistema y repítela en la terminal. No uses tu contraseña de Google. Antes de retirar accesos anteriores, el asistente comprueba el inicio de sesión y la lectura del listado de colegios con los permisos del nuevo gestor. Espera la confirmación y abre [el ingreso](https://sxmmy123.github.io/Sistema-Escolar-V2/ingreso.html).
+
+El asistente ejecuta operaciones en el proyecto real, sin cambiar el plan de facturación. La publicación de Cloud Functions para usuarios por alias, recuperación e IA se realiza por separado. Para comprobar el proyecto y las reglas sin modificar nada, con sesión vigente y dependencias instaladas ejecuta `node scripts/configurar-firebase.mjs --verificar`.
+
 ## Reiniciar los accesos
 
 **Este procedimiento elimina todas las cuentas de Authentication del proyecto, incluso si fueron creadas fuera del portal.** Hazlo una sola vez al preparar el sistema. Si necesitas conservar las cuentas, usa el apartado de alta inicial.

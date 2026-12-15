@@ -125,6 +125,28 @@ test("Bloquea reinicios simultáneos y no elimina cuentas concurrentes", async (
   assert.equal(f.docs.has(lock), false);
 });
 
+test("la cuenta anterior sigue operativa si la web nueva no puede abrir Mis colegios", async()=>{
+  const f=fixture();
+  const before=structuredClone([f.users,f.docs]);
+  f.verifyPanel=async uid=>{
+    assert.equal(f.docs.get("plataforma/"+uid).activo,true);
+    assert.ok(f.users.has("otro"));
+    throw new Error("Sin permiso de lectura");
+  };
+  await assert.rejects(resetAccess(options,f),/Sin permiso/);
+  assert.deepEqual([f.users,f.docs],before);
+});
+
+test("un cambio después del recuento cancela el reinicio aunque la cantidad siga igual",async()=>{
+  const f=fixture();
+  const preview=await resetAccess({email},f);
+  f.users.delete("otro");
+  f.users.set("nuevo-durante-alta",{uid:"nuevo-durante-alta"});
+  const before=structuredClone([f.users,f.docs]);
+  await assert.rejects(resetAccess({...options,preview},f),/desde la simulación/);
+  assert.deepEqual([f.users,f.docs],before);
+});
+
 test("Notifica una limpieza parcial y conserva el acceso de plataforma ya validado", async () => {
   const f = fixture();
   f.auth.deleteUsers = async () => ({ failureCount: 1 });

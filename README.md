@@ -4,6 +4,10 @@ Portal en español para administrar varios colegios y sus gestiones. Cada colegi
 
 ## Primer inicio
 
+En Windows puedes abrir **Configurar-Firebase.cmd** con Node.js 22 o posterior para preparar el acceso del administrador. [Consulta el alcance del asistente](functions/README.md#configurar-firebase-en-windows) antes de ejecutarlo. Si existen cuentas, el reinicio completo requiere una confirmación independiente.
+
+Para la configuración manual y los módulos adicionales, sigue estos pasos.
+
 1. Instala Node 22.15 o posterior, Git, Firebase CLI y Java 21 para los emuladores. Desde la carpeta del código ejecuta `npm ci` y `npm ci --prefix functions`.
 2. En el [proyecto de Firebase](https://console.firebase.google.com/project/sistema-escolar-1415f/overview) habilita Authentication con correo y contraseña y crea la base de Firestore predeterminada. El cliente usa Firestore. La URL de Realtime Database se conserva en la configuración.
 3. Revisa [las instrucciones de servidor](functions/README.md). Activa las reglas y los índices en el proyecto correcto. Comprueba el plan de facturación antes de desplegar Cloud Functions y guarda GEMINI_API_KEY en Secrets. La configuración pública del cliente por sí sola no da acceso para desplegar.
