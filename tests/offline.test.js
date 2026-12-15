@@ -81,7 +81,7 @@ test("PWA en subruta sólo intercepta los recursos publicados, nunca documentos 
   vm.runInNewContext(script, {
     URL, self: { location: { origin }, registration: { scope }, addEventListener: (name, fn) => handlers[name] = fn },
     caches: { open: async () => ({ match: async url => url }) },
-    fetch: () => assert.fail("Esta prueba no debe usar la red")
+    fetch: async () => { throw new TypeError("Sin conexión"); }
   });
   const request = async (url, mode = "cors", method = "GET") => {
     let answer;
@@ -89,10 +89,75 @@ test("PWA en subruta sólo intercepta los recursos publicados, nunca documentos 
     return answer;
   };
   assert.equal(await request(scope, "navigate"), scope + "index.html");
+  assert.equal(await request(scope + "ingreso.html", "navigate"), scope + "index.html");
   assert.equal(await request(scope + "images/icon-192.png"), scope + "images/icon-192.png");
   assert.equal(await request(scope + "api/colegio"), undefined);
   assert.equal(await request(scope + "images/icon-192.png?key=secreto"), undefined);
   assert.equal(await request(scope + "manifest.json", "cors", "POST"), undefined);
   assert.equal(await request(origin + "/otra-app/", "navigate"), undefined);
   assert.equal(await request("https://firestore.googleapis.com/"), undefined);
+});
+
+test("la PWA busca primero el ingreso publicado y solo sin red usa la portada de la versión actual", async () => {
+  const script = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
+  const origin = "https://example.test", scope = origin + "/Sistema-Escolar-V2/";
+  const handlers = {}, calls = [], cached = [];
+  let online = true;
+  const fresh = {ok:true,version:"actual"};
+  vm.runInNewContext(script, {
+    URL, self: {location:{origin},registration:{scope},addEventListener:(name,fn)=>handlers[name]=fn},
+    caches: {open: async key => ({match:async href=>{cached.push([key,href]);return "local"}})},
+    fetch: async (req,opts) => {
+      calls.push([req.url, opts.cache]);
+      if (!online) throw new TypeError("Sin conexión");
+      return fresh;
+    }
+  });
+  const navegar = path => {
+    let respuesta;
+    handlers.fetch({request:{url:scope+path,method:"GET",mode:"navigate"},respondWith:value=>respuesta=value});
+    return respuesta;
+  };
+  for (const path of ["", "index.html", "?colegio=anterior","ingreso.html"]) {
+    assert.equal(await navegar(path),fresh);
+    assert.deepEqual(calls.at(-1),[scope+path,"no-store"]);
+  }
+  assert.deepEqual(cached,[]);
+  online=false;
+  assert.equal(await navegar("ingreso.html"),"local");
+  assert.deepEqual(cached,[["escolar-v2:"+scope+":local",scope+"index.html"]]);
+});
+
+test("la actualización toma el control sin recargar las aulas y retira solo portadas antiguas de esta instalación",async()=>{
+  const script = await readFile(new URL("../public/service-worker.js", import.meta.url), "utf8");
+  const origin="https://example.test", scope=origin+"/Sistema-Escolar-V2/",prefix="escolar-v2:"+scope+":";
+  const handlers={}, actions=[], removed=[];
+  const previous=prefix+"previa";
+  const stores=new Map([[previous,new Set([scope+"index.html",scope+"ingreso.html",scope+"assets/clase-12345678.js"])]]);
+  vm.runInNewContext(script,{
+    URL,Request,
+    self:{location:{origin},registration:{scope},addEventListener:(name,fn)=>handlers[name]=fn,
+      skipWaiting:()=>actions.push("activar"),clients:{claim:()=>actions.push("control")}},
+    caches:{
+      keys:async()=>["otra-app",prefix+"antigua",previous,prefix+"local"],
+      delete:async key=>removed.push(key),
+      open:async key=>({
+        addAll:async reqs=>{assert.ok(reqs.some(req=>req.url===scope+"ingreso.html"));actions.push("precarga")},
+        delete:async href=>stores.get(key).delete(href),
+        match:async href=>stores.get(key).has(href)?href:undefined
+      })
+    }
+  });
+  for(const name of ["install","activate"]){
+    let work;
+    handlers[name]({waitUntil:p=>work=p});
+    await work;
+  }
+  assert.deepEqual(actions,["precarga","activar","control"]);
+  assert.deepEqual(removed,[prefix+"antigua"]);
+  const chunk=scope+"assets/clase-12345678.js";
+  assert.deepEqual([...stores.get(previous)],[chunk]);
+  let reply;
+  handlers.fetch({request:{method:"GET",url:chunk,mode:"cors"},respondWith:p=>reply=p});
+  assert.equal(await reply,chunk);
 });

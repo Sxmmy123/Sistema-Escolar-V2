@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-// Esta lista cerrada excluye copias de seguridad y otros ficheros ajenos a la app.
-const paths = ["index.html", "manifest.json"];
+// La PWA anterior interceptaba la raíz y /index.html, incluso con parámetros.
+// Esta segunda ruta sirve el mismo documento sin pasar por aquella copia.
+await copyFile("dist/index.html", "dist/ingreso.html");
+const paths = ["index.html", "ingreso.html", "manifest.json"];
 for (const folder of ["assets", "images"]) {
   for (const file of await readdir(join("dist", folder), { withFileTypes: true })) {
     if (file.isFile() && /\.(?:css|js|woff2?|png|svg|webp|jpe?g|avif)$/i.test(file.name)) paths.push(folder + "/" + file.name);

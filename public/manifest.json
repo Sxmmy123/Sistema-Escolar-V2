@@ -3,7 +3,7 @@
   "short_name": "Escolar",
   "description": "Cursos, asistencia y evaluaciones de tu colegio.",
   "id": "./",
-  "start_url": "./",
+  "start_url": "./ingreso.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
