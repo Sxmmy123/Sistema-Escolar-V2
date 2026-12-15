@@ -1,0 +1,48 @@
+/* Conservamos la planilla de escritorio y el flujo original de edición. */
+:root { --school-deep:color-mix(in srgb,var(--school-primary) 54%,#102334); --school-soft:color-mix(in srgb,var(--school-primary) 7%,#fff) }
+#app :is(.admin-shell,.director-shell)>aside{background:linear-gradient(155deg,var(--school-deep),color-mix(in srgb,var(--school-primary) 30%,#11212f))}
+#app :is(.admin-shell,.director-shell)>aside [aria-current=page]{background:white;color:var(--school-deep)}
+#app :is(.admin-shell,.director-shell)>aside nav a{min-height:43px;border-radius:11px}
+#app :is(.admin-shell,.director-shell)>aside p[class*=uppercase]{letter-spacing:.115em}
+#app :is(.admin-shell,.director-shell)>aside [class*="text-white/40"]{color:#ffffffbf}
+#app :is(.teacher-sidebar-link,.student-sidebar-link){border-radius:10px;min-height:42px}
+:root:not([data-theme=dark]) #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell){background:#f3f6f9}
+:root:not([data-theme=dark]) #app :is(.teacher-sidebar-link,.student-sidebar-link).is-active{background:var(--school-soft);color:var(--school-deep);box-shadow:inset 3px 0 var(--school-primary)}
+:root:not([data-theme=dark]) #app :is(.teacher-module-surface,.teacher-shell section.bg-white,.admin-shell section.bg-white,.director-shell section.bg-white){border-color:#e1e7ef;box-shadow:0 3px 12px #0b293905}
+#app :is(button,a,input,select):focus-visible{outline:3px solid #d69a26;outline-offset:2px}
+#app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) :is(main,section,article){min-width:0}
+#app main h1{letter-spacing:-.025em}
+.grade-tabs,.grade-list{display:none}
+.grade-scroll{max-height:74dvh;overscroll-behavior-x:contain;scrollbar-width:thin}
+.grade-scroll tbody tr:hover{outline:1px solid var(--school-primary);outline-offset:-1px}
+.grade-scroll tbody tr:hover td{filter:brightness(.97)}
+.grade-scroll tbody tr td.sticky{background-color:var(--theme-surface,#fff)}
+@media(max-width:720px){
+ #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}
+ #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) aside{max-width:91vw}
+ #app .grade-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--theme-surface,#fff);border-radius:12px;padding:5px;box-shadow:0 1px 6px #1024340c}
+ #app .grade-tabs button{min-height:42px;border-radius:9px;font-size:13px;font-weight:600}
+ #app .grade-tabs button[aria-pressed=true]{background:var(--school-primary);color:white}
+ .grade-layout:not(.grade-edit):not([data-modo=planilla]) .grade-scroll{display:none}
+ .grade-layout:not([data-modo=planilla]) .grade-list{display:grid;gap:8px;margin-top:10px}
+ .grade-item{border-radius:13px;background:var(--theme-surface,#fff);border:1px solid var(--theme-line,#dde6ec);overflow:hidden}
+ .grade-item summary{list-style:none;display:grid;grid-template-columns:20px 1fr 38px 12px;gap:9px;align-items:center;padding:12px;font-size:13px;cursor:pointer}
+ .grade-item summary::-webkit-details-marker{display:none}
+ .grade-item summary span{opacity:.75;font-size:12px;font-variant-numeric:tabular-nums}
+ .grade-item summary strong{overflow-wrap:anywhere;font-weight:600;line-height:1.45}
+ .grade-item summary b{border-radius:8px;padding:5px 0;text-align:center;background:var(--school-soft);color:var(--school-deep);font-size:15px}
+ .grade-item summary b.grade-low{color:#9f2537;background:#ffedf0}
+ .grade-item summary:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+ .grade-item[open] summary:after{transform:rotate(225deg)}
+ .grade-parts{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 0;background:var(--school-soft);color:var(--school-deep);text-align:center;font-size:12px}
+ .grade-parts b{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+ .grade-item p{display:flex;justify-content:space-between;gap:16px;padding:9px 15px;font-size:13px;border-top:1px solid var(--theme-line,#dee6eb);overflow-wrap:anywhere}
+ .grade-scroll{margin-top:10px}
+ #app .grade-scroll thead tr:first-child th:nth-child(2){width:116px}
+ #app .grade-scroll tbody td:nth-child(2){white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+ #app .grade-scroll :is(button,input){min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app *, .v2 *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+

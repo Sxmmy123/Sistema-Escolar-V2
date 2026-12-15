@@ -1,0 +1,61 @@
+# Servicios de acceso e informes
+
+Proyecto de destino `sistema-escolar-1415f`. La interfaz usa Firestore, Firebase Authentication y cinco funciones invocables en `us-central1`. La propiedad `databaseURL` de la configuración web no cambia la base de datos usada por los módulos.
+
+## Alta inicial
+
+1. Habilita el proveedor de correo y contraseña en Authentication y crea una cuenta independiente para gestionar los colegios.
+2. Crea la base Firestore predeterminada y publica las reglas e índices de la raíz.
+3. En Firestore crea `plataforma/{uid}` con el campo booleano `activo` en `true`. Usa el UID de esa cuenta de Authentication. Para este primer gestor el documento de plataforma basta.
+4. Inicia sesión con el correo de plataforma, crea el colegio y selecciona la gestión. Crea las cuentas del personal desde el sistema.
+
+Como alternativa al paso 3, el propietario puede ejecutar la utilidad local en la raíz. Necesita permisos de administrador y la variable `GOOGLE_APPLICATION_CREDENTIALS` con la ruta de un archivo de credenciales del proyecto, fuera del repositorio. Reemplaza los valores de ejemplo por los datos de Authentication.
+
+```powershell
+npm ci --prefix functions
+node functions/alta-plataforma.mjs --uid UID --email CORREO
+node functions/alta-plataforma.mjs --uid UID --email CORREO --apply
+```
+
+La primera ejecución comprueba los datos. La segunda crea el documento y se detiene si ya existe otro gestor, si el correo no corresponde al UID o si la cuenta pertenece a un colegio. El script no crea contraseñas ni actualiza usuarios de Authentication.
+
+## Cuentas de colegio
+
+Cada cuenta de personal o de alumno se asocia a un solo colegio. Un estudiante puede tener matrícula sin cuenta. La aplicación registra la vinculación al crear el acceso. Si preparas un administrador escolar manualmente, utiliza una cuenta propia habilitada en Authentication y crea los siguientes documentos.
+
+| Ruta | Campos mínimos recomendados |
+| --- | --- |
+| `vinculaciones/{uid}` | `colegioId` con el identificador exacto del colegio |
+| `colegios/{colegioId}/usuarios/{uid}` | `activo` booleano verdadero, `rol` con valor `admin`, `nombre`, `usuario`, `authEmail` y `passwordChangeRequired` booleano verdadero para una clave temporal |
+| `colegios/{colegioId}/indice_accesos/{alias}` | `uid` y `authEmail` para ingresar por alias en minúsculas y sin espacios |
+
+El vínculo global no concede permisos. La contraseña de cada usuario reside en Authentication. Al usuario escolar le corresponde un perfil local activo. Un administrador no puede restablecer la clave de un estudiante que tenga un UID asociado a otro colegio, aunque duplique su perfil. Los contadores de acceso globales de `limites_acceso` almacenan identificadores hash. Las operaciones de notas e informes se consultan dentro de la gestión del colegio.
+
+## Configuración del servidor
+
+Ejecuta desde la raíz del proyecto. Para producción configura la facturación requerida por Cloud Functions antes de publicar. Verifica el proyecto y el presupuesto con su responsable.
+
+```powershell
+npm ci --prefix functions
+firebase functions:secrets:set GEMINI_API_KEY --project sistema-escolar-1415f
+firebase deploy --only "firestore:rules,firestore:indexes" --project sistema-escolar-1415f
+firebase deploy --only "functions:informes-inicial" --project sistema-escolar-1415f
+```
+
+Al publicar, elige un modelo habilitado para la clave en el parámetro `GEMINI_MODEL`. La clave web de Firebase ya está configurada en `SCHOOL_WEB_API_KEY`. El secreto de Gemini permanece en el servidor. Configura el dominio de Pages como autorizado en Authentication y la URL de acción de restablecimiento como la ruta publicada de `restablecer.html`.
+
+Para el servidor local, configura `GOOGLE_APPLICATION_CREDENTIALS`, `GEMINI_API_KEY` y `GEMINI_MODEL` en el entorno local de desarrollo. La aplicación de desarrollo puede operar sobre datos reales si se conecta a ese proyecto. Las pruebas de seguridad de la raíz usan el proyecto de demostración de los emuladores.
+
+## Contrato de llamadas
+
+| Operación | Datos que delimitan el acceso |
+| --- | --- |
+| `accesoEscolar` con acción `ingresar` | Colegio, alias o correo y contraseña. El alias se resuelve en el colegio seleccionado. |
+| `accesoEscolar` con acción `recuperar` | Colegio y alias o correo. El gestor global usa su correo sin seleccionar colegio. Los alias con dominio interno no reciben correos. |
+| `accesoEscolar` con acción `restablecer` | El servidor comprueba el código de Firebase y obtiene el colegio del UID verificado. Funciona desde otro dispositivo. |
+| `cambiarClaveTemporal` | `colegioId`, sesión del titular, clave actual y nueva. |
+| `restablecerClaveAlumno` | `colegioId`, administrador autenticado recientemente, ID del alumno, UID esperado y nueva clave temporal. |
+| `generarCriteriosInicial` | `colegioId`, docente, gestión, curso, trimestre y actividad o borrador. |
+| `generarInformeInicial` | `colegioId`, docente, gestión, curso, trimestre y alumno matriculado. |
+
+La consulta de registros para Gemini se limita al alumno, curso, trimestre y docente. En multigrado se conserva el curso de matrícula de cada estudiante. Evita escribir datos identificativos en las observaciones que se envían al modelo. El docente debe revisar el borrador antes de aprobarlo.

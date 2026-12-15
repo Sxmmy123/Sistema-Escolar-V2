@@ -1,0 +1,44 @@
+# Sistema Escolar V2
+
+Portal en español para administrar varios colegios y sus gestiones. Cada colegio conserva sus matrículas, usuarios, instrumentos de evaluación, horarios, comunicados, auditoría y seguimiento.
+
+## Primer inicio
+
+1. Instala Node 22.15 o posterior, Git, Firebase CLI y Java 21 para los emuladores. Desde la carpeta del código ejecuta `npm ci` y `npm ci --prefix functions`.
+2. En el [proyecto de Firebase](https://console.firebase.google.com/project/sistema-escolar-1415f/overview) habilita Authentication con correo y contraseña y crea la base de Firestore predeterminada. El cliente usa Firestore. La URL de Realtime Database se conserva en la configuración.
+3. Revisa [las instrucciones de servidor](functions/README.md). Activa las reglas y los índices en el proyecto correcto. Comprueba el plan de facturación antes de desplegar Cloud Functions y guarda GEMINI_API_KEY en Secrets. La configuración pública del cliente por sí sola no da acceso para desplegar.
+4. Crea una cuenta de administración de plataforma en Authentication y registra su UID en `plataforma/{uid}` con `activo: true` en Firestore. También puedes usar la utilidad de alta inicial documentada en functions. El primer usuario que entra nunca recibe permisos automáticamente.
+5. Selecciona **Administración de colegios** en la pantalla inicial. Crea un colegio, elige su código permanente, carga el escudo y ajusta las horas del nivel. Activa la gestión del año calendario de Bolivia. Una gestión pasada existente puede seleccionarse para consulta. Cambiar la gestión activa afecta a todo el colegio.
+6. En **Mis colegios**, usa **Añadir administrador** para delegar un solo colegio. Su cuenta de correo debe ser única dentro del proyecto. El código del colegio se comparte con su comunidad educativa. Pulsar sobre el código copia el enlace al portal.
+7. En la ficha del colegio abre Administración y registra alumnos, docentes, director y horarios. Registrar la matrícula no crea una cuenta. Para dar acceso, entra en Alumnos, selecciona **Crear accesos** y elige únicamente a quienes corresponda.
+
+## Operación
+
+- Primaria mantiene la planilla de evaluación, regularización, autoevaluación, asistencia y boletines. En móvil se puede alternar entre resumen por alumno y planilla completa. Al editar se usa la planilla original.
+- Inicial y Preinicial conservan la evaluación cualitativa y los borradores de Gemini con revisión docente. Multigrado solo agrupa el trabajo cuando el colegio lo autoriza y una misma docente tiene ambos cursos. Los informes siguen separados. Cambiar esta opción no traslada las matrículas ni combina registros previos. Revisa las asignaciones si cambias la modalidad con una gestión iniciada.
+- Las franjas horarias se configuran por colegio y nivel. Los recreos, el orden y la cantidad de periodos son fijos. Los horarios de las clases se asignan por gestión.
+- La PWA permite registrar marcas de asistencia sin internet en un dispositivo de confianza con sesión y lista abiertas. Requiere sincronizar al reconectar y resolver posibles conflictos. Las observaciones, la finalización, las notas, el ingreso y la IA requieren conexión. No cierres la sesión antes de verificar los pendientes.
+- La cuenta de plataforma puede acceder a todos los colegios. Las cuentas locales de personal y alumnado pertenecen a un solo colegio. Las identidades y contraseñas del sistema anterior no se importan.
+
+## Desarrollo y verificación
+
+```sh
+npm ci
+npm ci --prefix functions
+npm run typecheck
+npm test
+npm run test:seguridad
+npm run build
+npm run preview
+```
+
+Usa `npm run dev` para desarrollo. Las rutas locales de acceso e IA requieren las credenciales del servidor descritas en [functions/README.md](functions/README.md). El cliente de desarrollo apunta por defecto al proyecto configurado, así que usa únicamente cuentas de prueba autorizadas. Las pruebas de seguridad emplean un proyecto aislado cuyo nombre comienza por demo-.
+
+La entrada, administración de colegios, gestión y el informe de Dirección están construidos con React y TypeScript. El Button local sigue el patrón shadcn/ui con Radix Slot y Tailwind. Los módulos académicos adaptados continúan en JavaScript para mantener la lógica de registro y los flujos probados. Dirección usa TanStack Query y ECharts con una representación SVG alternativa. La cola de asistencia usa IndexedDB.
+
+## Publicación
+
+En [Sistema-Escolar-V2](https://github.com/Sxmmy123/Sistema-Escolar-V2) configura Settings → Pages → GitHub Actions. El flujo verifica los tests, genera la PWA y publica el frontend en Pages. El despliegue de Firebase es independiente. Autoriza el dominio de Pages y configura el enlace de recuperación con la ruta del repositorio y `restablecer.html`.
+
+Antes de usar expedientes reales, comprueba en Chrome y en un teléfono el acceso de cada rol, las dos modalidades de Inicial, el corte y retorno de internet con una lista de prueba, los boletines de uno a tres trimestres, la impresión con un escudo ancho y otro vertical, las horas editadas y la recuperación de clave. Comprueba la configuración de respaldos en Firebase.
+
