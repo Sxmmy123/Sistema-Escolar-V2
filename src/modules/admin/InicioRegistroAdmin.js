@@ -10,30 +10,30 @@ export const PASOS_REGISTRO = [
   { titulo: "Director", detalle: "Crear su cuenta de seguimiento.", icono: "user-cog" }
 ];
 
-export function programarGuiaRegistro(uid, gestion, storage = globalThis.sessionStorage) {
+export function programarGuiaRegistro(uid, gestion, storage) {
   if (!uid || !/^20\d{2}$/.test(String(gestion))) return false;
   try {
-    storage.setItem(CLAVE_GUIA, JSON.stringify({ uid, gestion: String(gestion) }));
+    (storage === undefined ? globalThis.sessionStorage : storage).setItem(CLAVE_GUIA, JSON.stringify({ uid, gestion: String(gestion) }));
     return true;
   } catch {
     return false;
   }
 }
 
-export function tieneGuiaRegistro(uid, gestion, storage = globalThis.sessionStorage) {
+export function tieneGuiaRegistro(uid, gestion, storage) {
   if (!uid) return false;
   try {
-    const pendiente = JSON.parse(storage.getItem(CLAVE_GUIA));
+    const pendiente = JSON.parse((storage === undefined ? globalThis.sessionStorage : storage).getItem(CLAVE_GUIA));
     return pendiente?.uid === uid && pendiente.gestion === String(gestion);
   } catch {
     return false;
   }
 }
 
-export function completarGuiaRegistro(uid, gestion, storage = globalThis.sessionStorage) {
+export function completarGuiaRegistro(uid, gestion, storage) {
   if (!tieneGuiaRegistro(uid, gestion, storage)) return;
   try {
-    storage.removeItem(CLAVE_GUIA);
+    (storage === undefined ? globalThis.sessionStorage : storage).removeItem(CLAVE_GUIA);
   } catch {
     // La guia es local; un fallo de almacenamiento no bloquea el registro.
   }
@@ -65,7 +65,7 @@ export function renderGuiaRegistroAdmin(gestion) {
   `;
 }
 
-export function bindGuiaRegistroAdmin({ uid, configuracion, storage = globalThis.sessionStorage, navegar = () => { window.location.hash = "#/admin/alumnos"; } }) {
+export function bindGuiaRegistroAdmin({ uid, configuracion, storage, navegar = () => { window.location.hash = "#/admin/alumnos"; } }) {
   const dialog = document.querySelector("[data-admin-guide]");
   const gestion = configuracion.gestionActivaId;
   if (!dialog || !gestionAdministrativaDisponible(configuracion) || !tieneGuiaRegistro(uid, gestion, storage) || dialog.open) return false;

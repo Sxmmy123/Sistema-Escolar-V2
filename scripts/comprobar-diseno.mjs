@@ -18,6 +18,7 @@ const escudoVioleta = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAY
 const escudoFrambuesa = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAg0lEQVR4nO3QWw6AIAxEUXblhlwcu9RfQkrpY0qq6SR8ibkntFb72vp1P9w5HoSDvEEXKDq+RRRgvjhOG+H+NQGoae8VoAD5ATMiAsDGUwBGBBogilMvsYpIvpniFMB71AAkwhRHIVzxFAAPAhK3IqBxLSIkLkWExneII/EV4mj8V3sBQK+vIF+teZ4AAAAASUVORK5CYII=";
 
 // Montar los componentes reales con datos precargados. La entrada existe solo en memoria.
+const nombreExtenso = "Unidad Educativa Comunitaria Cerro Azul de San Miguel de los Yungas";
 const fixture = `
   import { createElement as h } from "react";
   import { createRoot } from "react-dom/client";
@@ -26,8 +27,11 @@ const fixture = `
   import { borrador } from "./escuela/modelo";
   import { seleccionarColegio } from "./escuela/contexto.js";
   import { applyTheme } from "./ui/theme.js";
+  import { vincularMenuLateral } from "./ui/menuLateral.js";
   import { establecerConfiguracion, VERSION_MODELO } from "./services/rutasFirestore.js";
-  import { cursosConHorario } from "./data/catalog.js";
+  import { cursosConHorario, periodsForCourse, SUBJECTS } from "./data/catalog.js";
+  import { scheduleList } from "./modules/docente/UtilidadesDocente.js";
+  import { TRIMESTERS } from "./services/teacherData.js";
   import { AdminDashboard } from "./modules/admin/AdminDashboard.js";
   import { DirectorDashboard } from "./modules/director/DirectorDashboard.js";
   import { DocenteDashboard } from "./modules/docente/DocenteDashboard.js";
@@ -36,7 +40,7 @@ const fixture = `
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } });
   const perfiles = [
     { id: "rio", nombre: "Río del Sol", distrito: "Caranavi", turno: "Mañana", color: "#6941b9", escudo: "${escudoVioleta}" },
-    { id: "cerro", nombre: "Cerro Azul", distrito: "Coroico", turno: "Tarde", color: "#a83764", escudo: "${escudoFrambuesa}", multigrado: true },
+    { id: "cerro", nombre: "${nombreExtenso}", distrito: "Coroico", turno: "Tarde", color: "#a83764", escudo: "${escudoFrambuesa}", multigrado: true },
     { id: "valle", nombre: "Unidad Educativa Los Jardines del Valle", distrito: "La Paz", turno: "Mañana", color: "#1d4ed8" }
   ];
   const paneles = new Map([["?admin",AdminDashboard],["?director",DirectorDashboard],
@@ -54,15 +58,40 @@ const fixture = `
     const app = document.getElementById("app");
     app.innerHTML = render();
     const ejemplo = {
+      "director-dashboard-term":"Trimestre 1", "director-dashboard-updated":"Actualizado a las 08:15",
+      "teacher-welcome":"Bienvenida, Andrea Fernández Vargas",
       "teacher-header-courses":"3.º de Primaria", "teacher-status":"Mañana",
-      "student-name":"Estudiante de prueba", "student-course":"3.º de Primaria",
+      "teacher-courses":"3.º de Primaria",
+      "student-name":"María Alejandra Villarroel Quispe", "student-course":"3.º de Primaria",
+      "student-attendance-percent":"96 %", "student-missing-count":"0",
       "student-material-count":"0", "student-programmed-count":"0",
       "student-materials":"Sin materiales pendientes.", "student-programmed":"Sin actividades pendientes."
     };
     for(const [campo,texto] of Object.entries(ejemplo)){
       app.querySelectorAll("[data-"+campo+"]").forEach(n => { n.textContent=texto; });
     }
-    const resumen = {students:24, tasks:3, activities:5, subjects:8, classesToday:6};
+    app.querySelector("[data-student-select-term]")?.setAttribute("aria-pressed","true");
+    const trimestres = app.querySelector("[data-teacher-dashboard-trimesters]");
+    if (trimestres) {
+      trimestres.replaceChildren(...TRIMESTERS.map((trimestre, i) => {
+        const boton=document.createElement("button");
+        boton.dataset.dashboardTrimester=trimestre.id;
+        boton.setAttribute("aria-pressed",String(i===0));
+        boton.className="rounded-lg border px-2 py-1 text-xs " + (i===0?"bg-school-green text-white":"bg-white text-slate-600");
+        boton.textContent=innerWidth<640 ? ["1ro","2do","3er"][i] : trimestre.label;
+        return boton;
+      }));
+      const clases=periodsForCourse("tercero_a").filter(p=>!p.recreo);
+      for (const [dia, indices] of [["today", [1,0,2]], ["tomorrow", [3,4,7]]]) {
+        const filas=indices.map((indice, i) => {
+          const materia=SUBJECTS[indice];
+          return {cursoId:"tercero_a", materiaId:materia.id, materia:materia.nombre,
+            color:materia.color, periodo:clases[i].label, hora:clases[i].hora};
+        });
+        app.querySelector("[data-teacher-"+dia+"]").innerHTML=scheduleList(filas,"");
+      }
+    }
+    const resumen = {students:24, tasks:3, activities:5, subjects:8, classesToday:3, courses:1};
     for(const nodo of app.querySelectorAll("[data-teacher-count]")){
       nodo.textContent=String(resumen[nodo.dataset.teacherCount] ?? 0);
     }
@@ -72,6 +101,9 @@ const fixture = `
     }
     app.querySelectorAll("[data-colegios]").forEach(boton => { boton.hidden = false; });
     createIcons({ icons });
+    const vida = new AbortController();
+    vincularMenuLateral(app.querySelector("[data-sidebar]"), vida.signal);
+    window.addEventListener("pagehide", () => vida.abort(), {once:true});
   } else {
     client.setQueryData(["colegios"], location.search === "?vacio" ? [] :
       perfiles.map(perfil => ({ ...borrador(), ...perfil })));
@@ -94,7 +126,7 @@ assert.ok(html.includes("./muestra.js") && html.includes('rel="stylesheet"'));
 
 async function comprobar(browser, nombre, viewport) {
   const context = await browser.newContext({ viewport, locale: "es-BO", serviceWorkers: "block",
-    isMobile: nombre === "movil", hasTouch: nombre === "movil" });
+    isMobile: nombre !== "escritorio", hasTouch: nombre !== "escritorio" });
   const errores = [];
   // Solo servir documentos y recursos estáticos locales. No hay servidor ni salida a Internet.
   await context.routeWebSocket("**/*", ws => { errores.push("WebSocket"); return ws.close(); });
@@ -116,8 +148,8 @@ async function comprobar(browser, nombre, viewport) {
     try { await route.fulfill({ path: fileURLToPath(new URL(archivo, dist)) }); }
     catch { errores.push("Recurso ausente " + archivo); await route.abort(); }
   });
+  const page = await context.newPage();
   try {
-    const page = await context.newPage();
     page.setDefaultTimeout(10000);
     page.on("pageerror", error => errores.push(error.message));
     const captura = async etapa => {
@@ -145,25 +177,73 @@ async function comprobar(browser, nombre, viewport) {
       assert.ok(logos.every(logo => logo.src === escudo && logo.ancho === 32),
         "Alguna cabecera de " + rol + " conserva otro escudo");
     };
+    // Los menús cerrados están intencionalmente fuera de la pantalla. Comprobar
+    // únicamente las acciones visibles de la cabecera y del contenido principal.
+    const comprobarDistribucion = async etapa => {
+      const fallos = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const errores = [];
+        const ancho = document.documentElement.clientWidth;
+        for (const zona of document.querySelectorAll("#app > div > header, #app main")) {
+          if (!zona.getClientRects().length) continue;
+          if (zona.scrollWidth > zona.clientWidth + 2) errores.push(zona.tagName + " con desborde horizontal");
+          const controles = [];
+          for (const el of zona.querySelectorAll("button, a[href], summary")) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") continue;
+            const nombre = el.getAttribute("aria-label") || el.innerText.trim().slice(0, 48);
+            if (r.left < -1 || r.right > ancho + 1) errores.push(nombre + " fuera del ancho visible");
+            for (const otro of controles) {
+              if (otro.el.contains(el)) continue;
+              const x = Math.min(r.right,otro.r.right) - Math.max(r.left,otro.r.left);
+              const y = Math.min(r.bottom,otro.r.bottom) - Math.max(r.top,otro.r.top);
+              if (x > 2 && y > 2) errores.push(otro.nombre + " se superpone con " + nombre);
+            }
+            controles.push({el,r,nombre});
+          }
+        }
+        return errores;
+      });
+      assert.deepEqual(fallos, [], "Distribución de " + etapa + " en " + nombre + " · " + fallos.join(", "));
+    };
     const comprobarPanel = async rol => {
       const panel = page.locator("#app main");
       await panel.waitFor();
       await panel.locator("svg:visible").first().waitFor();
       await comprobarIdentidad(rol, "#6941b9", escudoVioleta);
       await captura(rol);
+      await comprobarDistribucion(rol);
       const contenido = await panel.innerText();
       const superficie = () => panel.evaluate(el => getComputedStyle(el.parentElement).backgroundColor);
       const clara = await superficie();
       await page.evaluate(() => window.elegirIdentidadDePrueba(1, "light"));
       await comprobarIdentidad(rol, "#a83764", escudoFrambuesa);
+      if (rol === "admin" || rol === "docente") await captura(rol + "-nombre-largo");
+      await comprobarDistribucion(rol + "-nombre-largo");
       await page.evaluate(() => window.elegirIdentidadDePrueba(1, "dark"));
       await comprobarIdentidad(rol, "#a83764", escudoFrambuesa);
       await page.waitForFunction(fondo => getComputedStyle(document.querySelector("#app main").parentElement)
         .backgroundColor !== fondo, clara);
+      await comprobarDistribucion(rol + "-oscuro");
       await page.evaluate(() => window.elegirIdentidadDePrueba(0, "dark"));
       await comprobarIdentidad(rol, "#6941b9", escudoVioleta);
       assert.equal(await panel.innerText(), contenido, "El cambio de identidad alteró el panel de " + rol);
       if (rol === "docente") await captura("docente-oscuro");
+      if (viewport.width < 1024) {
+        const abrir = page.locator('#app [data-action="open-menu"]');
+        const menu = page.locator("#app [data-sidebar]");
+        await abrir.click();
+        assert.equal(await abrir.getAttribute("aria-expanded"), "true");
+        assert.ok(await menu.evaluate(n => !n.inert && n.contains(document.activeElement)),
+          "El foco debe quedar dentro del menú de " + rol);
+        assert.ok(await panel.evaluate(n => n.closest("[inert]") !== null));
+        if (rol === "docente" && nombre === "movil") await captura("menu-docente");
+        await page.keyboard.press("Escape");
+        assert.equal(await abrir.getAttribute("aria-expanded"), "false");
+        assert.ok(await abrir.evaluate(n => document.activeElement === n),
+          "Escape debe devolver el foco al botón del menú de " + rol);
+        assert.ok(await panel.evaluate(n => n.closest("[inert]") === null));
+      }
     };
     const titulo = page.getByRole("heading", { name: "Mis colegios", exact: true });
     await page.goto(base + "?vacio");
@@ -173,14 +253,22 @@ async function comprobar(browser, nombre, viewport) {
     await page.goto(base + "?perfiles");
     await titulo.waitFor();
     await page.getByText("Río del Sol", { exact: true }).waitFor();
-    await page.getByText("Cerro Azul", { exact: true }).waitFor();
+    await page.getByText(nombreExtenso, { exact: true }).waitFor();
     await captura("colegios");
     await page.getByRole("button", { name: "Lista", exact: true }).click();
     await captura("lista");
-    await page.getByRole("searchbox").fill("Coroico");
+    const buscador = page.getByRole("searchbox");
+    await buscador.fill("Coroico");
     await page.getByText("Río del Sol", { exact: true }).waitFor({state:"hidden"});
-    await page.getByText("Cerro Azul", { exact: true }).waitFor();
-    await page.getByRole("searchbox").fill("");
+    await page.getByText(nombreExtenso, { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Borrar búsqueda", exact: true }).click();
+    assert.equal(await buscador.inputValue(), "");
+    await buscador.fill("rio");
+    await page.getByText(nombreExtenso, { exact: true }).waitFor({state:"hidden"});
+    await page.getByText("Río del Sol", { exact: true }).waitFor();
+    await buscador.press("Escape");
+    assert.equal(await buscador.inputValue(), "");
+    await page.getByText(nombreExtenso, { exact: true }).waitFor();
     await page.getByRole("button", { name: "Nuevo colegio", exact: true }).click();
     await page.getByRole("heading", { name: "Nuevo colegio", exact: true }).waitFor();
     await page.getByLabel(/Nombre (de la unidad educativa|del colegio)/i).fill("Escuela del Bosque");
@@ -224,6 +312,17 @@ async function comprobar(browser, nombre, viewport) {
     await page.getByRole("button", { name: "2 recreos", exact: true }).click();
     assert.equal(await periodos.count(), 16);
 
+    const cancelar = page.getByRole("button", {name:"Cancelar", exact:true});
+    const dialogo = page.getByRole("dialog");
+    await cancelar.click();
+    await dialogo.getByRole("button", {name:"Seguir editando", exact:true}).click();
+    await dialogo.waitFor({state:"hidden"});
+    assert.equal(await periodos.count(), 16, "Continuar la edición debe conservar el formulario");
+    await cancelar.click();
+    await dialogo.getByRole("button", {name:"Descartar cambios", exact:true}).click();
+    await titulo.waitFor();
+    await page.getByText("Río del Sol", { exact: true }).waitFor();
+
     await page.goto(base + "?admin");
     const panel = page.locator("#app main");
     await panel.waitFor();
@@ -241,6 +340,10 @@ async function comprobar(browser, nombre, viewport) {
       await comprobarPanel(rol);
     }
     console.log("Diseño en " + nombre + " verificado sin conexiones externas.");
+  } catch (error) {
+    await page.screenshot({path: join(RUNNER_TEMP, "diseno-error-" + nombre + ".png"),
+      fullPage: true, animations: "disabled", timeout: 5000}).catch(() => {});
+    throw error;
   } finally { await context.close(); }
 }
 
@@ -248,4 +351,6 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   await comprobar(browser, "escritorio", { width: 1366, height: 768 });
   await comprobar(browser, "movil", { width: 390, height: 844 });
+  await comprobar(browser, "tableta", { width: 820, height: 1180 });
+  await comprobar(browser, "compacto", { width: 360, height: 740 });
 } finally { await browser.close(); }

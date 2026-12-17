@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { selectedCourse, sortStudentsByName } from "./ComunDocente.js";
 import { emptyState, escapeHtml, refreshIcons, teacherModuleHeading } from "./UtilidadesDocente.js";
 import { getTeacherDataCacheMeta, getTeacherSummarySnapshot, refreshTeacherSummarySnapshot } from "../../services/teacherData.js";
@@ -138,7 +139,7 @@ function renderSummaryContent(context, course, trimester, snapshot, { loading = 
   container.querySelectorAll("[data-summary-course]").forEach((button) => {
     button.addEventListener("click", () => {
       teacherState.selectedCourseId = button.dataset.summaryCourse;
-      sessionStorage.setItem("docenteCursoId", teacherState.selectedCourseId);
+      preferenciasSesion.setItem("docenteCursoId", teacherState.selectedCourseId);
       reload();
     });
   });

@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { icon } from "../../ui/dom.js";
 import {
   COURSES,
@@ -20,7 +21,7 @@ import { fechaEscolarIso } from "../../services/fechaEscolar.js";
 import { auth } from "../../firebase/client.js";
 import { claveCache } from "../../services/rutasFirestore.js";
 
-const dashboardCacheKey = () => claveCache("director_panel", auth.currentUser?.uid || "", sessionStorage.getItem("directorNotasTrimestre") || "auto", fechaEscolarIso());
+const dashboardCacheKey = () => claveCache("director_panel", auth.currentUser?.uid || "", preferenciasSesion.getItem("directorNotasTrimestre") || "auto", fechaEscolarIso());
 const dashboardCache = crearCacheSesionPrivada();
 alLimpiarCachePrivada(retirarGrafica);
 
@@ -212,7 +213,7 @@ function studentRiskRows(courseSummaries) {
 async function buildDashboardSnapshot(force) {
   const calendarDays = lastSevenDays();
   const [summary, teachers, attendanceRows, auditRows, schedules] = await Promise.all([
-    direccion.resumen(sessionStorage.getItem("directorNotasTrimestre") || "", force),
+    direccion.resumen(preferenciasSesion.getItem("directorNotasTrimestre") || "", force),
     listDirectorTeachers(),
     listDirectorRecentAttendanceDays(),
     listDirectorAudit(8),

@@ -1,56 +1,131 @@
-@import "./fondo.css";
-
+/* Entrada y recuperación. No afecta a las superficies que ya tienen colegio. */
 .v2.access {
   display:grid;
-  place-items:center;
   grid-template-columns:minmax(0,1fr);
-  padding:32px 20px;
+  place-items:center;
+  padding:clamp(22px,4vw,58px);
+  background-color:#f0f5ff;
+  background-image:
+    radial-gradient(ellipse at 80% 20%,#fff9,transparent 64%),
+    radial-gradient(#99addf54 .85px,transparent 1px),
+    linear-gradient(145deg,#e5edff,#f7faff 56%,#eaf1ff);
+  background-size:cover,23px 23px,cover;
 }
-.login-wrap {
-  width:min(100%,430px);
-  padding:42px 40px 26px;
-  border:1px solid #e0e6ef;
-  border-radius:22px;
+.access-frame {
+  display:grid;
+  width:min(100%,980px);
+  grid-template-columns:46% minmax(0,1fr);
   background:white;
-  box-shadow:0 14px 46px rgb(34 71 136 / 8%),0 2px 5px rgb(34 71 136 / 3%);
+  border-radius:30px;
+  padding:10px;
+  box-shadow:0 22px 70px -20px #1b428f30,0 2px 6px #1d48900a,0 0 0 1px #2c518b0b;
 }
-.access .wordmark {flex-direction:column;gap:21px}
-.access .wordmark h1 {font-size:29px;letter-spacing:-.042em;font-weight:750}
-.access .login-wrap h2 {text-align:center;margin-top:20px;font-size:19px}
-.access .login-wrap .muted {text-align:center;margin-top:8px;font-size:14px}
-.login-wrap form {margin-top:31px}
+.access-art {
+  display:flex;flex-direction:column;position:relative;
+  min-width:0;min-height:clamp(510px,55vw,562px);isolation:isolate;
+  justify-content:space-between;overflow:hidden;
+  border-radius:22px;
+  background:
+    radial-gradient(ellipse at 44% 58%,#75adffcc 0%,transparent 59%),
+    linear-gradient(152deg,#1a44c3 0%,#386ded 48%,#2a50d6 100%);
+}
+.access-art::before,.access-art::after {
+  content:"";position:absolute;z-index:-1;
+  width:150%;height:54%;bottom:-34%;left:-76%;
+  background:#2348b888;border:1px solid #b6d6ff24;
+  border-radius:50%;transform:rotate(14deg);
+}
+.access-art::after {left:18%;bottom:-32%;background:#1739a956;transform:rotate(-18deg)}
+.access-brand {
+  display:flex;align-items:center;gap:12px;
+  color:white;font-size:clamp(19px,2vw,23px);
+  font-weight:740;letter-spacing:-.04em;line-height:1.15;
+  margin:clamp(24px,3vw,37px) 0 0 clamp(24px,3vw,36px);
+}
+.access-brand span {
+  display:grid;place-items:center;flex:none;background:#fff;color:#2655d5;
+  width:42px;height:42px;border-radius:13px;
+}
+.v2 .access-brand svg {width:29px;height:29px;stroke-width:2}
+.access-art img {display:block;width:96%;height:auto;margin:auto;pointer-events:none}
+.access .login-wrap {
+  width:min(100%,462px);margin:auto;padding:42px clamp(32px,4vw,56px) 30px;
+  min-width:0;
+}
+.access .login-wrap h1 {font-size:clamp(30px,3vw,37px);font-weight:780;letter-spacing:-.048em;line-height:1.2}
+.access .login-wrap .muted {margin-top:10px;font-size:15px}
+.login-wrap form {margin-top:32px}
 .access fieldset.stack {gap:20px}
-.access .control {margin-top:8px;min-height:50px;padding:10px 14px}
+.access .control {
+  margin-top:8px;min-height:52px;padding:10px 15px;border-radius:13px;
+  background-color:#fbfcff;border-color:#d9e0ec;
+  transition:border-color .18s,box-shadow .18s,background-color .18s;
+}
+.access .control:hover {border-color:#b5c5dd}
+.access .control:focus-within {border-color:var(--brand);background:white;box-shadow:0 0 0 4px #2855d915}
 .access .control button {
   display:grid;place-items:center;width:44px;min-height:44px;
-  margin:-9px -10px -9px 0;flex:none;border-radius:8px;
+  margin:-9px -10px -9px 0;flex:none;border-radius:10px;
 }
 .access .control button:hover svg {color:var(--brand)}
-.access .control input:not([type=checkbox],[type=file]) {font-size:15px}
-.login-wrap .forgot {justify-self:center;min-height:44px;margin-top:-10px;font-size:13.5px}
-.access .submit-login {font-size:15px;min-height:49px;gap:11px;margin-top:5px}
+.access .control input:not([type=checkbox],[type=file]) {font-size:16px}
+.access .control input::placeholder {color:#697a94;font-size:14px}
+.login-wrap .forgot {justify-self:center;min-height:44px;margin-top:-7px;font-size:14px}
+.access button.submit-login {
+  font-size:15px;min-height:51px;gap:12px;margin-top:6px;border-radius:13px;
+  background:linear-gradient(112deg,#2f63eb,#244ed6);color:white;
+  box-shadow:0 6px 14px -5px #163ea852,0 1px 2px #0e2e9222;
+}
 .access .problem,.access .notice {display:flex;align-items:flex-start;gap:9px}
 .access .problem svg,.access .notice svg {margin-top:1px}
 .submit-login svg {transition:transform .18s}
 .submit-login:not(:disabled):hover svg {transform:translateX(3px)}
 .access .caps {display:flex;align-items:center;gap:5px;color:#8a510f;margin-top:7px}
-@media(max-width:880px) {
-  .v2.access {padding-block:clamp(82px,14dvh,148px)}
+.access .retry-actions {margin-top:22px;gap:12px;text-align:center}
+.access .retry-actions .link {min-height:44px}
+.access .retry-actions .problem {text-align:left}
+@media(max-width:900px) {
+  .v2.access {padding:24px}
+  .access-frame {grid-template-columns:43% minmax(0,1fr)}
+  .access-art {min-height:485px}
+  .access-art img {width:100%}
+  .access .login-wrap {padding-inline:clamp(25px,4.6vw,42px)}
 }
-@media(max-width:500px) {
-  .v2.access {padding-inline:clamp(13px,4.5vw,22px)}
-  .access .login-wrap {padding:32px clamp(16px,6vw,28px) 16px}
-  .access .wordmark h1 {font-size:27px}
-  .access .control input:not([type=checkbox],[type=file]) {font-size:16px}
-  .login-wrap form {margin-top:26px}
+@media(max-width:730px) {
+  .v2.access {padding:max(18px,env(safe-area-inset-top)) clamp(11px,3.6vw,24px) max(18px,env(safe-area-inset-bottom))}
+  .access-frame {width:min(100%,454px);grid-template-columns:minmax(0,1fr);padding:7px;border-radius:26px}
+  .access-art {min-height:0;flex-direction:row;border-radius:20px;align-items:center;min-width:0;padding:5px 0}
+  .access-art img {margin:0 1% 0 0;flex:none;width:46%;max-width:182px}
+  .access-brand {font-size:clamp(20px,5.9vw,26px);margin:0 0 0 6.5%;flex-direction:column;align-items:flex-start;gap:9px;width:5em}
+  .access-brand span {width:36px;height:36px;border-radius:11px}
+  .v2 .access-brand svg {width:25px;height:25px}
+  .access .login-wrap {padding:28px clamp(17px,5.4vw,30px) 12px}
+  .access .login-wrap h1 {font-size:28px}
+  .access .login-wrap .muted {font-size:14px;margin-top:5px}
+  .access fieldset.stack {gap:17px}
+  .login-wrap form {margin-top:23px}
+  .access button.submit-login {margin-top:3px}
 }
-@media(max-height:570px) and (min-width:881px) {
-  .v2.access {padding-block:14px}
+@media(max-width:730px) and (max-height:730px) {
+  .v2.access {padding-block:10px}
+  .access .login-wrap {padding-block:19px 5px}
+  .access-art img {max-width:136px;margin-right:5%}
+  .login-wrap form {margin-top:17px}
+  .access fieldset.stack {gap:12px}
+  .access .control {min-height:47px;margin-top:6px}
+  .access .submit-login {min-height:47px}
+  .access-brand {gap:6px;font-size:20px}
 }
-@media(max-height:710px) {
-  .access .login-wrap {padding-block:20px 12px}
-  .login-wrap form {margin-top:18px}
-  .access fieldset.stack {gap:13px}
-  .access .wordmark {gap:10px}
-  .access .school-icons img {width:44px}
+@media(max-height:530px) {
+  .v2.access {padding-block:8px}
+  .access-art {min-height:0}
+  .access .login-wrap {padding-block:16px 4px}
+  .access fieldset.stack {gap:12px}
+  .login-wrap form {margin-top:14px}
+  .access .control {min-height:46px}
+  .access-art img {max-height:300px;object-fit:contain}
+}
+@media(forced-colors:active) {
+  .access-art,.access-frame,.access button.submit-login {border:1px solid ButtonText}
+  .access-brand {color:CanvasText}
 }

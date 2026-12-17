@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { alLimpiarCachePrivada } from "../../services/cachePrivada.js";
 import { icon } from "../../ui/dom.js";
 import {
@@ -18,10 +19,10 @@ const TRIMESTERS = [
 ];
 
 const notesState = {
-  trimesterId: sessionStorage.getItem("directorNotasTrimestre") || "",
-  courseId: sessionStorage.getItem("directorNotasCurso") || "",
-  view: sessionStorage.getItem("directorNotasVista") || "school",
-  threshold: Math.max(35, Math.min(100, Number(sessionStorage.getItem("directorNotasMinima")) || 51)),
+  trimesterId: preferenciasSesion.getItem("directorNotasTrimestre") || "",
+  courseId: preferenciasSesion.getItem("directorNotasCurso") || "",
+  view: preferenciasSesion.getItem("directorNotasVista") || "school",
+  threshold: Math.max(35, Math.min(100, Number(preferenciasSesion.getItem("directorNotasMinima")) || 51)),
   filter: "all",
   subjectId: "",
   studentId: "",
@@ -120,20 +121,20 @@ function studentStatusStrip(rows, valueForRow, { courseId = "", subjectId = "", 
 }
 
 function applyRequestedStudent() {
-  const studentId = sessionStorage.getItem("directorNotasEstudiante");
+  const studentId = preferenciasSesion.getItem("directorNotasEstudiante");
   if (!studentId || !notesData) return;
   const student = notesData.students.find((item) => item.id === studentId);
-  const courseId = sessionStorage.getItem("directorNotasCursoSolicitado") || student?.cursoId || "";
+  const courseId = preferenciasSesion.getItem("directorNotasCursoSolicitado") || student?.cursoId || "";
   notesState.studentId = studentId;
   notesState.courseId = courseId;
   notesState.subjectId = "";
   notesState.view = "course";
   notesState.filter = "all";
-  notesState.fromStudents = sessionStorage.getItem("directorNotasOrigen") === "estudiantes";
-  sessionStorage.removeItem("directorNotasEstudiante");
-  sessionStorage.removeItem("directorNotasCursoSolicitado");
-  sessionStorage.removeItem("directorNotasTrimestreSolicitado");
-  sessionStorage.removeItem("directorNotasOrigen");
+  notesState.fromStudents = preferenciasSesion.getItem("directorNotasOrigen") === "estudiantes";
+  preferenciasSesion.removeItem("directorNotasEstudiante");
+  preferenciasSesion.removeItem("directorNotasCursoSolicitado");
+  preferenciasSesion.removeItem("directorNotasTrimestreSolicitado");
+  preferenciasSesion.removeItem("directorNotasOrigen");
 }
 
 function selectedData() {
@@ -605,9 +606,9 @@ function renderNotesContent() {
     notesState.subjectId = "";
     subject = null;
   }
-  sessionStorage.setItem("directorNotasTrimestre", notesState.trimesterId);
-  sessionStorage.setItem("directorNotasCurso", notesState.courseId);
-  sessionStorage.setItem("directorNotasVista", notesState.view);
+  preferenciasSesion.setItem("directorNotasTrimestre", notesState.trimesterId);
+  preferenciasSesion.setItem("directorNotasCurso", notesState.courseId);
+  preferenciasSesion.setItem("directorNotasVista", notesState.view);
 
   let viewContent = "";
   if (courses.length) {
@@ -644,10 +645,10 @@ function loadError(message) {
 
 async function loadNotes(force = false) {
   const solicitud = ++revisionNotas;
-  const solicitado = sessionStorage.getItem("directorNotasTrimestreSolicitado");
-  const curso = sessionStorage.getItem("directorNotasCursoSolicitado");
+  const solicitado = preferenciasSesion.getItem("directorNotasTrimestreSolicitado");
+  const curso = preferenciasSesion.getItem("directorNotasCursoSolicitado");
   loadingState(force ? "Actualizando datos…" : "Cargando notas…");
-  const preferido = !solicitado && curso && sessionStorage.getItem("directorNotasEstudiante")
+  const preferido = !solicitado && curso && preferenciasSesion.getItem("directorNotasEstudiante")
     ? await direccion.trimestreCurso(curso, "")
     : solicitado || notesState.trimesterId;
   const { students, activities: allActivities, grades, attendance, trimesterId } =
@@ -782,7 +783,7 @@ function bindInteractions() {
     const input = event.target.closest("[data-director-note-threshold]");
     if (!input) return;
     notesState.threshold = Math.max(35, Math.min(100, Number(input.value) || 51));
-    sessionStorage.setItem("directorNotasMinima", String(notesState.threshold));
+    preferenciasSesion.setItem("directorNotasMinima", String(notesState.threshold));
     renderNotesContent();
   });
 }

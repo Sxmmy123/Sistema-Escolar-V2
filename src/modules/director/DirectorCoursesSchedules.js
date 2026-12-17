@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { periodsForCourse, cursosConHorario, scheduleCourseId, isQualitativeCourse } from "../../data/catalog.js";
 import {
   DAYS,
@@ -23,9 +24,9 @@ const DAY_NAMES = {
   viernes: "Viernes"
 };
 
-let selectedCourseId = sessionStorage.getItem(COURSE_KEY) || cursosConHorario()[0].id;
-let selectedDayId = sessionStorage.getItem(DAY_KEY) || defaultDayId();
-let selectedView = sessionStorage.getItem(VIEW_KEY) || "day";
+let selectedCourseId = preferenciasSesion.getItem(COURSE_KEY) || cursosConHorario()[0].id;
+let selectedDayId = preferenciasSesion.getItem(DAY_KEY) || defaultDayId();
+let selectedView = preferenciasSesion.getItem(VIEW_KEY) || "day";
 let moduleData = { schedules: {}, teachers: [], savedAt: 0 };
 
 function defaultDayId() {
@@ -421,19 +422,19 @@ function bindCourseButtons() {
   document.querySelectorAll("[data-director-schedule-course]").forEach((button) => {
     button.addEventListener("click", () => {
       selectedCourseId = button.dataset.directorScheduleCourse || cursosConHorario()[0].id;
-      sessionStorage.setItem(COURSE_KEY, selectedCourseId);
+      preferenciasSesion.setItem(COURSE_KEY, selectedCourseId);
       renderModule();
     });
   });
   document.querySelector("[data-director-schedule-course-select]")?.addEventListener("change", (event) => {
     selectedCourseId = event.currentTarget.value || cursosConHorario()[0].id;
-    sessionStorage.setItem(COURSE_KEY, selectedCourseId);
+    preferenciasSesion.setItem(COURSE_KEY, selectedCourseId);
     renderModule();
   });
   document.querySelectorAll("[data-director-schedule-view]").forEach((button) => {
     button.addEventListener("click", () => {
       selectedView = button.dataset.directorScheduleView === "course" ? "course" : "day";
-      sessionStorage.setItem(VIEW_KEY, selectedView);
+      preferenciasSesion.setItem(VIEW_KEY, selectedView);
       renderModule();
     });
   });
@@ -443,7 +444,7 @@ function bindDayButtons() {
   document.querySelectorAll("[data-director-schedule-day]").forEach((button) => {
     button.addEventListener("click", () => {
       selectedDayId = button.dataset.directorScheduleDay || DAYS[0].id;
-      sessionStorage.setItem(DAY_KEY, selectedDayId);
+      preferenciasSesion.setItem(DAY_KEY, selectedDayId);
       renderModule();
     });
   });

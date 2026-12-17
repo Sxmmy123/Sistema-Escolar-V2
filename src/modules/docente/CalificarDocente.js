@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { compactSubjectName, courseAccent, emptyState, escapeHtml, longDateLabel, refreshIcons, teacherModuleHeading } from "./UtilidadesDocente.js";
 import { DELIVERY_STATES, finalizeActivityReview, getTeacherStudents, listActivities, listAttendanceForCourseDate, listGradesForActivity, listGradesForCourse, normalizeGrade, saveGrade, todayIso, upsertTeacherNotesSnapshotActivity, upsertTeacherNotesSnapshotGrade } from "../../services/teacherData.js";
 import { selectedTrimester, teacherState } from "./EstadoDocente.js";
@@ -523,20 +524,20 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       teacherState.gradeStudentId = "";
       teacherState.gradeIndex = 0;
       teacherState.gradeModalClosed = true;
-      sessionStorage.setItem("docenteCalificarVista", teacherState.gradeScope);
+      preferenciasSesion.setItem("docenteCalificarVista", teacherState.gradeScope);
       renderDateGrading(context);
     });
   });
   container.querySelectorAll("[data-grade-mode]").forEach((button) => {
     button.addEventListener("click", () => {
       teacherState.gradeMode = button.dataset.gradeMode === "lista" ? "lista" : "guiado";
-      sessionStorage.setItem("docenteCalificarModo", teacherState.gradeMode);
+      preferenciasSesion.setItem("docenteCalificarModo", teacherState.gradeMode);
       renderDateGrading(context);
     });
   });
   container.querySelector("[data-toggle-grade-ignore-attendance]")?.addEventListener("click", () => {
     teacherState.gradeIgnoreAttendance = !teacherState.gradeIgnoreAttendance;
-    sessionStorage.setItem("docenteCalificarIgnorarAsistencia", teacherState.gradeIgnoreAttendance ? "1" : "0");
+    preferenciasSesion.setItem("docenteCalificarIgnorarAsistencia", teacherState.gradeIgnoreAttendance ? "1" : "0");
     teacherState.gradeStudentId = "";
     teacherState.gradeIndex = 0;
     renderDateGrading(context);
@@ -602,7 +603,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       teacherState.gradeStudentId = "";
       teacherState.gradeIndex = 0;
       teacherState.gradeMode = "lista";
-      sessionStorage.setItem("docenteCalificarModo", "lista");
+      preferenciasSesion.setItem("docenteCalificarModo", "lista");
       teacherState.gradeModalClosed = false;
       renderDateGrading(context);
     });
@@ -612,7 +613,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       teacherState.gradeStudentId = button.dataset.openStudentGrade;
       teacherState.gradeIndex = Math.max(studentsToGrade.findIndex((student) => student.id === teacherState.gradeStudentId), 0);
       teacherState.gradeMode = "guiado";
-      sessionStorage.setItem("docenteCalificarModo", "guiado");
+      preferenciasSesion.setItem("docenteCalificarModo", "guiado");
       teacherState.gradeModalClosed = false;
       renderDateGrading(context);
     });
@@ -622,7 +623,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       teacherState.gradeStudentId = button.dataset.listStudentGrade;
       teacherState.gradeIndex = Math.max(studentsToGrade.findIndex((student) => student.id === teacherState.gradeStudentId), 0);
       teacherState.gradeMode = "lista";
-      sessionStorage.setItem("docenteCalificarModo", "lista");
+      preferenciasSesion.setItem("docenteCalificarModo", "lista");
       teacherState.gradeModalClosed = false;
       renderDateGrading(context);
     });

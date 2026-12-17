@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Printer, RefreshCw } from "lucide-react";
@@ -69,7 +70,7 @@ export function VistaPrevia({ informe }: { informe: Informe }) {
 }
 
 function ResumenDireccion() {
-  const [periodo, cambiarPeriodo] = useState(sessionStorage.getItem("directorNotasTrimestre") || "");
+  const [periodo, cambiarPeriodo] = useState(() => preferenciasSesion.getItem("directorNotasTrimestre") || "");
   const [actualizacion, actualizar] = useState(0);
   const [informe, mostrar] = useState<Informe | null>(null);
   const [error, avisar] = useState("");

@@ -50,12 +50,12 @@ function sidebar(activeRoute, mobile = false) {
             <span class="block truncate text-sm font-semibold" data-nombre-colegio>${textoColegio()}</span>
           </span>
         </a>
-        ${mobile ? `<button type="button" data-action="close-menu" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
+        ${mobile ? `<button type="button" data-action="close-menu" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
 
       <div class="academic-rule"></div>
 
-      <nav class="min-h-0 flex-1 overflow-y-auto pr-1" aria-label="Navegación administrativa">
+      <nav data-sidebar-scroll class="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" aria-label="Navegación administrativa">
         <button type="button" data-colegios hidden class="mb-3 w-full px-3 py-2.5 text-left text-sm font-semibold">${icon("arrow-left", "h-4 w-4")} Mis colegios</button>
         <div class="grid gap-1">${adminNav.map((item) => navLink(item, activeRoute)).join("")}</div>
       </nav>
@@ -82,13 +82,13 @@ export function AdminShell(activeRoute, content, options = {}) {
 
   return `
     <div class="admin-shell min-h-screen bg-slate-50 text-slate-900 lg:pl-[248px]">
-      <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh w-[248px] overflow-hidden p-4 lg:block">
+      <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh w-[248px] overflow-hidden p-4 lg:block" data-desktop-sidebar>
         ${sidebar(activeRoute)}
       </aside>
 
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-3 py-2 sm:px-5 lg:px-7">
-          <button type="button" data-action="open-menu" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm lg:hidden" aria-label="Abrir menú" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
+          <button type="button" data-action="open-menu" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm lg:hidden" aria-label="Abrir menú" aria-controls="menu-lateral-movil" aria-expanded="false" aria-haspopup="dialog">${icon("menu", "h-5 w-5")}</button>
           <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-8 w-8 shrink-0 rounded-md bg-white object-contain lg:hidden">
           <div class="min-w-0 flex-1">
             <p class="academic-page-title truncate text-sm font-semibold text-slate-900 sm:text-base">${title}</p>
@@ -100,7 +100,7 @@ export function AdminShell(activeRoute, content, options = {}) {
         </div>
       </header>
 
-      <aside class="fixed inset-y-0 left-0 z-50 h-dvh w-[268px] max-w-[86vw] -translate-x-full overflow-hidden p-4 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-hidden="true">
+      <aside class="fixed inset-y-0 left-0 z-50 h-dvh w-[268px] max-w-[86vw] -translate-x-full overflow-hidden p-4 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar id="menu-lateral-movil" role="dialog" aria-label="Menú de navegación" aria-modal="true" aria-hidden="true">
         ${sidebar(activeRoute, true)}
       </aside>
       <div class="fixed inset-0 z-40 hidden bg-slate-950/45 lg:hidden" data-sidebar-backdrop></div>

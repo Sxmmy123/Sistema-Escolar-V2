@@ -26,7 +26,7 @@ const hooks = registerHooks({
   }
 });
 const {borrador,validar,codigo,revisar,cambiarRecreos,horasBase}=await import("../src/escuela/modelo.ts");
-const {Editor,Colegios}=await import("../src/escuela/Colegios.tsx");
+const {Editor,Colegios,borradorModificado}=await import("../src/escuela/Colegios.tsx");
 const {AdminLocal}=await import("../src/escuela/AdminLocal.tsx");
 const {AccesoPortal}=await import("../src/escuela/AccesoPortal.tsx");
 const {destinoCuenta,correoDeAcceso}=await import("../src/escuela/acceso.ts");
@@ -78,6 +78,21 @@ test("alta y edición, sin exponer HTML en nombres",()=>{
   assert.equal((page.match(/type="time"/g)||[]).length,16);
   assert.match(page,/Guardar cambios/);
   assert.match(renderToStaticMarkup(h(Editor,{})),/Guardar y elegir gestión/);
+});
+test("el aviso de salida distingue cambios del colegio y una edición deshecha",()=>{
+  const copia=structuredClone(colegio);
+  assert.equal(borradorModificado(copia,colegio),false);
+  for(const dato of [{nombre:"Otra escuela"},{escudo:"data:image/png;base64,AA=="},{color:"#364665"},{multigrado:true}]){
+    assert.ok(borradorModificado({...copia,...dato},colegio));
+  }
+  const unico={...copia,...cambiarRecreos(copia,4)};
+  assert.ok(borradorModificado(unico,colegio));
+  const restaurado={...unico,...cambiarRecreos(unico,0)};
+  assert.equal(borradorModificado(restaurado,colegio),false);
+  copia.horasInicial[0].inicio="07:55";
+  assert.ok(borradorModificado(copia,colegio));
+  copia.horasInicial=horasBase("horasInicial");
+  assert.equal(borradorModificado(copia,colegio),false);
 });
 test("listado multiinstitucional y alta de admin local",()=>{
   const client=new QueryClient({defaultOptions:{queries:{staleTime:Infinity,gcTime:Infinity}}});

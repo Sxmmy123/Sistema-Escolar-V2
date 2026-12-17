@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { loadSavedTrimester, teacherState } from "./EstadoDocente.js";
 import { emptyState, escapeHtml, refreshIcons, setHtml, setText } from "./UtilidadesDocente.js";
 import { getTeacherContext } from "../../services/teacherData.js";
@@ -39,7 +40,7 @@ function renderCourseTabs(context, onSelect) {
 
   if (!context.courses.some((course) => course.id === teacherState.selectedCourseId)) {
     teacherState.selectedCourseId = context.courses[0].id;
-    sessionStorage.setItem("docenteCursoId", teacherState.selectedCourseId);
+    preferenciasSesion.setItem("docenteCursoId", teacherState.selectedCourseId);
   }
 
   holder.innerHTML = context.courses.map((course) => `
@@ -50,7 +51,7 @@ function renderCourseTabs(context, onSelect) {
     button.addEventListener("click", () => {
       teacherState.selectedCourseId = button.dataset.teacherCourseId;
       teacherState.selectedActivityId = "";
-      sessionStorage.setItem("docenteCursoId", teacherState.selectedCourseId);
+      preferenciasSesion.setItem("docenteCursoId", teacherState.selectedCourseId);
       onSelect?.();
     });
   });

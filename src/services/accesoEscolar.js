@@ -10,3 +10,11 @@ export async function solicitarAccesoEscolar(payload, { firebaseApp } = {}) {
   const app = firebaseApp || (await import("../firebase/client.js")).app;
   return (await httpsCallable(getFunctions(app, "us-central1"), "accesoEscolar", { timeout: payload.accion === "restablecer" ? 60000 : 30000 })(payload)).data;
 }
+
+export async function authEmailForLogin(login, options = {}) {
+  const value = String(login || "").trim();
+
+  const result = await (options.solicitar || solicitarAccesoEscolar)({ accion: "ingresar", login: value, password: options.password });
+  if (typeof result?.email !== "string" || !result.email.includes("@")) throw new Error("El servicio de acceso no devolvió una cuenta válida.");
+  return result.email;
+}

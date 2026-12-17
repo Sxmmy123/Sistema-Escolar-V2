@@ -1,11 +1,12 @@
 import { Marca, IconosEscolares } from "./Marca";
 import { AdminLocal } from "./AdminLocal";
-import {useState, useRef, useEffect, type FormEvent, type CSSProperties} from "react";
-import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
+import {useState, useRef, useEffect, useMemo, type FormEvent, type CSSProperties} from "react";
+import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RefreshCw,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
 import { Button } from "../components/ui/button";
 import {gestionDelCalendario} from "../services/fechaEscolar.js";
 import {canales,colores} from "./contexto.js";
-import {abrir,colegios,guardar,gestiones,mensaje} from "./datos";
+import {abrir,colegios,guardar,gestiones} from "./datos";
+import {mensaje} from "./mensajes";
 import {borrador,codigo,escudoPNG,horasBase,niveles,filasNivel,cambiarRecreos,revisar,type Colegio} from "./modelo";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 
@@ -14,6 +15,16 @@ const style=(c:Colegio)=>({"--tinta":c.color,"--school-primary":c.color,"--brand
 function Escudo({c}:{c:Colegio}) {
   return <div className="crest" style={style(c)}>{c.escudo?<img alt={"Escudo de "+c.nombre} src={c.escudo}/>:<School size={25}/>}</div>;
 }
+// Comparar por valor evita avisos al restaurar horas y no serializa el escudo al escribir.
+export function borradorModificado(actual:Colegio,base:Colegio) {
+  const campos=["id","nombre","turno","distrito","director","escudo","color","multigrado"] as const;
+  if(campos.some(k=>actual[k]!==base[k]) || (actual.recreoDespues??0)!==(base.recreoDespues??0))return true;
+  return (["horasPrimaria","horasInicial"] as const).some(k=>
+    actual[k].length!==base[k].length ||
+    actual[k].some(({inicio,fin},i)=>inicio!==base[k][i].inicio||fin!==base[k][i].fin)
+  );
+}
+
 const secciones=[
   {id:"datos",texto:"Datos",Icono:Building2},
   {id:"identidad",texto:"Identidad",Icono:Palette},
@@ -77,7 +88,7 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
     } finally {setBusy(false);bloquear?.(false)}
   }
   const filas=filasNivel(bloque,c.recreoDespues);
-  return <form ref={form} className="editor" onSubmit={enviar} style={style(c)} noValidate>
+  return <form ref={form} aria-busy={busy||img} className="editor" onSubmit={enviar} style={style(c)} noValidate>
     <fieldset className="panel edit-fields" disabled={busy}>
       <div className="sections" role="group" aria-label="Secciones del colegio">
         {secciones.map(({id,texto,Icono})=><button type="button" key={id}
@@ -114,7 +125,7 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
         <div className="logo-row"><Escudo c={c}/><label className="upload"><ImageUp size={18}/>{img?"Procesando…":c.escudo?"Cambiar escudo":"Subir escudo"}<input disabled={img} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async e=>{
           const file=e.currentTarget.files?.[0]; e.currentTarget.value="";
           if(file){setImg(true);setError("");try{actualizar({escudo:await escudoPNG(file)})}catch(err){setError(mensaje(err))}finally{setImg(false)}}
-        }}/></label>{c.escudo&&<Button type="button" variant="ghost" onClick={()=>actualizar({escudo:""})}>Quitar</Button>}</div>
+        }}/></label>{c.escudo&&<Button type="button" variant="ghost" disabled={img} onClick={()=>actualizar({escudo:""})}>Quitar</Button>}</div>
         <small>PNG, JPG o WebP de hasta 6 MB. El escudo conserva sus proporciones al imprimir.</small>
         <h3 className="color-label">Color institucional</h3>
         <div className="swatches" role="group" aria-label="Paleta institucional">{Object.entries(colores).map(([nombre,color])=><button type="button" key={color} style={{backgroundColor:color}} aria-pressed={c.color===color} aria-label={nombre} title={nombre} onClick={()=>actualizar({color})}>{color===c.color&&<Check size={19}/>}</button>)}</div>
@@ -168,27 +179,39 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
 }
 
 function Gestion({c,bloquear}:{c:Colegio;bloquear:(valor:boolean)=>void}) {
-  const {data,error,isPending}=useQuery({queryKey:["gestiones",c.id],queryFn:()=>gestiones(c.id),staleTime:0});
+  const {data,error,isPending,isFetching,refetch}=useQuery({queryKey:["gestiones",c.id],queryFn:()=>gestiones(c.id),staleTime:0});
   const [choice,setChoice]=useState("");
   const [aviso,setAviso]=useState("");
   const [busy,setBusy]=useState(false);
-  const actual=choice||data?.activa||anio;
-  const opciones=Array.from(new Set([anio,...(data?.anios||[])])).sort().reverse();
+  const opciones=Array.from(new Set([anio,...(data?.anios||[]),...(data?.activa?[data.activa]:[])])).sort().reverse();
+  const actual=opciones.includes(choice)?choice:data?.activa||anio;
   return <section className="panel year year-choice" style={style(c)}>
     <div className="sample"><Escudo c={c}/><div><h2>{c.nombre}</h2><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")}</span></div></div>
-    <label>Gestión escolar<select value={actual} disabled={!data||busy} onChange={e=>setChoice(e.target.value)}>{opciones.map(g=><option key={g} value={g}>{g}{g===data?.activa?" · activa":g===anio?" · actual":" · solo lectura"}</option>)}</select></label>
+    <label>Gestión escolar<select value={actual} disabled={!data||busy||!!error||isFetching} onChange={e=>{setChoice(e.target.value);setAviso("")}}>{opciones.map(g=><option key={g} value={g}>{g}{g===data?.activa?" · activa":g===anio?" · actual":" · solo lectura"}</option>)}</select></label>
     {data && (actual!==data.activa&&data.activa?<p className="notice">Esta selección cambia la gestión activa para todo el colegio. {actual!==anio&&"Un año anterior permite solo consultas."}</p>:<p className="muted">{data.activa?"Podrás cambiar de gestión desde Administración.":"Se abrirá el registro de matrículas, asignaciones y horarios de este año."}</p>)}
-    {(aviso||error)&&<p className="problem" role="alert">{aviso||mensaje(error)}</p>}
-    <Button disabled={!data||busy} onClick={async()=>{setBusy(true);bloquear(true);try{await abrir(c,actual)}catch(e){setAviso(mensaje(e));setBusy(false);bloquear(false)}}}>
-      <CalendarDays size={18}/>{isPending?"Cargando…":busy?"Abriendo…":actual===data?.activa?"Entrar al colegio":"Activar gestión "+actual}
-    </Button>
+    {(aviso||error)&&<p className="problem" role="alert">{error?mensaje(error):aviso}</p>}
+    {error?<Button disabled={isFetching} onClick={()=>refetch()}>
+      <RefreshCw className={isFetching?"animate-spin":""} size={17}/>{isFetching?"Consultando…":"Reintentar"}
+    </Button>:<Button disabled={!data||busy||isFetching} onClick={async()=>{
+      setAviso("");setBusy(true);bloquear(true);
+      try {await abrir(c,actual)}
+      catch(e){setAviso(mensaje(e));setBusy(false);bloquear(false)}
+    }}>
+      {isFetching||busy?<LoaderCircle size={18} className="animate-spin"/>:<CalendarDays size={18}/>}
+      {isPending||isFetching?"Cargando…":busy?"Abriendo…":actual===data?.activa?"Entrar al colegio":"Activar gestión "+actual}
+    </Button>}
 
   </section>
 }
 export function Colegios({salir}:{salir:()=>void}) {
   const client=useQueryClient();
-  const {data=[],error,isPending,refetch}=useQuery({queryKey:["colegios"],queryFn:colegios});
+  const {data=[],error,isPending,refetch,isFetching}=useQuery({queryKey:["colegios"],queryFn:colegios});
   const [buscar,setBuscar]=useState("");
+  const buscador=useRef<HTMLInputElement>(null);
+  const avisoSalida=useRef<HTMLDialogElement>(null);
+  const destino=useRef<"volver"|"salir">("volver");
+  const [cuentaPendiente,cambiarPendiente]=useState(false);
+  const [guardado,setGuardado]=useState("");
   const [previa,previsualizar]=useState<Colegio>();
   const [edit,setEdit]=useState<Colegio|null>();
   const [local,setLocal]=useState<Colegio>();
@@ -204,6 +227,20 @@ export function Colegios({salir}:{salir:()=>void}) {
   }
   const portada=!local&&!activo&&edit===undefined;
   const seleccionado=local||activo||(edit!==undefined?previa||edit:undefined);
+  const base=useMemo(()=>borrador(edit||undefined),[edit]);
+  const pendiente=cuentaPendiente||!!(previa&&borradorModificado(previa,base));
+  useEffect(()=>{
+    if(!pendiente)return;
+    function advertir(e:BeforeUnloadEvent) {e.preventDefault();e.returnValue=true}
+    window.addEventListener("beforeunload",advertir);
+    return ()=>window.removeEventListener("beforeunload",advertir);
+  },[pendiente]);
+  useEffect(()=>{
+    if(!guardado)return;
+    const timer=window.setTimeout(()=>setGuardado(""),3600);
+    return ()=>window.clearTimeout(timer);
+  },[guardado]);
+  function limpiarBusqueda() {setBuscar("");buscador.current?.focus()}
   async function copiar() {
     const url=location.origin+location.pathname;
     try {
@@ -212,8 +249,33 @@ export function Colegios({salir}:{salir:()=>void}) {
       setTimeout(()=>setCopiado(false),2200);
     } catch {window.prompt("Enlace de acceso",url)}
   }
-  function mostrar(accion:()=>void) {accion();window.scrollTo(0,0)}
-  const volver=()=>{if(bloqueado)return;setLocal(undefined);setActivo(undefined);previsualizar(undefined);setEdit(undefined);window.scrollTo(0,0)};
+  function mostrar(accion:()=>void) {setGuardado("");accion();window.scrollTo(0,0)}
+  function volver(){
+    setLocal(undefined);setActivo(undefined);previsualizar(undefined);setEdit(undefined);
+    cambiarPendiente(false);window.scrollTo(0,0);
+  }
+  function solicitarSalida(accion:"volver"|"salir"){
+    if(bloqueado)return;
+    if(pendiente){
+      destino.current=accion;
+      avisoSalida.current?.showModal();
+    } else if(accion==="salir")salir();
+    else volver();
+  }
+  function descartar(){
+    avisoSalida.current?.close();
+    volver();
+    if(destino.current==="salir")salir();
+  }
+  function alGuardar(c:Colegio) {
+    client.setQueryData<Colegio[]>(["colegios"],(actual=[])=>[
+      ...actual.filter(item=>item.id!==c.id),c
+    ].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")));
+    void client.invalidateQueries({queryKey:["colegios"]});
+    volver();setBuscar("");
+    if(!edit)setActivo(c);
+    else setGuardado("Cambios guardados en "+c.nombre+".");
+  }
   const normalizar=(texto:string)=>texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
   const termino=normalizar(buscar);
   const lista=termino?data.filter(c=>[c.nombre,c.id,c.distrito].some(v=>normalizar(v).includes(termino))):data;
@@ -223,11 +285,11 @@ export function Colegios({salir}:{salir:()=>void}) {
       {seleccionado?.nombre?<div className="wordmark chosen-school"><Escudo c={seleccionado}/><span>{seleccionado.nombre}</span></div>:<Marca/>}
       <div className="session">
         <span><ShieldCheck size={18}/>Administrador general</span>
-        <Button variant="outline" disabled={bloqueado} onClick={salir}><LogOut size={17}/>Salir</Button>
+        <Button variant="outline" disabled={bloqueado} onClick={()=>solicitarSalida("salir")}><LogOut size={17}/>Salir</Button>
       </div>
     </div></header>
     <main className="bound">
-      {!portada&&<button className="link back" disabled={bloqueado} onClick={volver}><ArrowLeft size={17}/>Mis colegios</button>}
+      {!portada&&<button className="link back" disabled={bloqueado} onClick={()=>solicitarSalida("volver")}><ArrowLeft size={17}/>Mis colegios</button>}
       <div className="title-row">
         <div>
           <h1>{local?"Nuevo administrador":activo?"Elegir gestión":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
@@ -238,11 +300,18 @@ export function Colegios({salir}:{salir:()=>void}) {
           <li aria-current={activo?"step":undefined}><span>2</span>Gestión</li>
         </ol>}
       </div>
-      {local?<AdminLocal c={local} volver={volver} bloquear={bloquear}/>:activo?<Gestion c={activo} bloquear={bloquear}/>:edit!==undefined?<Editor vistaPrevia={previsualizar} bloquear={bloquear} inicial={edit||undefined} volver={volver} listo={c=>{client.invalidateQueries({queryKey:["colegios"]});volver();setBuscar("");if(!edit)setActivo(c)}}/>:
+      {local?<AdminLocal c={local} volver={()=>solicitarSalida("volver")} bloquear={bloquear} cambiarPendiente={cambiarPendiente}/>:
+      activo?<Gestion c={activo} bloquear={bloquear}/>:
+      edit!==undefined?<Editor vistaPrevia={previsualizar} bloquear={bloquear} inicial={edit||undefined} volver={()=>solicitarSalida("volver")} listo={alGuardar}/>:
       <>
+        {guardado&&<p className="notice saved-school" role="status"><Check size={17}/>{guardado}</p>}
         {data.length>0&&<div className="catalog-tools">
           <div className="control search">
-            <Search/><input type="search" aria-label="Buscar colegio" placeholder="Nombre, distrito o código" value={buscar} onChange={e=>setBuscar(e.target.value)}/>
+            <Search/><input ref={buscador} type="search" aria-label="Buscar colegio" placeholder="Nombre, distrito o código"
+              value={buscar} onChange={e=>setBuscar(e.target.value)}
+              onKeyDown={e=>{if(e.key==="Escape"&&buscar){e.preventDefault();limpiarBusqueda()}}}/>
+            {buscar&&<button type="button" className="clear-school" onClick={limpiarBusqueda}
+              aria-label="Borrar búsqueda" title="Borrar búsqueda"><X/></button>}
           </div>
           <button className="code" onClick={copiar} aria-label={copiado?"Enlace copiado":"Copiar enlace de ingreso"} title="Copiar enlace de ingreso">
             {copiado?<Check size={17}/>:<Copy size={17}/>}<span aria-live="polite">{copiado?"Copiado":"Copiar enlace"}</span>
@@ -252,16 +321,19 @@ export function Colegios({salir}:{salir:()=>void}) {
             <button type="button" aria-label="Lista" title="Lista" aria-pressed={filas} onClick={()=>vista(true)}><List size={19}/></button>
           </div>
         </div>}
-        {error?<div className="problem">{mensaje(error)} <button className="link" onClick={()=>refetch()}>Reintentar</button></div>
+        <div className="sr-only" role="status">{termino?
+          lista.length===1?"Un colegio encontrado":lista.length+" colegios encontrados":""}</div>
+        {error?<div className="problem" role="alert">{mensaje(error)} <button className="link" disabled={isFetching}
+          onClick={()=>refetch()}>{isFetching?"Consultando…":"Reintentar"}</button></div>
         :isPending?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>Consultando colegios…</p>
         :!data.length?<section className="empty panel">
-          <IconosEscolares colegio/>
+          <IconosEscolares/>
           <h2>Registra tu primer colegio</h2>
           <p className="muted">Escribe el nombre del colegio y elige la gestión. Puedes personalizar el escudo y los horarios después.</p>
           {nuevo}
         </section>
         :!lista.length?<section className="empty panel"><Search size={28}/><h2>Sin coincidencias</h2>
-          <button type="button" className="link" onClick={()=>setBuscar("")}><X size={16}/>Limpiar búsqueda</button></section>
+          <button type="button" className="link" onClick={limpiarBusqueda}><X size={16}/>Limpiar búsqueda</button></section>
         :<div className={filas?"grid-schools rows":"grid-schools"}>{lista.map(c=><article className="school-card panel" key={c.id} style={style(c)}>
           <Escudo c={c}/>
           <div className="school-details">
@@ -283,5 +355,13 @@ export function Colegios({salir}:{salir:()=>void}) {
         </article>)}</div>}
       </>}
     </main>
+    <dialog ref={avisoSalida} aria-labelledby="titulo-salida" aria-describedby="detalle-salida" className="discard-school">
+      <h2 id="titulo-salida">¿Descartar los cambios?</h2>
+      <p id="detalle-salida" className="muted">Si sales ahora, perderás los datos que has escrito en este formulario.</p>
+      <div>
+        <Button type="button" onClick={()=>avisoSalida.current?.close()}>Seguir editando</Button>
+        <Button type="button" variant="outline" onClick={descartar}>Descartar cambios</Button>
+      </div>
+    </dialog>
   </div>
 }

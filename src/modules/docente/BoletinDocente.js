@@ -1,4 +1,5 @@
-﻿import { SUBJECTS, findSubject } from "../../data/catalog.js";
+﻿import { preferenciasSesion } from "../../services/preferenciasUI.js";
+import { SUBJECTS, findSubject } from "../../data/catalog.js";
 import { icon } from "../../ui/dom.js";
 import {
   TRIMESTERS,
@@ -217,7 +218,7 @@ function renderBulletinContent(context, course, snapshots, { loading = false, er
   container.querySelectorAll("[data-bulletin-course]").forEach((button) => {
     button.addEventListener("click", async () => {
       teacherState.selectedCourseId = button.dataset.bulletinCourse;
-      sessionStorage.setItem("docenteCursoId", teacherState.selectedCourseId);
+      preferenciasSesion.setItem("docenteCursoId", teacherState.selectedCourseId);
       await renderBulletin(context);
     });
   });

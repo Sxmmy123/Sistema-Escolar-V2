@@ -55,7 +55,7 @@ function navLink([label, href, iconName, available = true], activeRoute, compact
     ? "border-transparent text-slate-600 hover:border-school-green/20 hover:bg-school-sky hover:text-school-navy"
     : "border-transparent text-slate-600 hover:border-school-green/20 hover:bg-school-sky hover:text-school-navy";
   return `
-    <${available ? "a" : "span"} ${available ? `href="${href}"` : 'aria-disabled="true"'} title="${label}${available ? "" : ": próximamente"}" ${active ? 'aria-current="page"' : ""} class="${teacherSidebar ? "teacher-sidebar-link min-h-9 font-semibold" : "font-black"} flex items-center border transition ${size} ${active ? activeClass : idleClass} ${available ? "" : "opacity-50 cursor-not-allowed"}">
+    <${available ? "a" : "span"} ${available ? `href="${href}"` : 'aria-disabled="true"'} aria-label="${label}" title="${label}${available ? "" : ": próximamente"}" ${active ? 'aria-current="page"' : ""} class="${teacherSidebar ? "teacher-sidebar-link min-h-9 font-semibold" : "font-black"} flex items-center border transition ${size} ${active ? activeClass : idleClass} ${available ? "" : "opacity-50 cursor-not-allowed"}">
       <span class="teacher-sidebar-icon grid shrink-0 place-items-center">${icon(iconName, compact ? "h-4 w-4" : "h-4 w-4")}</span>
       <span class="teacher-sidebar-copy min-w-0 truncate leading-tight">${label}</span>
     </${available ? "a" : "span"}>
@@ -67,7 +67,7 @@ function sidebarNav(items, activeRoute, title, mode = "desktop") {
   return `
     <div class="flex h-full min-h-0 flex-col overflow-hidden">
       <div class="teacher-sidebar-brand flex shrink-0 items-center justify-between gap-2">
-        <a href="#/docente" class="teacher-sidebar-home flex min-w-0 items-center gap-2.5" data-titulo-colegio title="${textoColegio()}">
+        <a href="#/docente" aria-label="Ir al panel docente" class="teacher-sidebar-home flex min-w-0 items-center gap-2.5" data-titulo-colegio title="${textoColegio()}">
           ${escudoColegio()}
           <span class="teacher-sidebar-brand-copy min-w-0">
             <span data-nombre-colegio class="block truncate text-xs font-bold text-school-bark">${textoColegio()}</span>
@@ -75,19 +75,20 @@ function sidebarNav(items, activeRoute, title, mode = "desktop") {
           </span>
         </a>
         ${isMobile
-          ? `<button class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600" data-action="close-menu" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>`
-          : `<button class="teacher-sidebar-collapse grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-school-green/30 hover:bg-green-50 hover:text-school-green" data-action="toggle-sidebar-collapse" aria-label="Contraer menú" aria-expanded="true" title="Contraer menú">${icon("chevron-left", "h-4 w-4")}</button>`}
+          ? `<button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600" data-action="close-menu" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>`
+          : `<button class="teacher-sidebar-collapse grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-school-green/30 hover:bg-green-50 hover:text-school-green" data-action="toggle-sidebar-collapse" aria-controls="menu-lateral-docente" aria-label="Contraer menú" aria-expanded="true" title="Contraer menú">${icon("chevron-left", "h-4 w-4")}</button>`}
       </div>
 
       <div class="my-2.5 h-px shrink-0 bg-slate-200"></div>
 
-      <div data-offline></div><div class="teacher-sidebar-scroll min-h-0 flex-1 overflow-y-auto pr-1" data-sidebar-scroll>
-        <nav class="grid gap-0.5">
+      <div class="teacher-sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" data-sidebar-scroll>
+        <div data-offline></div>
+        <nav class="grid gap-0.5" aria-label="Secciones del docente">
           ${items.slice(0, 5).map((item) => navLink(item, activeRoute, true, true)).join("")}
         </nav>
 
         ${items.length > 5 ? `<p class="teacher-sidebar-section-label mt-3 px-2.5 text-[9px] font-bold uppercase tracking-[.14em] text-slate-400">Más opciones</p>` : ""}
-        <nav class="mt-1 grid gap-0.5" ${items.length > 5 ? "" : "hidden"}>
+        <nav aria-label="Más opciones del docente" class="mt-1 grid gap-0.5" ${items.length > 5 ? "" : "hidden"}>
           ${items.slice(5).map((item) => navLink(item, activeRoute, true, true)).join("")}
         </nav>
       </div>
@@ -102,7 +103,7 @@ function sidebarNav(items, activeRoute, title, mode = "desktop") {
         </div>
         <div class="sidebar-toolbar teacher-sidebar-actions mt-2">
         ${themeToggle()}
-        <button class="sidebar-session-button" data-action="open-account-settings" title="Cuenta" aria-label="Cuenta">
+        <button class="sidebar-session-button" data-action="open-account-settings" aria-haspopup="dialog" title="Cuenta" aria-label="Cuenta">
           ${icon("settings", "h-3.5 w-3.5")} <span class="teacher-sidebar-action-copy">Cuenta</span>
         </button>
         <button class="sidebar-tool-button sidebar-logout" data-action="logout" title="Salir" aria-label="Salir">
@@ -136,12 +137,12 @@ function studentSidebarNav(items, activeRoute, mode = "desktop") {
             <span class="block text-[9px] font-semibold text-slate-500">Sistema Escolar</span>
           </span>
         </a>
-        ${isMobile ? `<button class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" data-action="close-menu" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
+        ${isMobile ? `<button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" data-action="close-menu" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
 
       <div class="my-2.5 h-px shrink-0 bg-slate-200"></div>
 
-      <div class="student-sidebar-scroll min-h-0 flex-1 overflow-y-auto pr-1" data-sidebar-scroll>
+      <div class="student-sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1" data-sidebar-scroll>
         <p class="px-3 pb-1.5 text-[9px] font-bold uppercase tracking-[.14em] text-slate-400">Mi espacio</p>
         <nav class="grid gap-1" aria-label="Secciones del alumno">
           ${items.map((item) => studentNavLink(item, activeRoute)).join("")}
@@ -223,7 +224,7 @@ export function appShell(role, activeRoute, content, options = {}) {
   if (role === "docente") {
     return `
       <div class="teacher-shell min-h-screen bg-transparent">
-        <aside class="teacher-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-slate-200 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" data-desktop-sidebar aria-label="Navegación docente">
+        <aside class="teacher-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-slate-200 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" data-desktop-sidebar id="menu-lateral-docente" aria-label="Navegación docente">
           ${sidebarNav(items, activeRoute, title, "desktop")}
         </aside>
 
@@ -257,14 +258,14 @@ export function appShell(role, activeRoute, content, options = {}) {
                 ${icon("bell", "h-4 w-4")}
                 <span data-teacher-alert-badge class="absolute -right-1 -top-1 hidden min-w-4 rounded-full bg-red-600 px-0.5 text-center text-[9px] leading-4 text-white"></span>
               </button>
-              <button class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-school-navy" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">
+              <button type="button" class="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 bg-white text-school-navy" data-action="open-menu" aria-label="Abrir menú" aria-controls="menu-lateral-movil" aria-expanded="false" aria-haspopup="dialog">
                 ${icon("menu", "h-4 w-4")}
               </button>
             </div>
           </div>
         </header>
 
-        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[252px] max-w-[84vw] -translate-x-full overflow-hidden border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-label="Navegación docente" aria-hidden="true">
+        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[288px] max-w-[86vw] -translate-x-full overflow-hidden border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar id="menu-lateral-movil" role="dialog" aria-modal="true" aria-label="Navegación docente" aria-hidden="true">
           ${sidebarNav(items, activeRoute, title, "mobile")}
         </aside>
         <div class="fixed inset-0 z-40 hidden bg-slate-950/40 lg:hidden" data-sidebar-backdrop></div>
@@ -295,7 +296,7 @@ export function appShell(role, activeRoute, content, options = {}) {
   if (role === "alumno") {
     return `
       <div class="student-shell min-h-screen bg-transparent">
-        <aside class="student-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-slate-200 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" aria-label="Navegación del alumno">
+        <aside class="student-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-slate-200 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" data-desktop-sidebar aria-label="Navegación del alumno">
           ${studentSidebarNav(items, activeRoute, "desktop")}
         </aside>
 
@@ -308,13 +309,13 @@ export function appShell(role, activeRoute, content, options = {}) {
                 <span data-nombre-colegio class="block truncate text-[11px] font-medium text-slate-500">${textoColegio()}</span>
               </span>
             </a>
-            <button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-school-green shadow-sm" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">
+            <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-school-green shadow-sm" data-action="open-menu" aria-label="Abrir menú" aria-controls="menu-lateral-movil" aria-expanded="false" aria-haspopup="dialog">
               ${icon("menu", "h-4 w-4")}
             </button>
           </div>
         </header>
 
-        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[232px] max-w-[84vw] -translate-x-full overflow-hidden border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-label="Navegación del alumno" aria-hidden="true">
+        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[288px] max-w-[86vw] -translate-x-full overflow-hidden border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar id="menu-lateral-movil" role="dialog" aria-modal="true" aria-label="Navegación del alumno" aria-hidden="true">
           ${studentSidebarNav(items, activeRoute, "mobile")}
         </aside>
         <div class="fixed inset-0 z-40 hidden bg-slate-950/40 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop aria-hidden="true"></div>
@@ -337,7 +338,7 @@ export function appShell(role, activeRoute, content, options = {}) {
           <nav class="ml-4 hidden max-w-[70vw] items-center gap-1 overflow-x-auto lg:flex">
             ${items.map((item) => navLink(item, activeRoute)).join("")}
           </nav>
-          <button class="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-slate-200 bg-white text-school-navy shadow-sm lg:hidden" data-action="open-menu" aria-label="Abrir menú">
+          <button class="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-slate-200 bg-white text-school-navy shadow-sm lg:hidden" data-action="open-menu" aria-label="Abrir menú" aria-controls="menu-lateral-movil" aria-expanded="false" aria-haspopup="dialog">
             ${icon("menu", "h-5 w-5")}
           </button>
           <button class="hidden rounded-xl bg-red-600 px-4 py-2 text-sm font-black text-white shadow-soft transition hover:bg-red-700 lg:inline-flex" data-action="logout">
@@ -347,7 +348,7 @@ export function appShell(role, activeRoute, content, options = {}) {
         </div>
       </header>
 
-      <aside class="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[86vw] -translate-x-full flex-col border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar>
+      <aside class="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[86vw] -translate-x-full flex-col border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar id="menu-lateral-movil" role="dialog" aria-label="Menú de navegación" aria-modal="true" aria-hidden="true">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2 text-base font-black text-slate-900">
             ${escudoColegio()}

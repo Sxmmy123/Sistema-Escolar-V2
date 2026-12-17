@@ -4,6 +4,9 @@ import test from "node:test";
 import vm from "node:vm";
 import { crearCargaPorRol } from "../src/modules/cargaPorRol.js";
 import { passwordChangeBlocksAccess } from "../functions/password-policy.js";
+import { resolveUserRole } from "../src/services/authSession.js";
+import { falloTemporal } from "../src/services/conexion.js";
+import { colegioActual, seleccionarColegio } from "../src/escuela/contexto.js";
 
 const roles = ["admin", "docente", "director", "alumno"];
 const codigoPrincipal = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
@@ -14,8 +17,14 @@ function diferida() {
   return { promesa, resolver };
 }
 
-function aplicacion(importadorEspecial = {}) {
+function aplicacion(importadorEspecial = {}, { bloquearAlmacenamiento = false, leerPerfil, leerConfiguracion } = {}) {
   let html = "";
+  let recargas = 0;
+  const botones = new Map();
+  function querySelector(selector) {
+    if (!["[data-retry-session]", "[data-exit]"].includes(selector) || !html.includes(selector.slice(1, -1))) return null;
+    return { addEventListener: (_, accion) => botones.set(selector, accion) };
+  }
   let autenticar;
   let observar;
   let configuracion = { versionModelo: 2, gestionActivaId: "2026", gestionHabilitada: true };
@@ -24,6 +33,8 @@ function aplicacion(importadorEspecial = {}) {
   const desmontados = [];
   const errores = [];
   const snapshots = new Map();
+  const suscripciones = [];
+  const lecturas = [];
   const recordatorios = [];
   const modulos = Object.fromEntries(roles.map((rol) => [rol, {
     rutas: Object.fromEntries([`/${rol}`, `/${rol}/notas`, `/${rol}/asistencia`, `/${rol}/boleta`].map((ruta) => [ruta, () => `Pantalla ${ruta}`])),
@@ -39,24 +50,37 @@ function aplicacion(importadorEspecial = {}) {
   const clases = { remove() {}, toggle() {}, contains: () => false };
   const contexto = vm.createContext({
     AbortController, console: { error: (...args) => errores.push(args), warn() {} },
-    window: { location: { hash: "#/", reload() {} }, addEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) },
-    document: { body: { classList: clases }, documentElement: { classList: clases }, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} },
+    window: { location: { hash: "#/", reload() { recargas++; } }, addEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) },
+    document: { body: { classList: clases }, documentElement: { classList: clases }, querySelector, querySelectorAll: () => [], addEventListener() {} },
     sessionStorage: { setItem() {}, removeItem() {}, clear() {} },
     Event, claveCache: (...parts) => parts.join(":"), gestionActual: () => configuracion.gestionActivaId,
     doc: (_, ...parts) => ({ path: parts.join("/") }),
-    getDocFromServer: async () => ({ data: () => ({}) }),
-    onSnapshot: (ref, callback) => { snapshots.set(ref.path, callback); return () => snapshots.delete(ref.path); },
+    getDocFromServer: async ref => {
+      if (leerPerfil) await leerPerfil(ref);
+      const perfil = { ref, data: () => ({}) };
+      lecturas.push(perfil);
+      return perfil;
+    },
+    onSnapshot: (ref, callback) => {
+      suscripciones.push(ref.path);
+      snapshots.set(ref.path, callback);
+      return () => snapshots.delete(ref.path);
+    },
     auth, firestore: {}, VERSION_MODELO: 2,
     crearCargaPorRol: () => crearCargaPorRol(importadores),
     ADMIN_USER:{uid:"admin"}, montarEstado(){}, createIcons() {}, LogIn: {}, registerServiceWorker() {}, bindRegistroDocente() {}, bindAccountSettings() {}, initializeTheme() {}, bindThemeButtons() {}, limpiarDatosPrivados() {},
-    setView: (markup) => { html = markup; },
+    setView: (markup) => { botones.clear(); html = markup; },
     LoginView: () => "Pantalla login", bindLogin() {},
     claveTemporalView: () => "Clave temporal", bindClaveTemporal() {},
     passwordChangeBlocksAccess, mostrarRecordatorioClave: () => recordatorios.push("aviso"),
     homeForRole: (rol) => rol ? `/${rol}` : "/",
     routeRequiredRole: (ruta) => roles.find((rol) => ruta.startsWith(`/${rol}`)) || "",
-    resolveUserRole: async (usuario) => usuario.rol,
-    cargarConfiguracion: async () => {},
+    resolveUserRole: async (usuario, perfil) => {
+      assert.equal(perfil, lecturas.at(-1));
+      return usuario.rol;
+    },
+    falloTemporal,
+    cargarConfiguracion: leerConfiguracion ?? (async () => {}),
     configuracionActual: () => configuracion,
     establecerConfiguracion: (valor) => { configuracion = valor; },
     observarConfiguracion: (_, callback) => { observar = callback; return () => {}; },
@@ -66,11 +90,17 @@ function aplicacion(importadorEspecial = {}) {
     onAuthStateChanged: (_, callback) => { autenticar = callback; },
     signOut: async () => { auth.currentUser = null; await autenticar(null); }
   });
+  if (bloquearAlmacenamiento) Object.defineProperty(contexto, "sessionStorage", {
+    get() { throw new Error("Almacenamiento restringido"); }
+  });
   // Ejecuta el router real sustituyendo solamente sus dependencias externas.
   vm.runInContext(codigoPrincipal.replace(/^import .*;\r?$/gm, ""), contexto);
   return {
-    modulos, descargados, vinculados, desmontados, errores, snapshots, recordatorios,
+    modulos, descargados, vinculados, desmontados, errores, snapshots, recordatorios, lecturas, suscripciones,
     html: () => html,
+    usuario: () => auth.currentUser,
+    recargas: () => recargas,
+    pulsar: (selector) => botones.get(selector)(),
     async sesion(rol, uid = rol) {
       auth.currentUser = rol ? { uid, email: `${rol}@example.test`, rol } : null;
       await autenticar(auth.currentUser);
@@ -84,6 +114,135 @@ function aplicacion(importadorEspecial = {}) {
     cambiarGestion: (valor) => observar(valor)
   };
 }
+
+for (const [paso, code] of [["leerPerfil", "unavailable"], ["leerConfiguracion", "deadline-exceeded"]]) {
+  test(`${paso} sin conexión conserva la cuenta y bloquea las pantallas privadas hasta reintentar`, async () => {
+    const app = aplicacion({}, { [paso]: async () => { throw { code }; } });
+    app.fijarRuta("/docente/notas");
+    await app.sesion("docente");
+    assert.match(app.html(), /Reintentar/);
+    await app.navegar("/docente/asistencia");
+    await app.navegar("/");
+    assert.match(app.html(), /Cerrar sesión/);
+    assert.equal(app.usuario().uid, "docente");
+    assert.deepEqual(app.descargados, []);
+    assert.deepEqual(app.suscripciones, []);
+    assert.deepEqual(app.vinculados, []);
+    app.pulsar("[data-retry-session]");
+    assert.equal(app.recargas(), 1);
+    await app.pulsar("[data-exit]");
+    assert.equal(app.usuario(), null);
+    assert.equal(app.html(), "Pantalla login");
+  });
+
+  test(`${paso} sin permisos cierra la sesión incluso si falla el almacenamiento`, async () => {
+    const app = aplicacion({}, {
+      bloquearAlmacenamiento: true,
+      [paso]: async () => { throw { code: "permission-denied", message: "Failed to fetch" }; }
+    });
+    app.fijarRuta("/admin");
+    await app.sesion("admin");
+    await app.render();
+    assert.equal(app.usuario(), null);
+    assert.equal(app.html(), "Pantalla login");
+    assert.deepEqual(app.descargados, []);
+    assert.deepEqual(app.suscripciones, []);
+  });
+}
+
+test("el error de conexión de una cuenta anterior no interrumpe la sesión nueva", async () => {
+  const pendiente = diferida();
+  const app = aplicacion({}, {
+    leerPerfil: async ({ path }) => {
+      if (path !== "usuarios/anterior") return;
+      await pendiente.promesa;
+      throw { code: "unavailable" };
+    }
+  });
+  const anterior = app.sesion("docente", "anterior");
+  app.fijarRuta("/alumno");
+  await app.sesion("alumno");
+  pendiente.resolver();
+  await anterior;
+  await app.render();
+  assert.equal(app.usuario().uid, "alumno");
+  assert.equal(app.html(), "Pantalla /alumno");
+  assert.deepEqual(app.descargados, ["alumno"]);
+});
+
+test("los módulos abren sin almacenamiento y respetan los trimestres de la asignación", async (t) => {
+  for (const nombre of ["sessionStorage", "localStorage"]) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, nombre, original);
+      else delete globalThis[nombre];
+    });
+    Object.defineProperty(globalThis, nombre, {
+      configurable: true,
+      get() { throw new DOMException("Almacenamiento bloqueado", "SecurityError"); }
+    });
+  }
+
+  const direccion = await crearCargaPorRol().cargar("director");
+  assert.equal(typeof direccion.rutas["/director/notas"], "function");
+  const guia = await import("../src/modules/admin/InicioRegistroAdmin.js");
+  assert.equal(guia.programarGuiaRegistro("admin", "2026"), false);
+  assert.equal(guia.tieneGuiaRegistro("admin", "2026"), false);
+  const docente = await import("../src/modules/docente/EstadoDocente.js");
+  const contexto = { uid: "docente", profile: {}, trimestres: ["t2", "t3"] };
+  docente.loadSavedTrimester(contexto);
+  assert.equal(docente.teacherState.trimesterId, "t2");
+  await assert.rejects(docente.persistActiveTrimester(contexto, "t1", assert.fail), /consulta/);
+
+  const { preferenciasSesion } = await import("../src/services/preferenciasUI.js");
+  const sinEspacio = {
+    getItem: () => null,
+    setItem() { throw new DOMException("Sin espacio", "QuotaExceededError"); }
+  };
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: sinEspacio });
+  preferenciasSesion.setItem("directorNotasEstudiante", "alumno");
+  assert.equal(preferenciasSesion.getItem("directorNotasEstudiante"), null);
+  assert.equal(guia.programarGuiaRegistro("admin", "2026"), false);
+  await docente.persistActiveTrimester(contexto, "t3", async () => {});
+  assert.equal(docente.teacherState.trimesterId, "t3");
+  assert.equal(contexto.profile.trimestreActivo, "t3");
+});
+
+test("el acceso docente usa una lectura y una escucha del perfil aun con almacenamiento bloqueado", async () => {
+  const app = aplicacion({}, { bloquearAlmacenamiento: true });
+  app.fijarRuta("/docente");
+  await app.sesion("docente", "docente-unico");
+  await app.render();
+  assert.equal(app.html(), "Pantalla /docente");
+  assert.deepEqual(app.lecturas.map(item => item.ref.path), ["usuarios/docente-unico"]);
+  assert.deepEqual(app.suscripciones, ["usuarios/docente-unico", "gestiones/2026/asignaciones/docente-unico"]);
+  app.snapshots.get("usuarios/docente-unico")({ data: () => ({ activo: true, passwordChangeRequired: true }) });
+  await app.render();
+  assert.match(app.html(), /Clave temporal/);
+  await app.sesion(null);
+  assert.equal(app.snapshots.size, 0);
+  assert.deepEqual(app.errores, []);
+});
+
+test("al reutilizar el perfil se comprueban colegio, usuario, origen, actividad y vinculación del alumno", async () => {
+  const anterior = colegioActual();
+  seleccionarColegio({ id: "rio" });
+  try {
+    const usuario = { uid: "usuario-rol" };
+    const perfil = {
+      ref: { path: "colegios/rio/usuarios/usuario-rol" }, metadata: { fromCache: false },
+      exists: () => true, data: () => ({ rol: "docente", activo: true })
+    };
+    assert.equal(await resolveUserRole(usuario, perfil), "docente");
+    for (const cambio of [
+      { ref: { path: "colegios/valle/usuarios/usuario-rol" } },
+      { ref: { path: "colegios/rio/usuarios/otro" } },
+      { metadata: { fromCache: true } }, { exists: () => false },
+      { data: () => ({ rol: "docente", activo: false }) },
+      { data: () => ({ rol: "alumno", activo: true }) }
+    ]) await assert.rejects(resolveUserRole(usuario, { ...perfil, ...cambio }));
+  } finally { seleccionarColegio(anterior); }
+});
 
 test("una clave temporal impide cargar cualquier modulo aunque se cambie la URL", async () => {
   const app = aplicacion();

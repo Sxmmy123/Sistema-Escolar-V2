@@ -11,7 +11,7 @@ import { validarAsignacionesDocente } from "./modalidadDocente.js";
 import { normalizarCorreoReal } from "./correoCuenta.js";
 import { planificarRelevo } from "./relevoDocente.js";
 import { validateInitialPassword } from "../../functions/password-policy.js";
-import { solicitarAccesoEscolar } from "./accesoEscolar.js";
+export { authEmailForLogin } from "./accesoEscolar.js";
 const ROLES = new Set(["docente", "director", "admin"]);
 
 export function normalizeUsername(username) {
@@ -24,14 +24,6 @@ export function normalizeUsername(username) {
 export function usernameToAuthEmail(username) {
   const key = normalizeUsername(username);
   return `${key}@${colegioActual().id || "local"}.${USERNAME_EMAIL_DOMAIN}`;
-}
-
-export async function authEmailForLogin(login, options = {}) {
-  const value = String(login || "").trim();
-
-  const result = await (options.solicitar || solicitarAccesoEscolar)({ accion: "ingresar", login: value, password: options.password });
-  if (typeof result?.email !== "string" || !result.email.includes("@")) throw new Error("El servicio de acceso no devolvio una cuenta valida.");
-  return result.email;
 }
 
 export function formatUsername(username) {

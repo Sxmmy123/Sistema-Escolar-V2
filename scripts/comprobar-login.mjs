@@ -11,13 +11,18 @@ assert.ok(PLAYWRIGHT_PATH && isAbsolute(PLAYWRIGHT_PATH), "Falta la instalación
 const { chromium } = createRequire(join(PLAYWRIGHT_PATH, "package.json"))("playwright-core");
 const screens = [
   { name: "escritorio", viewport: { width: 1366, height: 768 } },
+  { name: "tablet", viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+  { name: "compacto", viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true },
   { name: "movil", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
 ];
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 
 async function check(path, {name, ...options}) {
   const label = (path ? "ingreso" : "inicio") + "-" + name;
-  const context = await browser.newContext({ ...options, locale: "es-BO" });
+  const context = await browser.newContext({ ...options, locale: "es-BO", serviceWorkers: "block" });
+  if (name === "compacto") await context.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("Acceso denegado", "SecurityError"); } });
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   try {
@@ -36,7 +41,23 @@ async function check(path, {name, ...options}) {
     assert.equal(await page.getByRole("button", {name: /administra/i}).count(), 0, "Hay un selector de administración.");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
       "La página se desborda horizontalmente.");
-    console.log(label, "OK · Usuario y Contraseña");
+    const art = page.locator(".access-art img");
+    await art.waitFor({state: "visible", timeout: 3000});
+    await art.evaluate(img => img.decode());
+    assert.ok(await art.evaluate(img => img.naturalWidth > 0), "Ilustración inaccesible");
+    assert.equal(await page.evaluate(() => performance.getEntriesByType("resource")
+      .some(r => /\/ListaColegios-.*\.js/.test(r.name))), false, "Descarga del editor antes de iniciar sesión");
+    const password = page.getByLabel("Contraseña", {exact: true});
+    await page.getByRole("button", {name: "Mostrar contraseña"}).click();
+    assert.equal(await password.getAttribute("type"), "text");
+    await page.getByRole("button", {name: "Ocultar contraseña"}).click();
+    assert.equal(await password.getAttribute("type"), "password");
+    await page.getByRole("button", {name: /Olvidaste/}).click();
+    assert.equal(await page.locator("input").count(), 1, "Recuperación debe pedir solo el usuario");
+    await page.getByRole("button", {name: "Volver al ingreso"}).click();
+    await password.waitFor({state: "visible"});
+    await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+    console.log(label, "OK · Usuario y Contraseña · recuperación · ilustración");
   } finally {
     if (RUNNER_TEMP) {
       await page.screenshot({path: join(RUNNER_TEMP, "login-" + label + ".png"), fullPage: true, timeout: 5000})

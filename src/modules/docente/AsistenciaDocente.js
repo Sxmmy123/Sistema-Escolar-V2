@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { selectedTrimester, teacherState } from "./EstadoDocente.js";
 import { dayIdFromIso, emptyState, escapeHtml, refreshIcons, teacherModuleHeading } from "./UtilidadesDocente.js";
 import { icon } from "../../ui/dom.js";
@@ -109,7 +110,7 @@ async function renderAttendanceContent(context, container, isCurrent, loaders) {
   if (!isCurrent()) return;
   if (attendanceCourses.length && !attendanceCourses.some((item) => item.id === teacherState.selectedCourseId)) {
     teacherState.selectedCourseId = attendanceCourses[0].id;
-    sessionStorage.setItem("docenteCursoId", teacherState.selectedCourseId);
+    preferenciasSesion.setItem("docenteCursoId", teacherState.selectedCourseId);
   }
 
   const course = attendanceCourses.find((item) => item.id === teacherState.selectedCourseId) || attendanceCourses[0] || null;
@@ -298,7 +299,7 @@ async function renderAttendanceContent(context, container, isCurrent, loaders) {
       teacherState.attendanceModalStudentId = "";
       teacherState.guidedIndex = 0;
       teacherState.attendanceCoursePickerOpen = false;
-      sessionStorage.setItem("docenteCursoId", teacherState.selectedCourseId);
+      preferenciasSesion.setItem("docenteCursoId", teacherState.selectedCourseId);
       renderAttendance(context);
     });
   });
@@ -307,19 +308,19 @@ async function renderAttendanceContent(context, container, isCurrent, loaders) {
     button.addEventListener("click", () => {
       teacherState.attendanceMode = button.dataset.attendanceMode;
       if (teacherState.attendanceMode === "guia") teacherState.guidedIndex = Math.min(teacherState.guidedIndex, Math.max(students.length - 1, 0));
-      sessionStorage.setItem("docenteAsistenciaModo", teacherState.attendanceMode);
+      preferenciasSesion.setItem("docenteAsistenciaModo", teacherState.attendanceMode);
       renderAttendance(context);
     });
   });
   container.querySelector("[data-guided-close]")?.addEventListener("click", () => {
     teacherState.attendanceMode = "lista";
-    sessionStorage.setItem("docenteAsistenciaModo", "lista");
+    preferenciasSesion.setItem("docenteAsistenciaModo", "lista");
     renderAttendance(context);
   });
   container.querySelector("[data-guided-modal]")?.addEventListener("click", (event) => {
     if (event.target.matches("[data-guided-modal]")) {
       teacherState.attendanceMode = "lista";
-      sessionStorage.setItem("docenteAsistenciaModo", "lista");
+      preferenciasSesion.setItem("docenteAsistenciaModo", "lista");
       renderAttendance(context);
     }
   });
@@ -386,7 +387,7 @@ async function renderAttendanceContent(context, container, isCurrent, loaders) {
         if (isLastStudent) {
           teacherState.guidedIndex = 0;
           teacherState.attendanceMode = "lista";
-          sessionStorage.setItem("docenteAsistenciaModo", "lista");
+          preferenciasSesion.setItem("docenteAsistenciaModo", "lista");
         } else {
           teacherState.guidedIndex = teacherState.guidedIndex + 1;
         }

@@ -8,12 +8,13 @@ import { auth, firestore } from "./firebase/client.js";
 import { cargarConfiguracion, claveCache, configuracionActual, establecerConfiguracion, gestionActual, observarConfiguracion, VERSION_MODELO } from "./services/rutasFirestore.js";
 import { gestionDelCalendario } from "./services/fechaEscolar.js";
 import { gestionAdministrativaDisponible } from "./services/registroEscolar.js";
-import { estadoMenuLateral } from "./ui/menuLateral.js";
+import { vincularMenuLateral } from "./ui/menuLateral.js";
 import { bindRegistroDocente } from "./ui/gestionDocente.js";
 import { setView } from "./ui/dom.js";
 import { LoginView, bindLogin } from "./modules/login/LoginView.js";
 import { crearCargaPorRol } from "./modules/cargaPorRol.js";
 import { homeForRole, resolveUserRole, routeRequiredRole } from "./services/authSession.js";
+import { falloTemporal } from "./services/conexion.js";
 import { bindAccountSettings } from "./ui/accountSettings.js";
 import { initializeTheme, bindThemeButtons } from "./ui/theme.js";
 import { montarEstado } from "./offline/estado.js";
@@ -29,6 +30,7 @@ try { limpiarDatosPrivados([localStorage]); } catch { /* Almacenamiento bloquead
 const modulosPorRol = crearCargaPorRol();
 
 let authReady = false;
+let retryVerification = false;
 let authRevision = 0;
 let activeUser = null;
 let activeRole = "";
@@ -38,8 +40,8 @@ let renderRevision = 0;
 let moduloMontado = null;
 let shellBindingsController = null;
 let stopConfigurationWatch = null;
-let stopTeacherAccessWatch = null;
-let stopPasswordWatch = null;
+let stopAssignmentWatch = null;
+let stopProfileWatch = null;
 let configurationNeedsReload = false;
 
 const TEACHER_SIDEBAR_COLLAPSE_KEY = "colegio-sidebar-docente-colapsado";
@@ -60,13 +62,16 @@ function loadingView(message = "Verificando sesion...") {
 }
 
 function rememberSession(role, user) {
-  sessionStorage.setItem("sesionRol", role);
-  sessionStorage.setItem("sesionUsuario", user?.email || "");
-  sessionStorage.setItem("sesionUid", user?.uid || "");
+  try {
+    sessionStorage.setItem("sesionRol", role);
+    sessionStorage.setItem("sesionUsuario", user?.email || "");
+    sessionStorage.setItem("sesionUid", user?.uid || "");
+  } catch { /* La sesión verificada sigue disponible en memoria. */ }
 }
 
 function clearSession() {
   limpiarDatosPrivados();
+  retryVerification = false;
   activeUser = null;
   activeRole = "";
   passwordChangeRequired = false;
@@ -89,7 +94,10 @@ function bindShell() {
   const { signal } = shellBindingsController;
   bindThemeButtons({ signal });
   bindRegistroDocente(signal);
-  if (document.querySelector("[data-offline]")) montarEstado();
+  if (document.querySelector("[data-offline]")) {
+    const detenerAvisos = montarEstado();
+    if (detenerAvisos) signal.addEventListener("abort", detenerAvisos, { once: true });
+  }
   if (activeRole === "admin" && activeUser?.uid === ADMIN_USER.uid) {
     document.querySelectorAll("[data-colegios]").forEach(button=>{
       button.hidden = false;
@@ -100,54 +108,13 @@ function bindShell() {
     });
   }
   const sidebar = document.querySelector("[data-sidebar]");
-  const backdrop = document.querySelector("[data-sidebar-backdrop]");
-  const workspace = document.querySelector("main");
-  const mobileMenu = window.matchMedia("(max-width: 1023px)");
-  const menuButtons = [...document.querySelectorAll("[data-action='open-menu']")];
+  const close = sidebar ? vincularMenuLateral(sidebar, signal) : undefined;
   const collapseButton = document.querySelector("[data-action='toggle-sidebar-collapse']");
-  let lastMenuButton = null;
-
-  const syncMobileMenu = (open) => {
-    if (!sidebar) return;
-    const estado = estadoMenuLateral(mobileMenu.matches, open, sidebar.classList.contains("lg:hidden"));
-    sidebar.classList.toggle("-translate-x-full", estado.oculto);
-    backdrop?.classList.toggle("hidden", !estado.abierto);
-    document.body.classList.toggle("mobile-sidebar-open", estado.abierto);
-    sidebar.inert = estado.oculto;
-    sidebar.setAttribute("aria-hidden", String(estado.oculto));
-    backdrop?.setAttribute("aria-hidden", String(!estado.abierto));
-    menuButtons.forEach((button) => button.setAttribute("aria-expanded", String(estado.abierto)));
-    if (workspace) workspace.inert = estado.contenidoBloqueado;
-  };
-
-  const open = () => {
-    if (!mobileMenu.matches || !sidebar) return;
-    const sidebarScroll = sidebar.querySelector("[data-sidebar-scroll]");
-    if (sidebarScroll) sidebarScroll.scrollTop = 0;
-    syncMobileMenu(true);
-    document.querySelector("[data-action='close-menu']")?.focus({ preventScroll: true });
-  };
-  const close = ({ restoreFocus = false } = {}) => {
-    if (!sidebar) return;
-    const wasOpen = !sidebar.classList.contains("-translate-x-full");
-    syncMobileMenu(false);
-    if (restoreFocus && wasOpen) lastMenuButton?.focus({ preventScroll: true });
-  };
-
-  menuButtons.forEach((button) => button.addEventListener("click", () => {
-    lastMenuButton = button;
-    open();
-  }, { signal }));
-  document.querySelectorAll("[data-action='close-menu']").forEach((button) => button.addEventListener("click", () => close({ restoreFocus: true }), { signal }));
-  backdrop?.addEventListener("click", () => close({ restoreFocus: true }), { signal });
-  document.querySelectorAll("[data-sidebar] a").forEach((link) => link.addEventListener("click", () => close(), { signal }));
-
-  if (sidebar) syncMobileMenu(false);
 
   const syncCollapsedSidebar = (collapsed, persist = false) => {
     document.documentElement.classList.toggle("teacher-sidebar-collapsed", collapsed);
     if (collapseButton) {
-      const label = collapsed ? "Expandir menu" : "Contraer menu";
+      const label = collapsed ? "Expandir menú" : "Contraer menú";
       collapseButton.setAttribute("aria-label", label);
       collapseButton.setAttribute("title", label);
       collapseButton.setAttribute("aria-expanded", String(!collapsed));
@@ -174,29 +141,8 @@ function bindShell() {
     }, { signal });
   }
 
-  mobileMenu.addEventListener("change", () => close(), { signal });
-  window.addEventListener("storage", (event) => {
+  if (collapseButton) window.addEventListener("storage", (event) => {
     if (event.key === TEACHER_SIDEBAR_COLLAPSE_KEY) syncCollapsedSidebar(event.newValue === "1");
-  }, { signal });
-  document.addEventListener("keydown", (event) => {
-    if (!sidebar || sidebar.classList.contains("-translate-x-full") || !mobileMenu.matches) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close({ restoreFocus: true });
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const controls = [...sidebar.querySelectorAll("a[href], button:not([disabled]), [tabindex='0']")]
-      .filter((element) => element.getClientRects().length > 0);
-    const first = controls[0];
-    const last = controls.at(-1);
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
   }, { signal });
 
   document.querySelectorAll("[data-action='logout']").forEach((button) => {
@@ -245,6 +191,22 @@ async function render() {
   try {
     if (!authReady) {
       setView(loadingView());
+      return;
+    }
+
+    if (retryVerification) {
+      setView(`
+        <main class="grid min-h-screen place-items-center px-4">
+          <section class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-soft">
+            <h1 class="text-xl font-semibold">Conexión interrumpida</h1>
+            <p role="alert" class="mt-2 text-sm text-slate-600">No pudimos verificar tu acceso. Revisa tu conexión y vuelve a intentarlo.</p>
+            <button type="button" data-retry-session class="mt-5 min-h-11 w-full rounded-xl bg-school-navy px-4 text-sm font-semibold text-white">Reintentar</button>
+            <button type="button" data-exit class="mt-1 min-h-11 w-full text-sm text-slate-600">Cerrar sesión</button>
+          </section>
+        </main>
+      `);
+      document.querySelector("[data-retry-session]")?.addEventListener("click", () => window.location.reload());
+      document.querySelector("[data-exit]")?.addEventListener("click", doLogout);
       return;
     }
 
@@ -300,7 +262,11 @@ async function render() {
     if (!requiredRole) {
       if (route !== "/" && redirectTo(sessionRole ? homeForRole(sessionRole) : "/")) return;
       desmontarRol();
-      if (typeof location !== "undefined" && document.getElementById?.("portal")) { sessionStorage.removeItem("colegio.v2"); location.reload(); return; }
+      if (typeof location !== "undefined" && document.getElementById?.("portal")) {
+        try { sessionStorage.removeItem("colegio.v2"); } catch { /* Almacenamiento bloqueado. */ }
+        location.reload();
+        return;
+      }
       setView(LoginView());
       afterRender("/");
       return;
@@ -347,12 +313,13 @@ onAuthStateChanged(auth, async (user) => {
   shellBindingsController?.abort();
   stopConfigurationWatch?.();
   stopConfigurationWatch = null;
-  stopTeacherAccessWatch?.();
-  stopTeacherAccessWatch = null;
-  stopPasswordWatch?.();
-  stopPasswordWatch = null;
+  stopAssignmentWatch?.();
+  stopAssignmentWatch = null;
+  stopProfileWatch?.();
+  stopProfileWatch = null;
   configurationNeedsReload = false;
   authReady = false;
+  retryVerification = false;
   activeUser = null;
   activeRole = "";
   passwordChangeRequired = false;
@@ -363,17 +330,14 @@ onAuthStateChanged(auth, async (user) => {
     if (!user) {
       clearSession();
     } else {
-      const role = await resolveUserRole(user);
-      const profile = await getDocFromServer(doc(firestore, "usuarios", user.uid));
+      const profileRef = doc(firestore, "usuarios", user.uid);
+      const profile = await getDocFromServer(profileRef);
+      if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
+      const role = await resolveUserRole(user, profile);
+      if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
+      await cargarConfiguracion(firestore);
       if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
       passwordChangeRequired = profile.data()?.passwordChangeRequired === true;
-      try {
-        await cargarConfiguracion(firestore);
-      } catch (error) {
-        establecerConfiguracion({});
-        console.warn("No se pudo leer la configuracion del sistema. Publica las reglas actualizadas.", error);
-      }
-      if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
       if (passwordChangeBlocksAccess({ passwordChangeRequired }, configuracionActual())) {
         activeUser = user; activeRole = role;
         return;
@@ -381,24 +345,26 @@ onAuthStateChanged(auth, async (user) => {
       activeUser = user;
       activeRole = role;
       rememberSession(role, user);
-      stopPasswordWatch = onSnapshot(doc(firestore, "usuarios", user.uid), snapshot => {
-        if (revision !== authRevision) return;
-        const pending = snapshot.data()?.passwordChangeRequired === true;
+      stopProfileWatch = onSnapshot(profileRef, snapshot => {
+        if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
+        const data = snapshot.data();
+        // El administrador general se valida en plataforma y puede no tener perfil local.
+        if (user.uid !== ADMIN_USER.uid && (!data || data.activo === false)) {
+          doLogout();
+          return;
+        }
+        const pending = data?.passwordChangeRequired === true;
         if (pending !== passwordChangeRequired) {
           passwordChangeRequired = pending;
           if (!pending) return;
           if (passwordChangeBlocksAccess({ passwordChangeRequired }, configuracionActual())) limpiarDatosPrivados();
           if (authReady) render();
         }
-      }, error => console.warn("No se pudo verificar la clave temporal", error));
+      }, error => console.warn("No se pudo actualizar el estado del perfil", error));
       if (role === "docente") {
-        const stopProfile = onSnapshot(doc(firestore, "usuarios", user.uid), (snapshot) => {
-          if (revision !== authRevision) return;
-          if (!snapshot.exists() || snapshot.data().activo === false) doLogout();
-        }, (error) => console.warn("No se pudo verificar el acceso docente", error));
         let previousAssignment = null;
-        const stopAssignment = onSnapshot(doc(firestore, "gestiones", gestionActual(), "asignaciones", user.uid), (snapshot) => {
-          if (revision !== authRevision) return;
+        stopAssignmentWatch = onSnapshot(doc(firestore, "gestiones", gestionActual(), "asignaciones", user.uid), (snapshot) => {
+          if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
           const next = JSON.stringify(snapshot.data() || {});
           if (next === previousAssignment) return;
           const firstSnapshot = previousAssignment === null;
@@ -408,7 +374,6 @@ onAuthStateChanged(auth, async (user) => {
           // La primera lectura establece la referencia; no es un cambio de asignacion.
           if (!firstSnapshot && authReady) render();
         }, (error) => console.warn("No se pudo actualizar la asignacion docente", error));
-        stopTeacherAccessWatch = () => { stopProfile(); stopAssignment(); };
       }
       stopConfigurationWatch = observarConfiguracion(firestore, (next) => {
         if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
@@ -432,13 +397,19 @@ onAuthStateChanged(auth, async (user) => {
       });
     }
   } catch (error) {
-    if (revision !== authRevision) return;
+    if (revision !== authRevision || auth.currentUser?.uid !== user?.uid) return;
+    if (user && !activeUser && falloTemporal(error)) {
+      retryVerification = true;
+      return;
+    }
     console.error("Sesion invalida", error);
-    sessionStorage.setItem("errorV2","No se pudo validar tu acceso al colegio. Comprueba la conexión y tus permisos.");
+    try {
+      sessionStorage.setItem("errorV2","No se pudo validar tu acceso al colegio. Comprueba la conexión y tus permisos.");
+    } catch { /* Un fallo al guardar el aviso nunca debe impedir el cierre de sesión. */ }
     await signOut(auth).catch(() => {});
-    clearSession();
+    if (revision === authRevision) clearSession();
   } finally {
-    if (revision === authRevision) {
+    if (revision === authRevision && auth.currentUser?.uid === user?.uid) {
       authReady = true;
       render();
     }

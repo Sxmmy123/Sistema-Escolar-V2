@@ -1,0 +1,241 @@
+/* Catálogo de colegios y editor de identidad, gestión y horarios. */
+:where(.management) .editor .toggle-row input:focus-visible {outline:3px solid var(--brand);outline-offset:2px}
+.v2 .wordmark,.v2 .school-icons,.v2 h3,.v2 .logo-row,.v2 .summary-info,.v2 .upload,.v2 .sample,:where(.management) .session,:where(.management) .session span,:where(.management) .view-picker,:where(.management) .stepper,:where(.management) .stepper li,:where(.management) .loading-schools,:where(.management) .catalog-tools,.v2 .code,:where(.management) .school-actions,:where(.management) .school-actions button,:where(.management) .school-details p,:where(.management) .auto-id,:where(.management) .sections,:where(.management) .sections button {
+  display:flex;align-items:center;gap:9px;
+}
+:where(.management) .loading-schools {justify-content:center;color:var(--brand)}
+:where(.management) .loading-schools {padding:80px 0}
+.v2 .wordmark {font-size:18px;font-weight:750;letter-spacing:-.035em;white-space:nowrap;justify-content:center}
+.v2 .wordmark img {display:block;height:auto}
+.v2 .school-icons {justify-content:center;gap:10px;color:#8195b7}
+.v2 .school-icons>svg {width:21px;height:21px;stroke-width:1.65}
+:where(.management) .school-icons>svg:first-child,:where(.management) .school-icons>svg:last-child {color:#b5c3d9}
+:where(.management) .school-icons span {width:clamp(7px,2vw,19px);height:1px;background:#dce4f0}
+:where(.management) .school-icons i,:where(.management) .school-icons img {display:grid;place-items:center;width:60px;height:60px;border-radius:16px}
+:where(.management) .school-icons i {color:var(--brand);background:rgb(var(--school-rgb) / .08)}
+:where(.management) .school-icons i svg {width:30px;height:30px}
+.management {background:var(--soft)}
+.management header {background:#fff;border-bottom:1px solid var(--line)}
+.management .bound {max-width:1080px;width:90%;margin:auto}
+.management :is(header .bound,.title-row,.toggle-row,.auto-id) {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.management header .bound {min-height:68px}
+.management .session {gap:22px;flex:none}
+.management .chosen-school {min-width:0}
+.management .chosen-school span {text-overflow:ellipsis;overflow:hidden}
+.management .chosen-school .crest {width:38px;height:38px}
+:where(.management) .session span {gap:7px;font-size:13px;font-weight:550;color:var(--muted)}
+:where(.management) .session button {min-height:38px;padding:7px 13px}
+.management main {padding:clamp(27px,3.9vw,50px) 0 54px}
+.management h1 {font-size:clamp(25px,2.5vw,31px);letter-spacing:-.035em}
+.management .title-row {margin-bottom:23px;flex-wrap:wrap}
+.management .back {margin-bottom:12px;min-height:34px;font-size:13.5px}
+.management .panel {background:white;padding:26px;border-radius:16px;border:1px solid var(--line);box-shadow:0 2px 4px #23395603}
+.management .empty {padding:clamp(48px,8vw,95px) 24px;text-align:center}
+:where(.management) .empty .link {margin:auto;gap:6px}
+:where(.management) .empty>svg {margin:auto;color:var(--muted)}
+:where(.management) .empty h2 {font-size:22px;margin:20px auto 10px}
+:where(.management) .empty p {max-width:390px;margin:0 auto 24px}
+:where(.management) .empty .bg-school-green {padding-inline:21px}
+:where(.management) .catalog-tools {gap:20px;margin-bottom:19px;flex-wrap:wrap}
+.management .search {max-width:420px;margin:0 auto 0 0;flex:1 1 250px}
+.management .code {gap:8px;justify-content:center;min-height:40px;color:var(--muted);font-size:13.5px;font-weight:650}
+.management .code:hover {color:var(--brand)}
+:where(.management) .view-picker {gap:2px;background:white;padding:3px;border:1px solid var(--line);border-radius:10px}
+:where(.management) .view-picker button {display:grid;place-items:center;color:var(--muted);width:38px;height:36px;border-radius:7px}
+:where(.management) .view-picker button[aria-pressed=true] {color:var(--brand);background:rgb(var(--school-rgb) / .08)}
+:where(.management) .grid-schools {display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+:where(.management) .school-card.panel {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;grid-template-rows:1fr auto;gap:19px 14px;overflow-wrap:anywhere;padding:22px 20px 10px;transition:border-color .2s}
+:where(.management) .school-card.panel:hover {border-color:#bdcbe1}
+.v2 .crest {display:grid;place-items:center;width:48px;height:48px;border-radius:12px;flex:none;overflow:hidden;color:var(--tinta);background:color-mix(in srgb,var(--tinta) 8%,white)}
+.v2 .crest img {width:100%;height:100%;object-fit:contain;padding:3px;background:white}
+:where(.management) .school-details h2 {font-size:17px;letter-spacing:-.015em;line-height:1.38}
+:where(.management) .school-details p {margin-top:7px;font-size:13px;line-height:1.4;color:var(--muted);gap:6px}
+:where(.management) .school-details p svg {color:#74839a}
+:where(.management) .school-actions {grid-column:1/-1;border-top:1px solid #edf0f6;padding-top:8px;gap:3px;flex-wrap:wrap}
+:where(.management) .school-actions button {padding:0 7px;gap:6px;min-height:42px;justify-content:center;border-radius:8px;font-size:12.5px;line-height:1.4;font-weight:600}
+:where(.management) .small-action {color:var(--muted)}
+:where(.management) .school-actions .open-school {color:var(--brand);margin-left:auto;font-weight:700;font-size:14px;gap:2px}
+:where(.management) .school-actions button:hover {background:rgb(var(--school-rgb) / .06);color:var(--brand)}
+:where(.management) .grid-schools.rows {grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+:where(.management) .rows .school-card {grid-template-columns:auto 1fr auto;grid-template-rows:auto;align-items:center;gap:16px;padding:17px 22px;border-radius:0;border:none}
+:where(.management) .rows .school-card+.school-card {border-top:1px solid var(--line)}
+:where(.management) .rows .school-details {display:flex;flex-wrap:wrap;gap:5px 14px}
+:where(.management) .rows .school-details h2 {flex-basis:100%}
+:where(.management) .rows .school-details p {margin:0}
+:where(.management) .rows .school-actions {grid-column:auto;padding:0;border:0;gap:10px}
+:where(.management) .rows .open-school {padding:0 10px 0 14px;background:rgb(var(--school-rgb) / .08)}
+
+:where(.management) .stepper {gap:12px;color:var(--muted);font-weight:600;font-size:14px}
+:where(.management) .stepper li+li:before {content:"";height:1px;width:32px;background:#ced8e6;margin-right:4px}
+:where(.management) .stepper li[aria-current] {color:var(--brand)}
+:where(.management) .stepper span {width:26px;height:26px;border-radius:50%;background:#e7ecf4;display:grid;place-items:center;font-size:13px;font-weight:700}
+:where(.management) .stepper li[aria-current] span {background:var(--brand);color:white}
+.v2 .editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(302px,32%);align-items:start;gap:20px}
+:where(.management) .editor .edit-fields {padding:0}
+:where(.management) .editor .sections {gap:0;border-bottom:1px solid var(--line);padding-inline:14px}
+:where(.management) .sections button {flex:1;justify-content:center;min-height:56px;padding:0 5px;color:var(--muted);font-weight:650;font-size:14px;position:relative}
+:where(.management) .sections button:hover,:where(.management) .sections button[aria-pressed=true] {color:var(--brand)}
+:where(.management) .sections button[aria-pressed=true]:after {content:"";position:absolute;bottom:-1px;height:2px;background:currentColor;border-radius:3px;inset-inline:6px}
+:where(.management) .edit-fields section {padding:26px}
+:where(.management) .editor .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+:where(.management) .editor .span {grid-column:1/-1}
+:where(.management) .editor .auto-id {color:var(--muted);overflow-wrap:anywhere;font-size:13px;margin:5px 0 -3px;min-height:32px}
+:where(.management) .editor .auto-id .link {min-height:32px;font-size:13px}
+:where(.management) .editor .custom-id {margin-top:15px}
+:where(.management) .editor .toggle-row {border-top:1px solid var(--line);margin-top:24px;padding-top:20px;cursor:pointer}
+:where(.management) .toggle-row small,:where(.management) .custom-id small {display:block;margin-top:4px;max-width:58ch}
+:where(.management) .editor .toggle-row input {appearance:none;flex:none;width:44px;height:25px;border-radius:18px;background:#8796ac;padding:3px;cursor:pointer}
+:where(.management) .editor .toggle-row input:checked {background:var(--brand)}
+:where(.management) .editor .toggle-row input:before {content:"";display:block;width:19px;height:19px;background:white;box-shadow:0 1px 3px #17283b29;border-radius:100%;transition:transform .18s}
+:where(.management) .editor .toggle-row input:checked:before {transform:translateX(19px)}
+:where(.management) .editor h3,:where(.management) .year h3 {font-size:16px;letter-spacing:-.012em}
+:where(.management) .editor .logo-row {margin:16px 0 12px;gap:14px;flex-wrap:wrap}
+:where(.management) .editor .upload {min-height:44px;padding:8px 14px;color:var(--brand);border:1px solid #dae2f4;border-radius:10px;cursor:pointer}
+:where(.management) .editor .upload:hover {background:rgb(var(--school-rgb) / .05)}
+:where(.management) .editor .color-label {margin-top:25px;border-top:1px solid var(--line);padding-top:24px}
+:where(.management) .editor .swatches {display:flex;flex-wrap:wrap;gap:15px;margin:18px 4px 4px}
+:where(.management) .editor .swatches button {width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:white}
+:where(.management) .editor .swatches button[aria-pressed=true] {box-shadow:0 0 0 3px white,0 0 0 5px var(--tinta)}
+:where(.management) .editor .recreos,:where(.management) .editor .recreos label,:where(.management) .editor .recreos [role="group"] {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+:where(.management) .editor .recreos {margin:0 0 14px;justify-content:space-between}
+:where(.management) .editor .recreos label {font-size:13px;color:var(--muted)}
+:where(.management) .editor .recreos select {margin:0;width:auto;font-size:14px;padding:6px 10px}
+:where(.management) .editor .recreos button {min-height:42px;padding:8px 13px;border-radius:9px;font-weight:650;font-size:13px;border:1px solid var(--line);color:var(--muted)}
+:where(.management) .editor .recreos button[aria-pressed=true] {border-color:var(--brand);color:var(--brand);background:rgb(var(--school-rgb) / .06)}
+:where(.management) .editor .tabs {display:flex;padding:4px;background:var(--soft);border-radius:11px;margin:0 0 16px}
+:where(.management) .editor .tabs button {flex:1;padding:10px 5px;font-size:14px;font-weight:650;color:var(--muted);border-radius:8px}
+:where(.management) .editor .tabs button[aria-pressed=true] {box-shadow:0 1px 4px #1837481a;color:var(--brand);background:white}
+:where(.management) .editor .hours {display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font-size:14px}
+:where(.management) .editor .field-error {color:#a42b1f;font-size:13px;margin-top:5px;grid-column:1/-1}
+:where(.management) .editor .hours .field-error {margin:0}
+.v2 .editor input[aria-invalid=true] {border-color:#bf4037}
+:where(.management) .editor .hours strong {font-weight:600}
+:where(.management) .editor .hours span {color:var(--muted);font-size:13px}
+:where(.management) .editor .hours.break {background:var(--soft);color:var(--muted)}
+:where(.management) .editor .hours input[type=time] {margin:0;font-size:15px;padding:6px 8px;min-height:40px;font-variant-numeric:tabular-nums}
+:where(.management) .editor .reset-times {margin-top:14px;min-height:36px;font-size:13.5px}
+:where(.management) .editor .summary {position:sticky;top:20px;padding:23px 22px 13px}
+:where(.management) .preview-label {font-weight:650;font-size:14px;color:var(--muted);margin-bottom:20px}
+.v2 .sample {align-items:center;gap:13px;overflow-wrap:anywhere;line-height:1.3}
+:where(.management) .sample strong,:where(.management) .year .sample h2 {display:block;font-size:17px;font-weight:700;letter-spacing:-.015em}
+:where(.management) .sample span {display:block;font-size:13px;margin-top:5px;color:var(--muted)}
+.v2 .summary-info {font-size:13px;color:var(--muted);margin-top:18px}
+:where(.management) .editor-actions {border-top:1px solid var(--line);margin-top:20px;padding-top:19px;display:grid;gap:6px}
+:where(.management) .editor-actions .problem {margin-bottom:8px}
+.v2 .year {max-width:520px;margin:0 auto;display:grid;gap:18px;overflow-wrap:anywhere}
+:where(.management) .year .sample {padding-bottom:20px;border-bottom:1px solid var(--line)}
+:where(.management) .year h3 svg {color:var(--brand)}
+:where(.management) .year .sample h2 {font-size:20px}
+@media(max-width:1150px) {
+  :where(.management) .grid-schools {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px) {
+  .management .bound {width:94%}
+  .v2 .editor {grid-template-columns:minmax(0,1fr)}
+  :where(.management) .editor .summary {position:static}
+  :where(.management) .rows .small-action span {display:none}
+  :where(.management) .rows .small-action {min-width:42px}
+}
+@media(max-width:730px) {
+  .v2 .session span {display:none}
+  .management .session button {padding:6px 10px;font-size:13px;min-height:40px}
+  .management .bound {width:calc(100% - 36px)}
+  .management header .bound {min-height:62px}
+  .management main {padding-block:22px 36px}
+  .management .wordmark {font-size:17px}
+  .management h1 {font-size:24px}
+  .management .title-row {gap:12px;margin-bottom:19px}
+  .management .title-row button {font-size:13px;padding-inline:12px;gap:5px}
+  .management .back {margin-bottom:6px}
+  :where(.management) .stepper {font-size:13px;gap:9px}
+  :where(.management) .stepper span {width:23px;height:23px}
+  :where(.management) .grid-schools {grid-template-columns:1fr;gap:14px}
+  :where(.management) .school-card.panel {gap:15px 12px;padding:18px 16px 7px}
+  :where(.management) .catalog-tools {gap:10px;justify-content:space-between;margin-bottom:14px}
+  .management .search {max-width:none;flex-basis:100%}
+  :where(.management) .rows .school-card {grid-template-columns:1fr auto;gap:6px;padding:14px 11px}
+  :where(.management) .rows .crest {display:none}
+  :where(.management) .rows .school-details h2 {font-size:15px}
+  :where(.management) .rows .school-details p {font-size:12px}
+  :where(.management) .rows .school-details p svg,:where(.management) .rows .school-details p:last-child {display:none}
+  :where(.management) .rows .school-actions {gap:0;flex-wrap:nowrap}
+  :where(.management) .rows .open-school {padding:0 7px;font-size:13px}
+  :where(.management) .editor .sections {padding-inline:6px}
+  :where(.management) .editor .sections button {gap:6px;font-size:13px;min-height:52px}
+  :where(.management) .edit-fields section,.management .year {padding:19px 17px}
+  :where(.management) .editor .summary {display:contents}
+  :where(.management) .editor .school-preview {background:white;padding:18px;border:1px solid var(--line);border-radius:16px}
+  :where(.management) .editor .editor-actions {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+    margin:0 -18px;padding:11px 18px max(11px,env(safe-area-inset-bottom));background:white;
+  }
+  :where(.management) .editor-actions .problem {grid-column:1/-1;margin:0}
+  :where(.management) .editor .editor-actions button {font-size:13.5px;padding-inline:10px;gap:6px}
+  .management main:has(.editor) {padding-bottom:0}
+  :where(.management) .editor :is(input,button,label) {scroll-margin-block:14px 98px}
+  :where(.management) .editor .fields {gap:14px}
+  :where(.management) .editor .toggle-row {gap:11px;align-items:flex-start}
+  :where(.management) .editor .tabs button {font-size:13px}
+  :where(.management) .editor .hours {padding:7px 0;grid-template-columns:1fr minmax(0,1.6fr) minmax(0,1.6fr);gap:5px;font-size:13px}
+  .management .editor .hours input[type=time] {padding:3px;width:100%;font-size:14px;min-height:42px}
+  :where(.management) .editor .swatches {gap:11px}
+  :where(.management) .editor .swatches button {height:34px;width:34px}
+  .management input:not([type=checkbox],[type=file]),.management .control input:not([type=checkbox],[type=file]),.management select {font-size:16px}
+}
+@media(max-width:730px) and (min-height:540px) {
+  :where(.management) .editor .editor-actions {position:sticky;bottom:0;z-index:2}
+}
+@media(max-width:480px) {
+  .v2 .school-icons {gap:7px}
+  .management .empty {padding:45px 14px}
+  :where(.management) .empty h2 {font-size:20px}
+  :where(.management) .editor .sections button {gap:4px;padding-inline:1px}
+  :where(.management) .editor .logo-row {gap:8px}
+  :where(.management) .editor .logo-row button {padding-inline:9px}
+}
+@media(max-width:375px) {
+  .management .bound {width:calc(100% - 24px)}
+  .management .wordmark {font-size:16px}
+  .management h1 {font-size:21px}
+  .v2 .school-icons {gap:5px}
+  :where(.management) .editor .sections button {flex-direction:column;gap:2px;min-height:62px}
+  :where(.management) .edit-fields section {padding:17px 10px}
+  :where(.management) .editor .fields {grid-template-columns:minmax(0,1fr)}
+  :where(.management) .editor .editor-actions {margin-inline:-12px;padding-inline:12px}
+  :where(.management) .editor .editor-actions button {font-size:13px;padding-inline:6px}
+  :where(.management) .school-actions .small-action {min-width:42px}
+  :where(.management) .small-action span {display:none}
+}
+
+/* Búsqueda, confirmación de cambios y salida. */
+.management .catalog-tools .search {min-width:0}
+.management .search input::-webkit-search-cancel-button {appearance:none}
+.management .clear-school {
+  display:grid;place-items:center;flex:none;
+  width:40px;height:40px;margin:-8px -10px -8px 0;border-radius:8px;
+}
+.management .clear-school:hover {background:var(--soft)}
+.management .clear-school:hover svg {color:var(--brand)}
+.management .saved-school {display:flex;align-items:center;gap:.5rem;margin-bottom:16px}
+.management .year input[aria-invalid="true"] {border-color:#c0392b}
+.management .year #ayuda-clave {display:block;margin-top:6px}
+
+.management .discard-school {
+  width:min(408px,calc(100vw - 32px));max-height:calc(100dvh - 32px);
+  margin:auto;padding:24px;overflow:auto;overscroll-behavior:contain;
+  color:var(--ink);background:white;border:1px solid var(--line);
+  border-radius:18px;box-shadow:0 16px 60px #13284721;
+}
+.management .discard-school::backdrop {background:rgb(15 24 41 / .42)}
+.management .discard-school h2 {font-size:20px}
+.management .discard-school p {margin:10px 0 22px}
+.management .discard-school>div {display:flex;gap:10px;flex-wrap:wrap}
+.management .discard-school button {flex:1 0 auto}
+.management .discard-school button:last-child {color:#ad3030}
+@media (max-width:440px) {
+  .management .discard-school>div {display:grid}
+}
+@media (pointer:coarse) {
+  .management .view-picker button {width:42px;height:40px}
+  .management .auto-id button {min-height:40px}
+}

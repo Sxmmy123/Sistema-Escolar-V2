@@ -43,10 +43,10 @@ function directorSidebar(activeRoute, mobile = false) {
           <p class="academic-caption text-xs">Unidad educativa</p>
           <p class="truncate text-sm font-semibold" data-nombre-colegio>${textoColegio()}</p>
         </div>
-        ${mobile ? `<button type="button" data-action="close-menu" class="grid shrink-0 place-items-center academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
+        ${mobile ? `<button type="button" data-action="close-menu" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
       <div class="academic-rule"></div>
-      <nav aria-label="Navegación de dirección" class="min-h-0 flex-1 overflow-y-auto pr-1">
+      <nav data-sidebar-scroll aria-label="Navegación de dirección" class="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
         <p class="mb-1 px-3 text-xs font-semibold">Gestión académica</p>
         <div class="grid gap-1">
           ${directorNav.slice(0, 4).map((item) => directorNavLink(item, activeRoute)).join("")}
@@ -81,12 +81,12 @@ export function DirectorShell(activeRoute, content, options = {}) {
   const subtitle = options.subtitle || "Resumen general de " + textoColegio();
   return `
     <div class="director-shell min-h-screen bg-slate-50 text-slate-900 lg:pl-72">
-      <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh w-72 overflow-hidden p-4 lg:block">
+      <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh w-72 overflow-hidden p-4 lg:block" data-desktop-sidebar>
         ${directorSidebar(activeRoute)}
       </aside>
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur">
         <div class="flex items-center gap-2 px-3 py-3 sm:gap-4 sm:px-4 lg:px-8">
-          <button class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
+          <button type="button" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menú" aria-controls="menu-lateral-movil" aria-expanded="false" aria-haspopup="dialog">${icon("menu", "h-5 w-5")}</button>
           <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-8 w-8 shrink-0 rounded-md bg-white object-contain lg:hidden">
           <div class="min-w-0 flex-1">
             <h1 class="academic-page-title truncate text-lg font-semibold text-slate-950 sm:text-xl">${title}</h1>
@@ -123,7 +123,7 @@ export function DirectorShell(activeRoute, content, options = {}) {
           </div>
         </div>
       </header>
-      <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-72 -translate-x-full overflow-hidden p-4 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-hidden="true">
+      <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-72 max-w-[86vw] -translate-x-full overflow-hidden p-4 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar id="menu-lateral-movil" role="dialog" aria-label="Menú de navegación" aria-modal="true" aria-hidden="true">
         ${directorSidebar(activeRoute, true)}
       </aside>
       <div class="fixed inset-0 z-40 hidden bg-slate-950/40 lg:hidden" data-sidebar-backdrop></div>

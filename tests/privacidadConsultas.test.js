@@ -66,8 +66,9 @@ test("el navegador no consulta un indice publico ni resuelve usuarios sin enviar
   assert.equal(await authEmailForLogin("Yola000", { password: "existente", solicitar: async (payload) => { received = payload; return { email: "privado@example.test" }; } }), "privado@example.test");
   assert.deepEqual(received, { accion: "ingresar", login: "Yola000", password: "existente" });
   assert.equal(await authEmailForLogin("PERSONA@example.test", { password: "existente", solicitar: async () => ({ email: "persona@example.test" }) }), "persona@example.test");
-  const source = readFileSync(new URL("../src/services/users.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source.slice(source.indexOf("export async function authEmailForLogin"), source.indexOf("export function formatUsername")), /getDoc|indice_accesos/);
+  const source = readFileSync(new URL("../src/services/accesoEscolar.js", import.meta.url), "utf8");
+  assert.match(source,/export async function authEmailForLogin/);
+  assert.doesNotMatch(source,/getDoc|indice_accesos/);
 });
 test("limitar intentos es atomico, no guarda usuario ni IP y se libera tras diez minutos", async () => {
   const saved = new Map(); let clock = 1000;

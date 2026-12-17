@@ -1,3 +1,4 @@
+import { CloudOff, createElement } from "lucide";
 import { findCourse } from "../data/catalog.js";
 import { alLimpiarCachePrivada } from "../services/cachePrivada.js";
 import { autorizado, confiar, sesion, sinRed, sincronizar, sincronizando, anunciar, nombreEnSesion } from "./asistencia.js";
@@ -19,7 +20,8 @@ export function montarEstado() {
   const scope = sesion();
   if (!slots.length || !scope) return;
   const botones = slots.map(slot => {
-    const btn = elemento("button", "Asistencia", "mb-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold");
+    const btn = elemento("button", "", "offline-status mb-2 flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold");
+    btn.append(createElement(CloudOff, { "aria-hidden": "true" }), elemento("span", "Asistencia", "offline-caption"));
     btn.type = "button";
     btn.title = "Asistencia sin conexión y marcas pendientes";
     btn.setAttribute("aria-haspopup", "dialog");
@@ -58,10 +60,11 @@ export function montarEstado() {
     const busy = sincronizando();
     const alerta = items.length || fallo || sinRed();
     for (const btn of botones) {
-      btn.style.background = alerta ? "#fff7ed" : "#f0fdfa";
-      btn.style.borderColor = alerta ? "#fdba74" : "#99d5ca";
-      btn.style.color = alerta ? "#9a3412" : "#115e59";
-      btn.textContent = busy ? "Sincronizando…" : items.length ? items.length + " por sincronizar" : fallo ? "Revisar conexión" : sinRed() ? "Sin conexión" : activo ? "Sin pendientes" : "Asistencia sin conexión";
+      const texto = busy ? "Sincronizando…" : items.length ? items.length + " por sincronizar" : fallo ? "Revisar conexión" : sinRed() ? "Sin conexión" : activo ? "Sin pendientes" : "Asistencia sin conexión";
+      btn.dataset.alerta = String(Boolean(alerta));
+      btn.lastElementChild.textContent = texto;
+      btn.title = "Asistencia · " + texto;
+      btn.setAttribute("aria-label", btn.title);
     }
     if (!dialog.open) return;
     const header = elemento("div", "", "mb-3 flex items-center justify-between gap-3");

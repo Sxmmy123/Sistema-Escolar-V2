@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { solicitarAlumnoInicial } from "./DirectorInicial.js";
 import { alLimpiarCachePrivada } from "../../services/cachePrivada.js";
 import { icon } from "../../ui/dom.js";
@@ -25,7 +26,7 @@ const TRIMESTERS = [
   { id: "t3", label: "3er trimestre" }
 ];
 
-const rememberedCourseId = sessionStorage.getItem("directorCursoEstudiantes") || "";
+const rememberedCourseId = preferenciasSesion.getItem("directorCursoEstudiantes") || "";
 let selectedCourseId = COURSES.some((course) => course.id === rememberedCourseId) ? rememberedCourseId : COURSES[0].id;
 let allStudents = [];
 let studentSearch = "";
@@ -300,7 +301,7 @@ async function openStudentReport(studentId) {
   modal.innerHTML = `<div class="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4"><div class="rounded-lg bg-white px-6 py-5 text-center shadow-2xl"><span class="mx-auto block h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-school-green"></span><p class="mt-3 text-xs text-slate-500">Preparando informe...</p></div></div>`;
   try {
     const cursoId = student.cursoId;
-    const trimesterId = await direccion.trimestreCurso(cursoId, sessionStorage.getItem("directorNotasTrimestre"));
+    const trimesterId = await direccion.trimestreCurso(cursoId, preferenciasSesion.getItem("directorNotasTrimestre"));
     if (request !== reportRevision || view !== viewRevision) return;
     const [data, attendance] = await Promise.all([
       courseFor(cursoId).nivel === "inicial"
@@ -322,7 +323,7 @@ function selectCourse(courseId, searchInput) {
   selectedCourseId = courseId;
   studentSearch = "";
   if (searchInput) searchInput.value = "";
-  sessionStorage.setItem("directorCursoEstudiantes", selectedCourseId);
+  preferenciasSesion.setItem("directorCursoEstudiantes", selectedCourseId);
   const courseSelect = document.querySelector("[data-director-student-course-select]");
   if (courseSelect) courseSelect.value = selectedCourseId;
   updateStudentSummary();
@@ -353,9 +354,9 @@ export function bindDirectorStudents(route) {
     const modal = event.currentTarget;
     const attendanceButton = event.target.closest("[data-open-director-student-attendance]");
     if (attendanceButton) {
-      sessionStorage.setItem("directorAsistenciaEstudiante", attendanceButton.dataset.openDirectorStudentAttendance);
-      sessionStorage.setItem("directorAsistenciaCursoSolicitado", attendanceButton.dataset.studentCourse);
-      sessionStorage.setItem("directorAsistenciaTrimestreSolicitado", attendanceButton.dataset.studentTerm);
+      preferenciasSesion.setItem("directorAsistenciaEstudiante", attendanceButton.dataset.openDirectorStudentAttendance);
+      preferenciasSesion.setItem("directorAsistenciaCursoSolicitado", attendanceButton.dataset.studentCourse);
+      preferenciasSesion.setItem("directorAsistenciaTrimestreSolicitado", attendanceButton.dataset.studentTerm);
       window.location.hash = "#/director/asistencia";
       return;
     }
@@ -367,10 +368,10 @@ export function bindDirectorStudents(route) {
         window.location.hash = "#/director/inicial";
         return;
       }
-      sessionStorage.setItem("directorNotasEstudiante", openButton.dataset.openDirectorStudentNotes);
-      sessionStorage.setItem("directorNotasCursoSolicitado", openButton.dataset.studentCourse);
-      sessionStorage.setItem("directorNotasTrimestreSolicitado", openButton.dataset.studentTerm);
-      sessionStorage.setItem("directorNotasOrigen", "estudiantes");
+      preferenciasSesion.setItem("directorNotasEstudiante", openButton.dataset.openDirectorStudentNotes);
+      preferenciasSesion.setItem("directorNotasCursoSolicitado", openButton.dataset.studentCourse);
+      preferenciasSesion.setItem("directorNotasTrimestreSolicitado", openButton.dataset.studentTerm);
+      preferenciasSesion.setItem("directorNotasOrigen", "estudiantes");
       window.location.hash = "#/director/notas";
       return;
     }

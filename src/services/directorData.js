@@ -1,3 +1,4 @@
+import { preferenciasLocales } from "./preferenciasUI.js";
 import { coleccionGestion, gestionActual, claveCache } from "./rutasFirestore.js";
 import {
   collection,
@@ -124,14 +125,14 @@ export async function listDirectorAttendanceByTrimester(trimestreId = "t1", curs
 }
 
 export async function getDirectorAttendanceSettings() {
-  const localValue = Number(localStorage.getItem(claveLimiteFaltas()) ?? 4);
+  const localValue = Number(preferenciasLocales.getItem(claveLimiteFaltas()) ?? 4);
   const fallback = Number.isFinite(localValue) ? Math.max(0, Math.min(30, Math.round(localValue))) : 4;
   try {
     const snap = await getDoc(doc(firestore, "configuracion", DIRECTOR_ATTENDANCE_SETTINGS_ID));
     if (!snap.exists()) return { limiteFaltas: fallback, guardadoEnFirebase: false };
     const value = Number(snap.data()?.limiteFaltasDirector ?? 4);
     const limiteFaltas = Number.isFinite(value) ? Math.max(0, Math.min(30, Math.round(value))) : fallback;
-    localStorage.setItem(claveLimiteFaltas(), String(limiteFaltas));
+    preferenciasLocales.setItem(claveLimiteFaltas(), String(limiteFaltas));
     return { id: snap.id, ...snap.data(), limiteFaltas, guardadoEnFirebase: true };
   } catch {
     return { limiteFaltas: fallback, guardadoEnFirebase: false };
@@ -148,7 +149,7 @@ export async function saveDirectorAttendanceSettings(limiteFaltas = 4) {
   };
   try {
     await setDoc(doc(firestore, "configuracion", DIRECTOR_ATTENDANCE_SETTINGS_ID), payload, { merge: true });
-    localStorage.setItem(claveLimiteFaltas(), String(safeLimit));
+    preferenciasLocales.setItem(claveLimiteFaltas(), String(safeLimit));
     return { id: DIRECTOR_ATTENDANCE_SETTINGS_ID, ...payload, limiteFaltas: safeLimit, guardadoEnFirebase: true };
   } catch {
     return { id: DIRECTOR_ATTENDANCE_SETTINGS_ID, ...payload, limiteFaltas: safeLimit, guardadoEnFirebase: false };

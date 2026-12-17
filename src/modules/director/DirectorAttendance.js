@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { icon } from "../../ui/dom.js";
 import { normalizarEstadoAsistencia as normalizeAttendanceState } from "../../services/calculoAcademico.js";
 import {
@@ -22,12 +23,12 @@ const TRIMESTERS = [
   { id: "t3", label: "3er trimestre", short: "3ro" }
 ];
 
-const rememberedTrimester = sessionStorage.getItem("directorAsistenciaTrimestre") || "";
+const rememberedTrimester = preferenciasSesion.getItem("directorAsistenciaTrimestre") || "";
 const attendanceState = {
   initialized: false,
   loading: false,
   trimesterId: TRIMESTERS.some((item) => item.id === rememberedTrimester) ? rememberedTrimester : "",
-  courseId: sessionStorage.getItem("directorAsistenciaCurso") || "",
+  courseId: preferenciasSesion.getItem("directorAsistenciaCurso") || "",
   students: [],
   todayRecords: [],
   recordsByTrimester: new Map(),
@@ -37,20 +38,20 @@ const attendanceState = {
 let studentModalRequest = 0;
 
 function consumeRequestedStudent() {
-  const studentId = sessionStorage.getItem("directorAsistenciaEstudiante") || "";
-  const courseId = sessionStorage.getItem("directorAsistenciaCursoSolicitado") || "";
-  const trimesterId = sessionStorage.getItem("directorAsistenciaTrimestreSolicitado") || "";
+  const studentId = preferenciasSesion.getItem("directorAsistenciaEstudiante") || "";
+  const courseId = preferenciasSesion.getItem("directorAsistenciaCursoSolicitado") || "";
+  const trimesterId = preferenciasSesion.getItem("directorAsistenciaTrimestreSolicitado") || "";
   if (courseId && COURSES.some((item) => item.id === courseId)) {
     attendanceState.courseId = courseId;
-    sessionStorage.setItem("directorAsistenciaCurso", courseId);
+    preferenciasSesion.setItem("directorAsistenciaCurso", courseId);
   }
   if (TRIMESTERS.some((item) => item.id === trimesterId)) {
     attendanceState.trimesterId = trimesterId;
-    sessionStorage.setItem("directorAsistenciaTrimestre", trimesterId);
+    preferenciasSesion.setItem("directorAsistenciaTrimestre", trimesterId);
   }
-  sessionStorage.removeItem("directorAsistenciaEstudiante");
-  sessionStorage.removeItem("directorAsistenciaCursoSolicitado");
-  sessionStorage.removeItem("directorAsistenciaTrimestreSolicitado");
+  preferenciasSesion.removeItem("directorAsistenciaEstudiante");
+  preferenciasSesion.removeItem("directorAsistenciaCursoSolicitado");
+  preferenciasSesion.removeItem("directorAsistenciaTrimestreSolicitado");
   return studentId;
 }
 
@@ -485,13 +486,13 @@ function renderStudentModal(studentId, warningState = {}) {
 function bindRenderedAttendance() {
   const root = document.querySelector("[data-director-attendance-root]");
   if (!root) return;
-  root.querySelectorAll("[data-director-attendance-course]").forEach((button) => button.addEventListener("click", () => { attendanceState.courseId = button.dataset.directorAttendanceCourse || ""; sessionStorage.setItem("directorAsistenciaCurso", attendanceState.courseId); renderAttendance(); }));
+  root.querySelectorAll("[data-director-attendance-course]").forEach((button) => button.addEventListener("click", () => { attendanceState.courseId = button.dataset.directorAttendanceCourse || ""; preferenciasSesion.setItem("directorAsistenciaCurso", attendanceState.courseId); renderAttendance(); }));
   root.querySelectorAll("[data-director-attendance-trimester]").forEach((button) => button.addEventListener("click", async () => {
     const trimesterId = button.dataset.directorAttendanceTrimester;
     if (!TRIMESTERS.some((item) => item.id === trimesterId) || trimesterId === attendanceState.trimesterId) return;
     attendanceState.trimesterId = trimesterId;
     attendanceState.notice = "";
-    sessionStorage.setItem("directorAsistenciaTrimestre", trimesterId);
+    preferenciasSesion.setItem("directorAsistenciaTrimestre", trimesterId);
     if (!attendanceState.recordsByTrimester.has(trimesterId)) {
       button.disabled = true;
       button.textContent = "...";

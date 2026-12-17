@@ -1,3 +1,4 @@
+import { preferenciasSesion, preferenciasLocales } from "../../services/preferenciasUI.js";
 import { icon } from "../../ui/dom.js";
 import {
   COURSES,
@@ -43,8 +44,8 @@ function courseName(courseId) {
 
 function requestedTrimester() {
   const candidates = [
-    sessionStorage.getItem("directorNotasTrimestre"),
-    sessionStorage.getItem("directorAsistenciaTrimestre")
+    preferenciasSesion.getItem("directorNotasTrimestre"),
+    preferenciasSesion.getItem("directorAsistenciaTrimestre")
   ];
   return candidates.find((value) => TRIMESTERS.some((term) => term.id === value)) || "";
 }
@@ -56,8 +57,8 @@ function readAlertCache() {
 function cacheIsFresh(snapshot) {
   if (!snapshot || Date.now() - Number(snapshot.updatedAt || 0) > ALERT_CACHE_TTL) return false;
   const requested = requestedTrimester();
-  const threshold = Math.max(35, Math.min(100, Number(sessionStorage.getItem("directorNotasMinima")) || 51));
-  const localAbsenceLimit = Number(localStorage.getItem(claveLimiteFaltas()) ?? 4);
+  const threshold = Math.max(35, Math.min(100, Number(preferenciasSesion.getItem("directorNotasMinima")) || 51));
+  const localAbsenceLimit = Number(preferenciasLocales.getItem(claveLimiteFaltas()) ?? 4);
   const absenceLimit = Number.isFinite(localAbsenceLimit) ? Math.max(0, Math.min(30, Math.round(localAbsenceLimit))) : 4;
   return (!requested || snapshot.trimesterId === requested)
     && snapshot.gradeThreshold === threshold
@@ -97,7 +98,7 @@ function gradeAlerts(students, activities, grades, attendanceRows, trimestreId, 
 
 async function buildAlertSnapshot(force = false) {
   const selectedTrimester = requestedTrimester();
-  const gradeThreshold = Math.max(35, Math.min(100, Number(sessionStorage.getItem("directorNotasMinima")) || 51));
+  const gradeThreshold = Math.max(35, Math.min(100, Number(preferenciasSesion.getItem("directorNotasMinima")) || 51));
   const [summary, settings] = await Promise.all([
     direccion.resumen(selectedTrimester, force),
     getDirectorAttendanceSettings()
@@ -146,7 +147,7 @@ async function loadAlerts(force = false) {
   const cached = readAlertCache();
   if (!force && cacheIsFresh(cached)) return cached;
   const cacheKey = alertCacheKey(), revision = revisionCachePrivada();
-  const requestKey = `${revision}|${cacheKey}|${requestedTrimester()}|${sessionStorage.getItem("directorNotasMinima") || 51}|${localStorage.getItem(claveLimiteFaltas()) || 4}`;
+  const requestKey = `${revision}|${cacheKey}|${requestedTrimester()}|${preferenciasSesion.getItem("directorNotasMinima") || 51}|${preferenciasLocales.getItem(claveLimiteFaltas()) || 4}`;
   if (!pendingAlerts.has(requestKey)) {
     const promise = buildAlertSnapshot(force)
       .then((snapshot) => {
@@ -262,14 +263,14 @@ function navigateToAlert(item) {
   const { kind, studentId, courseId, trimesterId } = item;
   const target = kind === "attendance" ? "/director/asistencia" : "/director/notas";
   if (kind === "attendance") {
-    sessionStorage.setItem("directorAsistenciaEstudiante", studentId);
-    sessionStorage.setItem("directorAsistenciaCursoSolicitado", courseId);
-    sessionStorage.setItem("directorAsistenciaTrimestreSolicitado", trimesterId);
+    preferenciasSesion.setItem("directorAsistenciaEstudiante", studentId);
+    preferenciasSesion.setItem("directorAsistenciaCursoSolicitado", courseId);
+    preferenciasSesion.setItem("directorAsistenciaTrimestreSolicitado", trimesterId);
   } else {
-    sessionStorage.setItem("directorNotasEstudiante", studentId);
-    sessionStorage.setItem("directorNotasCursoSolicitado", courseId);
-    sessionStorage.setItem("directorNotasTrimestreSolicitado", trimesterId);
-    sessionStorage.setItem("directorNotasOrigen", "alertas");
+    preferenciasSesion.setItem("directorNotasEstudiante", studentId);
+    preferenciasSesion.setItem("directorNotasCursoSolicitado", courseId);
+    preferenciasSesion.setItem("directorNotasTrimestreSolicitado", trimesterId);
+    preferenciasSesion.setItem("directorNotasOrigen", "alertas");
   }
   const current = (window.location.hash || "#/").replace(/^#/, "");
   if (current === target) window.dispatchEvent(new Event("hashchange"));

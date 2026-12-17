@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { auth } from "../../firebase/client.js";
 import { claveCache } from "../../services/rutasFirestore.js";
 import { findCourse, findSubject } from "../../data/catalog.js";
@@ -309,13 +310,13 @@ async function goToAlert(item, button, destination) {
     teacherState.gradeScope = pending.date < localDateIso() ? "pendientes" : "dia";
     teacherState.gradeModalActivityId = activityId;
     teacherState.gradeModalClosed = false;
-    sessionStorage.setItem("docenteCalificarVista", teacherState.gradeScope);
+    preferenciasSesion.setItem("docenteCalificarVista", teacherState.gradeScope);
   }
   teacherState.selectedCourseId = course.id;
-  sessionStorage.setItem("docenteCursoId", course.id);
+  preferenciasSesion.setItem("docenteCursoId", course.id);
   if (subjectId) {
     teacherState.selectedSubjectId = subjectId;
-    sessionStorage.setItem("docenteMateriaId", subjectId);
+    preferenciasSesion.setItem("docenteMateriaId", subjectId);
   }
   teacherState.notificationFocus = { route, studentId: route === "/docente/calificar" ? "" : item.student.id, activityId };
   closeAlertModal();

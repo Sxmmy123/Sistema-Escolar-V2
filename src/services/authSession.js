@@ -1,4 +1,4 @@
-﻿import { doc, getDoc } from "../firebase/scope.js";
+﻿import { doc, getDocFromServer } from "../firebase/scope.js";
 import { ADMIN_USER } from "../firebase/config.js";
 import { firestore } from "../firebase/client.js";
 import { studentIdFromProfile } from "./identidadAlumno.js";
@@ -9,12 +9,16 @@ export function isMainAdmin(user) {
   return !!user?.uid && user.uid === ADMIN_USER.uid;
 }
 
-export async function resolveUserRole(user) {
+export async function resolveUserRole(user, verifiedProfile) {
   if (isMainAdmin(user)) {
     return "admin";
   }
 
-  const profile = await getDoc(doc(firestore, "usuarios", user.uid));
+  const ref = doc(firestore, "usuarios", user.uid);
+  const profile = verifiedProfile ?? await getDocFromServer(ref);
+  if (profile.ref.path !== ref.path || profile.metadata.fromCache) {
+    throw new Error("No se pudo verificar el perfil de esta sesión.");
+  }
   if (!profile.exists()) {
     throw new Error("Este usuario aun no tiene perfil asignado en el sistema.");
   }

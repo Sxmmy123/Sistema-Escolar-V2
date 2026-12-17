@@ -1,5 +1,5 @@
-/* El SVG ocupa los márgenes del acceso. En pantallas estrechas usa dos franjas. */
-.v2.access, .password-reset {
+/* Fondo del enlace de restablecimiento, adaptado a pantallas estrechas. */
+.password-reset {
   background-color:#eaf3ff;
   background-image:
     url("/images/fondo-escolar.svg"),
@@ -11,5 +11,5 @@
   background-size:100% calc(100% - var(--reserva-fondo, 0px)),100% 100%,22px 22px,100% 100%;
 }
 @media (forced-colors:active) {
-  .v2.access, .password-reset {background-image:none}
+  .password-reset {background-image:none}
 }

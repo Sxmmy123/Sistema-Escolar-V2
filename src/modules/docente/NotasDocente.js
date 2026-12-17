@@ -1,3 +1,4 @@
+import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { selectedTrimester, teacherState } from "./EstadoDocente.js";
 import { icon } from "../../ui/dom.js";
 import { emptyState, escapeHtml, refreshIcons, teacherModuleHeading } from "./UtilidadesDocente.js";
@@ -176,7 +177,7 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
   const availableSubjects = course.materias.filter(Boolean);
   if (!availableSubjects.includes(teacherState.selectedSubjectId)) {
     teacherState.selectedSubjectId = availableSubjects[0] || "";
-    sessionStorage.setItem("docenteMateriaId", teacherState.selectedSubjectId);
+    preferenciasSesion.setItem("docenteMateriaId", teacherState.selectedSubjectId);
   }
   const selectedSubject = findSubject(teacherState.selectedSubjectId);
   const rawSubjectActivities = visibleActivities.filter((item) => item.materiaId === teacherState.selectedSubjectId);
@@ -646,7 +647,7 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
       teacherState.gradeModalActivityId = "";
       teacherState.gradeIndex = 0;
       closeNotesModals();
-      sessionStorage.setItem("docenteMateriaId", teacherState.selectedSubjectId);
+      preferenciasSesion.setItem("docenteMateriaId", teacherState.selectedSubjectId);
       button.disabled = true;
       await renderNotes(context);
     });

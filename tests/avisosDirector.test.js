@@ -102,6 +102,7 @@ function notificationUI() {
   session.setItem(claveCache("director_alertas", "director-ui"), JSON.stringify(snapshot));
   const context = vm.createContext({
     console, Date, AbortController, Event, document, window, localStorage: local, sessionStorage: session,
+    preferenciasSesion: session, preferenciasLocales: local,
     auth: { currentUser: { uid: "director-ui" } }, claveCache,
     alLimpiarCachePrivada: () => {}, revisionCachePrivada: () => 1, claveLimiteFaltas: () => "limite",
     crearCacheSesionPrivada: () => crearCacheSesionPrivada({ storage: () => session }),

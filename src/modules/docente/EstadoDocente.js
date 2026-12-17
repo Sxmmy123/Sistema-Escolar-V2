@@ -1,3 +1,4 @@
+import { preferenciasSesion, preferenciasLocales } from "../../services/preferenciasUI.js";
 import { TRIMESTERS, saveTeacherTrimesterPreference, todayIso } from "../../services/teacherData.js";
 import { claveCache } from "../../services/rutasFirestore.js";
 import { exigirTrimestreDocente, puedeRegistrarTrimestre, trimestresDeAsignacion } from "../../services/relevoDocente.js";
@@ -5,11 +6,11 @@ import { alLimpiarCachePrivada } from "../../services/cachePrivada.js";
 
 export const teacherState = {
   context: null,
-  selectedCourseId: sessionStorage.getItem("docenteCursoId") || "",
-  trimesterId: sessionStorage.getItem("docenteTrimestreId") || "t1",
+  selectedCourseId: preferenciasSesion.getItem("docenteCursoId") || "",
+  trimesterId: preferenciasSesion.getItem("docenteTrimestreId") || "t1",
   pendingTrimesterId: "",
   attendanceDate: todayIso(),
-  attendanceMode: sessionStorage.getItem("docenteAsistenciaModo") || "lista",
+  attendanceMode: preferenciasSesion.getItem("docenteAsistenciaModo") || "lista",
   selectedAttendanceStudentId: "",
   attendanceModalStudentId: "",
   attendanceCoursePickerOpen: false,
@@ -23,14 +24,14 @@ export const teacherState = {
   taskEditActivityId: "",
   activities: [],
   selectedActivityId: "",
-  selectedSubjectId: sessionStorage.getItem("docenteMateriaId") || "",
-  gradeDate: sessionStorage.getItem("docenteCalificarFecha") || todayIso(),
-  gradeScope: sessionStorage.getItem("docenteCalificarVista") || "dia",
+  selectedSubjectId: preferenciasSesion.getItem("docenteMateriaId") || "",
+  gradeDate: preferenciasSesion.getItem("docenteCalificarFecha") || todayIso(),
+  gradeScope: preferenciasSesion.getItem("docenteCalificarVista") || "dia",
   gradeModalActivityId: "",
   gradeStudentId: "",
   gradeIndex: 0,
-  gradeMode: sessionStorage.getItem("docenteCalificarModo") || "guiado",
-  gradeIgnoreAttendance: sessionStorage.getItem("docenteCalificarIgnorarAsistencia") === "1",
+  gradeMode: preferenciasSesion.getItem("docenteCalificarModo") || "guiado",
+  gradeIgnoreAttendance: preferenciasSesion.getItem("docenteCalificarIgnorarAsistencia") === "1",
   gradeModalClosed: true,
   notesCriterionId: "",
   notesCriterionOpen: false,
@@ -66,10 +67,9 @@ function trimesterStorageKey(context = teacherState.context) {
 }
 
 export function loadSavedTrimester(context = teacherState.context) {
-  const saved = context?.profile?.trimestreActivo || localStorage.getItem(trimesterStorageKey(context)) || sessionStorage.getItem("docenteTrimestreId");
+  const saved = context?.profile?.trimestreActivo || preferenciasLocales.getItem(trimesterStorageKey(context)) || preferenciasSesion.getItem("docenteTrimestreId");
   teacherState.trimesterId = puedeRegistrarTrimestre(context, saved) ? validTrimesterId(saved) : trimestresDeAsignacion(context)[0] || "t1";
-  sessionStorage.setItem("docenteTrimestreId", teacherState.trimesterId);
-  localStorage.setItem(trimesterStorageKey(context), teacherState.trimesterId);
+  saveActiveTrimester(context);
 }
 
 export function saveActiveTrimester(context = teacherState.context) {
