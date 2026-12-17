@@ -27,7 +27,7 @@ test("el correo del administrador no concede privilegios a otro UID", () => {
 test("auditoria conserva el ID real y escapa IDs que contienen HTML", async () => {
   const service = await source("src/services/auditData.js");
   const list = vm.runInNewContext(service.slice(service.indexOf("export async function listAudit")).replace("export ", "") + "; listAudit", {
-    todayIso: () => "2026-10-26", getDocs: async () => ({ docs: [{ id: "id-real", data: () => ({ id: 'falso\"><img src=x>', fecha: "2026-10-26" }) }] }),
+    fechaEscolarIso: () => "2026-10-26", getDocs: async () => ({ docs: [{ id: "id-real", data: () => ({ id: 'falso\"><img src=x>', fecha: "2026-10-26" }) }] }),
     firestore: {}, collection() {}, query() {}, orderBy() {}, limit() {}, where() {}, startAfter() {}
   });
   assert.equal((await list()).items[0].id, "id-real");

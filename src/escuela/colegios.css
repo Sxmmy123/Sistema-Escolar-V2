@@ -233,3 +233,26 @@
   .management .view-picker button {width:42px;height:40px}
   .management .auto-id button {min-height:40px}
 }
+
+/* El control permanece al alcance al recorrer las doce fichas. */
+.management .catalog-pages {
+  position:sticky;top:8px;z-index:2;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 6px 4px 16px;margin:0 0 14px;
+  border:1px solid var(--line);border-radius:14px;background:white;
+  font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+  color:var(--muted);box-shadow:0 3px 8px #1f376409;
+}
+.management .catalog-pages div {display:flex;align-items:center;gap:12px;color:var(--ink)}
+.management .catalog-pages button {
+  display:grid;place-items:center;width:42px;height:42px;
+  border-radius:10px;background:rgb(var(--school-rgb) / .07);color:var(--brand);
+}
+.management .catalog-pages button:disabled {color:#8c99ad;background:var(--soft)}
+.management .catalog-pages button:enabled:hover {background:var(--brand);color:white}
+.management .school-card button {scroll-margin-top:76px}
+@media(max-width:460px){
+  .management .catalog-pages {font-size:12px;padding-left:10px;flex-wrap:wrap}
+  .management .catalog-pages div {gap:7px}
+  .management .catalog-pages > span span {display:none}
+}

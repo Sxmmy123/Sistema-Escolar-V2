@@ -5,7 +5,7 @@ import { emptyState, escapeHtml, refreshIcons, teacherModuleHeading } from "./Ut
 import { selectedCourse, sortStudentsByName } from "./ComunDocente.js";
 import { DELIVERY_STATES, deleteActivity, getTeacherDataCacheMeta, getTeacherNotesSnapshot, refreshTeacherNotesSnapshot, removeTeacherNotesSnapshotActivity, saveGrade, saveInternalActivity, updateActivity, upsertTeacherNotesSnapshotActivity, upsertTeacherNotesSnapshotGrade } from "../../services/teacherData.js";
 import { findSubject } from "../../data/catalog.js";
-import { activityHasGrades, attendanceStateForDate, calculateStudentTerm, deliveryStateForGrade, gradeByActivityAndStudent, gradeTone, isMaterialActivity, isSaberActivity, prepararAsistencia, studentActivityGrade } from "./AcademicoDocente.js";
+import { activityHasGrades, attendanceStateForDate, calculateStudentTerm, deliveryStateForGrade, gradeTone, isMaterialActivity, isSaberActivity, prepararAsistencia, prepararNotasPorLote, studentActivityGrade } from "./AcademicoDocente.js";
 import { openTeacherNotesPrintModal } from "./imprimirNotasDocente.js";
 import { cargarVistaDocente } from "./CargaVistaDocente.js";
 
@@ -211,7 +211,7 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
     .map(({ item }) => item);
   const serCriteria = subjectActivitiesAll.filter((item) => item.tipo === "ser");
   const autoActivity = subjectActivitiesAll.find((item) => item.tipo === "auto") || null;
-  const gradesMap = gradeByActivityAndStudent(gradesList);
+  const gradesMap = prepararNotasPorLote(gradesList);
   const subjectActivities = subjectActivitiesAll
     .filter((item) => !item.interno && !["ser", "auto"].includes(item.tipo))
     .filter((item) => activityHasGrades(item, gradesMap));

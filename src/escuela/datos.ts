@@ -1,15 +1,20 @@
-import {collection,doc,getDoc,getDocs,runTransaction, serverTimestamp} from "firebase/firestore";
+import {collection,doc,getDoc,getDocFromServer,getDocs,runTransaction, serverTimestamp} from "firebase/firestore";
 import {auth,firestore} from "../firebase/client.js";
 import { colegioActual,normalizarColegio,seleccionarColegio } from "./contexto.js";
 import { limpiarDatosPrivados } from "../services/cachePrivada.js";
 import { prepararGestion } from "../services/configuracionSistema.js";
+import { paginaColegios } from "./paginaColegios.js";
 import { leerPerfil, escribirHorario } from "./horarioColegio.js";
 import { validar, type Colegio } from "./modelo";
 
-export async function colegios() {
-  const snap=await getDocs(collection(firestore,"colegios"));
-  const perfiles:Colegio[]=await Promise.all(snap.docs.map(d=>leerPerfil(d)));
-  return perfiles.sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+export type CursorColegio={nombre:string;id:string}|null;
+export function colegios(cursor:CursorColegio,cantidad:number):Promise<{items:Colegio[];siguiente:CursorColegio}> {
+  return paginaColegios(firestore,cursor,cantidad);
+}
+export async function completarColegio(id:string):Promise<Colegio> {
+  const snap=await getDocFromServer(doc(firestore,"colegios",id));
+  if(!snap.exists())throw Error("El colegio ya no está disponible.");
+  return leerPerfil(snap);
 }
 export async function guardar(c:Colegio,nuevo:boolean) {
   validar(c);

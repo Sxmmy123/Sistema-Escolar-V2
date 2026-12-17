@@ -5,7 +5,7 @@ import {
   deliveryStateForActivity, gradeByActivityAndStudent, responsibilityContribution, prepararAsistencia,
   attendanceStateForDate, punctualityScore, calculateStudentTerm
 } from "../src/services/calculoAcademico.js";
-import { calculateSubjectTerm as teacherSubjectTerm } from "../src/modules/docente/AcademicoDocente.js";
+import { calculateSubjectTerm as teacherSubjectTerm, prepararBoletinDocente } from "../src/modules/docente/AcademicoDocente.js";
 import { fechaEscolarIso } from "../src/services/fechaEscolar.js";
 import { claveActividad, idAutoevaluacion } from "../src/services/identificadoresActividad.js";
 import { buildBulletin } from "../src/services/studentData.js";
@@ -98,6 +98,78 @@ test("las notas antiguas usan el cierre de revision como referencia estable", ()
   const legacy = { valor: 80, nota: 80, fechaEntrega: "2026-09-28" };
   assert.equal(deliveryStateForActivity(closed, legacy, { a: legacy }), "tardia");
   assert.equal(deliveryStateForActivity(closed, legacy, { a: legacy, b: { ...legacy, fechaEntrega: "2026-09-22" } }), "tardia");
+});
+
+test("las entregas antiguas se leen una vez por alumno y una vez por lote, incluso con fechas empatadas", () => {
+  const students = ["a", "b", "c", "d"].map((id) => ({ ...student, id }));
+  const dates = ["2026-09-24", "2026-09-22T18:00:00", "2026-09-24", "2026-09-22"];
+  let reads = 0;
+  const grades = students.map(({ id }, i) => Object.freeze({
+    ...grade, alumnoId: id, estadoEntrega: "",
+    get fechaEntrega() { reads++; return dates[i]; }
+  }));
+  grades.push({ ...grade, alumnoId: "e", fechaEntrega: "2026-09-24", valor: 0 });
+  const input = { courseId: task.cursoId, trimestreId: task.trimestreId, students, activities: [task], grades, attendanceRows: attendance };
+  const scores = (result) => result.studentResults.map((row) => row.subjectResults.matematica.responsabilidad100);
+  const first = calculateCourseTerm(input);
+  assert.deepEqual(scores(first), [50, 100, 50, 100]);
+  assert.ok(reads <= students.length * 2);
+  const direct = gradeByActivityAndStudent(grades);
+  for (const row of first.studentResults) {
+    const expected = calculateSubjectTerm(row.student, task.materiaId, [task], direct, attendance);
+    assert.deepEqual(row.subjectResults.matematica, expected);
+    assert.equal(row.average, expected.final);
+  }
+  dates[1] = "2026-09-24";
+  assert.deepEqual(scores(calculateCourseTerm(input)), [100, 100, 100, 100]);
+  assert.equal(responsibilityContribution(task, "a", direct, attendance), 100);
+});
+
+test("cada actividad respeta la fecha de cierre, el estado guardado y las licencias antes de inferir", () => {
+  const legacy = { ...grade, fechaEntrega: "2026-09-24", estadoEntrega: "" };
+  const tasks = [
+    task,
+    { ...task, id: "otra" },
+    { ...task, id: "cerrada", revisionFinalizadaFecha: "2026-09-25" },
+    { ...task, id: "manual" },
+    { ...task, id: "permiso", fecha: "2026-09-23" }
+  ];
+  const grades = tasks.flatMap(({ id }) => [
+    { ...legacy, actividadId: id, estadoEntrega: id === "manual" ? "a_tiempo" : "" },
+    { ...grade, actividadId: id, alumnoId: "b", fechaEntrega: id === "otra" ? "2026-09-24" : task.fecha }
+  ]);
+  const result = calculateCourseTerm({
+    courseId: task.cursoId, trimestreId: task.trimestreId, students: [student], activities: tasks, grades,
+    attendanceRows: [...attendance, { ...attendance[0], fecha: "2026-09-23", estado: "licencia" }]
+  });
+  assert.equal(result.studentResults[0].subjectResults.matematica.responsabilidad100, 90);
+});
+
+test("el boletín docente separa los trimestres, respeta materias vacías y conserva SER y AUTO", () => {
+  const auto = { ...task, id: "auto", tipo: "auto", interno: true };
+  const extra = { ...task, id: "ser", tipo: "ser", interno: true };
+  const activities = [task, auto, extra];
+  const gradesList = [
+    { ...grade, estadoEntrega: "", fechaEntrega: "2026-09-26" },
+    { ...grade, alumnoId: "b" },
+    { ...grade, actividadId: auto.id, nota: 95 },
+    { ...grade, actividadId: extra.id, nota: 70 }
+  ];
+  const snapshots = {
+    t1: { activities, gradesList, attendanceRows: attendance },
+    t2: { activities, gradesList: [grade], attendanceRows: [] },
+    t3: { activities: [auto, extra], gradesList: [gradesList[2]] }
+  };
+  const final = prepararBoletinDocente(snapshots);
+  for (const [id, snapshot] of Object.entries(snapshots)) {
+    const direct = calculateSubjectTerm(student, task.materiaId, snapshot.activities, gradeByActivityAndStudent(snapshot.gradesList), snapshot.attendanceRows || []);
+    assert.equal(final(student, task.materiaId, id), direct.final);
+  }
+  assert.equal(final({ id: "b" }, task.materiaId, "t3"), "");
+  assert.equal(final(student, "sin-materia", "t1"), "");
+  const selected = prepararBoletinDocente(snapshots, ["t1", "t3"]);
+  assert.equal(selected(student, task.materiaId, "t2"), "");
+  assert.equal(selected(student, task.materiaId, "t3"), final(student, task.materiaId, "t3"));
 });
 
 test("la falta de registro de un alumno no se convierte en una falta por registros de otro", () => {

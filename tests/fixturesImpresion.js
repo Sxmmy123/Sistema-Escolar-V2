@@ -3,7 +3,7 @@ import vm from "node:vm";
 import { formatoCarta, identidadImpresion } from "../src/ui/impresion.js";
 import { COURSES, SUBJECTS } from "../src/data/catalog.js";
 import { documentoInformesCursoInicial } from "../src/modules/docente-inicial/ImpresionInformesInicial.js";
-import { gradeByActivityAndStudent, studentActivityGrade, isSaberActivity, isMaterialActivity } from "../src/services/calculoAcademico.js";
+import { prepararAsistencia, prepararNotasPorLote, studentActivityGrade, isSaberActivity, isMaterialActivity } from "../src/services/calculoAcademico.js";
 import { e as escapeHtml } from "../src/modules/docente-inicial/ComponentesInicial.js";
 
 const trimesterIds = ["t1", "t2", "t3"];
@@ -25,9 +25,9 @@ export async function documentosImpresionPrueba({ cantidad = 40, colegio = coleg
   const window = { location: { origin: location.origin, href: location.href }, open: () => ({ document: { open() {}, write(value) { documents.current = value; }, close() {} }, addEventListener() {} }) };
   const context = {
     formatoCarta, identidadImpresion: () => identidadImpresion(colegio), window, URL, SUBJECTS, TRIMESTERS: terms, gestionActual: () => "2026", icon: () => "", escapeHtml,
-    gradeByActivityAndStudent, isMaterialActivity, isSaberActivity,
-    activityHasGrades: () => true, studentActivityGrade,
-    calculateStudentTerm: (student, activities) => ({ final: notasPorTrimestre[activities[0]?.id?.split("_")[0]] ?? (student.id === "alumno_1" ? 100 : student.id === "alumno_2" ? 48 : 79) }),
+    prepararAsistencia, prepararNotasPorLote, isMaterialActivity, isSaberActivity, studentActivityGrade,
+    prepararBoletinDocente: () => (student, subjectId, trimesterId) =>
+      notasPorTrimestre[trimesterId] ?? (student.id === "alumno_1" ? 100 : student.id === "alumno_2" ? 48 : 79),
     attendanceShort: (value) => ({ presente: "P", falta: "F", atraso: "A", permiso: "L" })[value],
     normalizarEstadoAsistencia: (value) => value, alert(message) { throw new Error(message); }
   };

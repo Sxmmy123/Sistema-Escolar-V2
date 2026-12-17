@@ -106,8 +106,8 @@ const fixture = `
     vincularMenuLateral(app.querySelector("[data-sidebar]"), vida.signal);
     window.addEventListener("pagehide", () => vida.abort(), {once:true});
   } else {
-    client.setQueryData(["colegios"], location.search === "?vacio" ? [] :
-      perfiles.map(perfil => ({ ...borrador(), ...perfil })));
+    const items=location.search === "?vacio" ? [] : perfiles.map(perfil => ({...borrador(),...perfil}));
+    client.setQueryData(["colegios"],{pages:[{items,siguiente:null}],pageParams:[null]});
     createRoot(document.getElementById("portal")).render(
       h(QueryClientProvider, { client }, h(Colegios, { salir: () => {} })));
   }
@@ -399,3 +399,6 @@ try {
   await comprobar(browser, "tableta", { width: 820, height: 1180 });
   await comprobar(browser, "compacto", { width: 360, height: 740 });
 } finally { await browser.close(); }
+
+// Comprueba también la navegación del catálogo en equipos grandes y en móvil.
+await import("./estres-interfaz.mjs");

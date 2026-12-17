@@ -1,5 +1,5 @@
 ﻿import { findSubject } from "../../data/catalog.js";
-import { gradeByActivityAndStudent, isMaterialActivity, isSaberActivity, studentActivityGrade } from "./AcademicoDocente.js";
+import { isMaterialActivity, isSaberActivity, prepararAsistencia, prepararNotasPorLote, studentActivityGrade } from "./AcademicoDocente.js";
 import { escapeHtml } from "./UtilidadesDocente.js";
 import { gestionActual } from "../../services/rutasFirestore.js";
 import { formatoCarta, identidadImpresion } from "../../ui/impresion.js";
@@ -184,7 +184,8 @@ function subjectSheet({
 export function printDocument(payload, subjects) {
   const page = formatoCarta();
   const marca = identidadImpresion();
-  const gradesMap = gradeByActivityAndStudent(payload.gradesList || []);
+  const gradesMap = prepararNotasPorLote(payload.gradesList || []);
+  const attendanceRows = prepararAsistencia(payload.attendanceRows || []);
   const html = `
     <!doctype html>
     <html lang="es">
@@ -290,7 +291,7 @@ export function printDocument(payload, subjects) {
       </head>
       <body>
         ${subjects.flatMap((subject) => Array.from({ length: Math.max(1, Math.ceil(payload.students.length / 40)) }, (_, page) =>
-          subjectSheet({ ...payload, marca, students: payload.students.slice(page * 40, (page + 1) * 40), rowOffset: page * 40, subject, gradesMap })
+          subjectSheet({ ...payload, marca, attendanceRows, students: payload.students.slice(page * 40, (page + 1) * 40), rowOffset: page * 40, subject, gradesMap })
         )).join("")}
         <script>
           window.addEventListener("load", async () => {

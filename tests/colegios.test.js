@@ -31,6 +31,7 @@ const {Editor,Colegios,borradorModificado}=await import("../src/escuela/Colegios
 const {AdminLocal}=await import("../src/escuela/AdminLocal.tsx");
 const {AccesoPortal}=await import("../src/escuela/AccesoPortal.tsx");
 const {destinoCuenta,correoDeAcceso}=await import("../src/escuela/acceso.ts");
+const {filtrarColegios}=await import("../src/escuela/useCatalogo.ts");
 hooks.deregister();
 const colegio={...borrador(),id:"rio",nombre:"Río & Sol", distrito:"Villa Sol"};
 test("la identidad conserva las 7 opciones anteriores y admite tonos libres sin cambiar los demás colegios",()=>{
@@ -134,7 +135,7 @@ test("el aviso de salida distingue cambios del colegio y una edición deshecha",
 });
 test("listado multiinstitucional y alta de admin local",()=>{
   const client=new QueryClient({defaultOptions:{queries:{staleTime:Infinity,gcTime:Infinity}}});
-  client.setQueryData(["colegios"],[colegio,{...colegio,id:"otro",nombre:"Cerro Azul",multigrado:true}]);
+  client.setQueryData(["colegios"],{pages:[{items:[colegio,{...colegio,id:"otro",nombre:"Cerro Azul",multigrado:true}],siguiente:null}],pageParams:[null]});
   const page=renderToStaticMarkup(h(QueryClientProvider,{client},h(Colegios,{salir:()=>{}})));
   assert.match(page,/Río &amp; Sol/); assert.match(page,/Cerro Azul/);
   assert.match(page,/Copiar enlace de ingreso/);
@@ -225,4 +226,24 @@ test("las rutas, claves y correos internos varían por colegio, aun si el carnet
   assert.equal(colegioActual().escudo,"");
   assert.notEqual(key,claveCache("registro","docente")); assert.notEqual(mail,usernameToAuthEmail("123"));
   assert.equal(doc(firestore,"alumnos","123").path,"colegios/sur/alumnos/123");
+});
+
+test("el catálogo filtra todas las páginas por nombre, distrito o código sin repetir colegios",()=>{
+  const centro={...colegio,id:"norte-72",nombre:"San José",distrito:"Área Norte"};
+  const paginas=[{items:[colegio]},{items:[centro,{...colegio,nombre:"Renombrado"}]}];
+  assert.deepEqual(filtrarColegios(paginas,""),[colegio,centro]);
+  for(const termino of ["jose","area norte","-72"])assert.deepEqual(filtrarColegios(paginas,termino),[centro]);
+  assert.deepEqual(filtrarColegios(paginas,"rio"),[colegio]);
+  assert.deepEqual(filtrarColegios(paginas,"inexistente"),[]);
+});
+
+test("Mis colegios monta como máximo doce fichas, incluso con 500 colegios en memoria",()=>{
+  const client=new QueryClient({defaultOptions:{queries:{staleTime:Infinity,gcTime:Infinity}}});
+  const items=Array.from({length:500},(_,i)=>({...colegio,id:"id-"+i,nombre:"Unidad "+(i+1)}));
+  client.setQueryData(["colegios"],{pages:[{items,siguiente:null}],pageParams:[null]});
+  const page=renderToStaticMarkup(h(QueryClientProvider,{client},h(Colegios,{salir:()=>{}})));
+  client.clear();
+  assert.equal(page.match(/aria-label="Abrir colegio /g)?.length,12);
+  assert.ok(page.includes("Unidad 12")&&!page.includes("Unidad 13")&&!page.includes("Unidad 500"));
+  assert.ok(page.includes("Página 1 de 42")&&page.includes("data-pagina-siguiente"));
 });

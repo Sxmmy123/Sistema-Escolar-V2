@@ -49,6 +49,20 @@ export function gradeByActivityAndStudent(grades = []) {
   return map;
 }
 
+const fechaEntregaLote = Symbol("fecha-entrega-lote");
+
+// El índice solo se usa durante un cálculo o render. Cada lote vuelve a leer las notas.
+export function prepararNotasPorLote(grades = []) {
+  const map = gradeByActivityAndStudent(grades);
+  for (const group of Object.values(map)) {
+    let referenceDate;
+    Object.defineProperty(group, fechaEntregaLote, {
+      get() { return referenceDate ??= inferirFechaEntrega(group); }
+    });
+  }
+  return map;
+}
+
 export function attendanceByStudentAndDate(records = []) {
   const byStudent = {};
   const registeredDates = new Set();
@@ -137,18 +151,25 @@ export function deliveryStateForActivity(activity = {}, grade = null, gradesBySt
   // Legacy grades without an explicit delivery state use the review date when available.
   const reviewDate = String(activity.revisionFinalizadaFecha || "").slice(0, 10);
   if (reviewDate) return submittedDate <= reviewDate ? "a_tiempo" : "tardia";
-  const dates = Object.values(gradesByStudent)
-    .filter((item) => Number(item?.valor || 0) > 0)
-    .map((item) => String(item.fechaEntrega || "").slice(0, 10))
-    .filter(Boolean);
-  if (!dates.length) return "a_tiempo";
-  const counts = dates.reduce((result, date) => {
-    result[date] = (result[date] || 0) + 1;
-    return result;
-  }, {});
-  const referenceDate = Object.entries(counts)
-    .sort(([dateA, countA], [dateB, countB]) => countB - countA || dateA.localeCompare(dateB))[0][0];
-  return submittedDate <= referenceDate ? "a_tiempo" : "tardia";
+  const referenceDate = gradesByStudent[fechaEntregaLote] ?? inferirFechaEntrega(gradesByStudent);
+  return !referenceDate || submittedDate <= referenceDate ? "a_tiempo" : "tardia";
+}
+
+function inferirFechaEntrega(gradesByStudent) {
+  const counts = new Map();
+  let referenceDate = "", maximum = 0;
+  for (const item of Object.values(gradesByStudent)) {
+    if (!(Number(item?.valor || 0) > 0)) continue;
+    const date = String(item.fechaEntrega || "").slice(0, 10);
+    if (!date) continue;
+    const count = (counts.get(date) || 0) + 1;
+    counts.set(date, count);
+    if (count > maximum || (count === maximum && date.localeCompare(referenceDate) < 0)) {
+      maximum = count;
+      referenceDate = date;
+    }
+  }
+  return referenceDate;
 }
 
 export function responsibilityContribution(task, studentId, gradesMap, attendanceRows = []) {
@@ -223,7 +244,7 @@ export function calculateCourseTerm({ students = [], activities = [], grades = [
   if (isQualitativeCourse(courseId)) return { courseId, modalidadEvaluacion: "cualitativa", studentResults: [], average: 0, approved: 0, risk: 0, pending: 0, totalCells: 0 };
   const courseActivities = activities.filter((activity) => activity.cursoId === courseId && (activity.trimestreId || "t1") === trimestreId && activity.activo !== false);
   const activityIds = new Set(courseActivities.map((activity) => activity.id));
-  const gradesMap = gradeByActivityAndStudent(grades.filter((grade) => activityIds.has(grade.actividadId)));
+  const gradesMap = prepararNotasPorLote(grades.filter((grade) => activityIds.has(grade.actividadId)));
   const courseStudents = students.filter((student) => student.cursoId === courseId && student.activo !== false);
   const studentIds = new Set(courseStudents.map((student) => student.id));
   const attendance = prepararAsistencia(attendanceRows.filter((record) => (record.cursoId === courseId || (!record.cursoId && studentIds.has(record.alumnoId))) && (record.trimestreId || "t1") === trimestreId));

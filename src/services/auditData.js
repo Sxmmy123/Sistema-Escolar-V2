@@ -13,12 +13,8 @@
 } from "../firebase/scope.js";
 import { auth, firestore } from "../firebase/client.js";
 import { ADMIN_USER } from "../firebase/config.js";
-import { fechaEscolarIso } from "./fechaEscolar.js";
+import { fechaEscolarIso, horaEscolar } from "./fechaEscolar.js";
 import { gestionActual } from "./rutasFirestore.js";
-
-function todayIso() {
-  return fechaEscolarIso();
-}
 
 export async function logAudit({ tipo, accion, detalle, datos = {} }, clients = {}) {
   const authClient = clients.auth || auth;
@@ -48,8 +44,8 @@ export async function logAudit({ tipo, accion, detalle, datos = {} }, clients = 
     usuario: user.email || "-",
     rol: role,
     origen: "cliente",
-    fecha: todayIso(),
-    hora: now.toLocaleTimeString("es-BO", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    fecha: fechaEscolarIso(now),
+    hora: horaEscolar(now),
     createdAt: serverTimestamp()
   });
 }
@@ -62,7 +58,7 @@ export async function safeAudit(payload) {
   }
 }
 
-export async function listAudit({ fecha = todayIso(), tipo = "", buscar = "", cursor = null, pageSize = 100 } = {}, { db = firestore, read = getDocs } = {}) {
+export async function listAudit({ fecha = fechaEscolarIso(), tipo = "", buscar = "", cursor = null, pageSize = 100 } = {}, { db = firestore, read = getDocs } = {}) {
   const size = Math.min(250, Math.max(1, Math.floor(Number(pageSize) || 100)));
   if (fecha && !/^20\d{2}-\d{2}-\d{2}$/.test(fecha)) throw new Error("Selecciona una fecha valida.");
   const filters = [];

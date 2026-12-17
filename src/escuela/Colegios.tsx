@@ -1,13 +1,14 @@
 import { Marca, IconosEscolares } from "./Marca";
 import { AdminLocal } from "./AdminLocal";
 import {useState, useRef, useEffect, useMemo, type FormEvent, type CSSProperties} from "react";
-import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RefreshCw,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
+import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronLeft,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RefreshCw,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
 import { Button } from "../components/ui/button";
 import {gestionDelCalendario} from "../services/fechaEscolar.js";
 import {variablesColor} from "./contexto.js";
 import {colorHex} from "./color.js";
 import {SelectorColor} from "./SelectorColor";
-import {abrir,colegios,guardar,gestiones} from "./datos";
+import {abrir,completarColegio,guardar,gestiones} from "./datos";
+import {POR_PAGINA,useCatalogo} from "./useCatalogo";
 import {mensaje} from "./mensajes";
 import {borrador,codigo,escudoPNG,horasBase,niveles,filasNivel,cambiarRecreos,revisar,type Colegio} from "./modelo";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
@@ -218,8 +219,7 @@ function Gestion({c,bloquear}:{c:Colegio;bloquear:(valor:boolean)=>void}) {
 }
 export function Colegios({salir}:{salir:()=>void}) {
   const client=useQueryClient();
-  const {data=[],error,isPending,refetch,isFetching}=useQuery({queryKey:["colegios"],queryFn:colegios});
-  const [buscar,setBuscar]=useState("");
+  const paginador=useRef<HTMLElement>(null);
   const buscador=useRef<HTMLInputElement>(null);
   const avisoSalida=useRef<HTMLDialogElement>(null);
   const destino=useRef<"volver"|"salir">("volver");
@@ -239,8 +239,15 @@ export function Colegios({salir}:{salir:()=>void}) {
     try {localStorage.setItem("escolar.vistaColegios",comoLista?"lista":"tarjetas")} catch { /* solo en memoria */ }
   }
   const portada=!local&&!activo&&edit===undefined;
-  const seleccionado=local||activo||(edit!==undefined?previa||edit:undefined);
-  const base=useMemo(()=>borrador(edit||undefined),[edit]);
+  const {buscar,setBuscar,termino,lista,total,pagina,inicio,ir,hayColegios,quedan,totalConocido,
+    buscando,error,isPending,isFetching,reintentar}=useCatalogo(portada);
+  // Al editar se carga el perfil completo, incluido el horario externo de un recreo.
+  const detalle=useQuery({
+    queryKey:["detalle-colegio",edit?.id],enabled:!!edit,
+    queryFn:()=>completarColegio(edit!.id),gcTime:0,staleTime:Infinity
+  });
+  const seleccionado=local||activo||(edit!==undefined?previa||detalle.data||edit:undefined);
+  const base=useMemo(()=>borrador(detalle.data),[detalle.data]);
   const pendiente=cuentaPendiente||!!(previa&&(previa.colorIncompleto||borradorModificado(previa,base)));
   useEffect(()=>{
     if(!pendiente)return;
@@ -253,6 +260,12 @@ export function Colegios({salir}:{salir:()=>void}) {
     const timer=window.setTimeout(()=>setGuardado(""),3600);
     return ()=>window.clearTimeout(timer);
   },[guardado]);
+  function cambiarPagina(numero:number) {
+    ir(numero);
+    if(paginador.current&&paginador.current.getBoundingClientRect().top<=10) {
+      paginador.current.parentElement?.scrollIntoView({block:"start"});
+    }
+  }
   function limpiarBusqueda() {setBuscar("");buscador.current?.focus()}
   async function copiar() {
     const url=location.origin+location.pathname;
@@ -281,17 +294,13 @@ export function Colegios({salir}:{salir:()=>void}) {
     if(destino.current==="salir")salir();
   }
   function alGuardar(c:Colegio) {
-    client.setQueryData<Colegio[]>(["colegios"],(actual=[])=>[
-      ...actual.filter(item=>item.id!==c.id),c
-    ].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")));
-    void client.invalidateQueries({queryKey:["colegios"]});
+    // El nombre es parte del cursor. Un alta o cambio de nombre puede mover
+    // las páginas, así que se descarta el catálogo anterior al guardar.
+    void client.resetQueries({queryKey:["colegios"],exact:true});
     volver();setBuscar("");
     if(!edit)setActivo(c);
     else setGuardado("Cambios guardados en "+c.nombre+".");
   }
-  const normalizar=(texto:string)=>texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-  const termino=normalizar(buscar);
-  const lista=termino?data.filter(c=>[c.nombre,c.id,c.distrito].some(v=>normalizar(v).includes(termino))):data;
   const nuevo=<Button onClick={()=>mostrar(()=>setEdit(null))}><Plus size={19}/>Nuevo colegio</Button>;
   return <div className="v2 management" style={seleccionado?style(seleccionado):undefined}>
     <header><div className="bound">
@@ -307,7 +316,7 @@ export function Colegios({salir}:{salir:()=>void}) {
         <div>
           <h1>{local?"Nuevo administrador":activo?"Elegir gestión":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
         </div>
-        {portada&&data.length>0&&nuevo}
+        {portada&&hayColegios&&nuevo}
         {(activo||edit===null)&&<ol className="stepper" aria-label="Configuración del colegio">
           <li aria-current={activo?undefined:"step"}><span>{activo?<Check size={15}/>:1}</span>Colegio</li>
           <li aria-current={activo?"step":undefined}><span>2</span>Gestión</li>
@@ -315,10 +324,13 @@ export function Colegios({salir}:{salir:()=>void}) {
       </div>
       {local?<AdminLocal c={local} volver={()=>solicitarSalida("volver")} bloquear={bloquear} cambiarPendiente={cambiarPendiente}/>:
       activo?<Gestion c={activo} bloquear={bloquear}/>:
-      edit!==undefined?<Editor vistaPrevia={previsualizar} bloquear={bloquear} inicial={edit||undefined} volver={()=>solicitarSalida("volver")} listo={alGuardar}/>:
+      edit&&detalle.error?<div className="problem" role="alert">{mensaje(detalle.error)} <button className="link"
+        disabled={detalle.isFetching} onClick={()=>detalle.refetch()}>Reintentar</button></div>:
+      edit&&!detalle.data?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>Cargando colegio…</p>:
+      edit!==undefined?<Editor vistaPrevia={previsualizar} bloquear={bloquear} inicial={detalle.data} volver={()=>solicitarSalida("volver")} listo={alGuardar}/>:
       <>
         {guardado&&<p className="notice saved-school" role="status"><Check size={17}/>{guardado}</p>}
-        {data.length>0&&<div className="catalog-tools">
+        {hayColegios&&<div className="catalog-tools">
           <div className="control search">
             <Search/><input ref={buscador} type="search" aria-label="Buscar colegio" placeholder="Nombre, distrito o código"
               value={buscar} onChange={e=>setBuscar(e.target.value)}
@@ -334,12 +346,24 @@ export function Colegios({salir}:{salir:()=>void}) {
             <button type="button" aria-label="Lista" title="Lista" aria-pressed={filas} onClick={()=>vista(true)}><List size={19}/></button>
           </div>
         </div>}
-        <div className="sr-only" role="status">{termino?
-          lista.length===1?"Un colegio encontrado":lista.length+" colegios encontrados":""}</div>
+        {hayColegios&&(pagina>0||quedan)&&<nav ref={paginador} className="catalog-pages" aria-label="Páginas de colegios">
+          <span aria-live="polite">{lista.length
+            ? <>{inicio+1}–{inicio+lista.length}{totalConocido?" de "+total:""} <span>colegios</span></>
+            : "Cargando…"}</span>
+          <div>
+            <button type="button" data-pagina-anterior aria-label="Página anterior" title="Página anterior"
+              disabled={!pagina} onClick={()=>cambiarPagina(pagina-1)}><ChevronLeft size={18}/></button>
+            <span>Página {pagina+1}{totalConocido?" de "+Math.ceil(total/POR_PAGINA):""}</span>
+            <button type="button" data-pagina-siguiente aria-label="Página siguiente" title="Página siguiente"
+              disabled={!quedan||buscando||!!error} onClick={()=>cambiarPagina(pagina+1)}><ChevronRight size={18}/></button>
+          </div>
+        </nav>}
+        {termino&&!buscando&&!error&&<div className="sr-only" role="status">{!totalConocido?"Hay más resultados":total===1?"Un colegio encontrado":total+" colegios encontrados"}</div>}
+        {buscando&&lista.length>0&&<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={18}/>Buscando más colegios…</p>}
         {error?<div className="problem" role="alert">{mensaje(error)} <button className="link" disabled={isFetching}
-          onClick={()=>refetch()}>{isFetching?"Consultando…":"Reintentar"}</button></div>
-        :isPending?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>Consultando colegios…</p>
-        :!data.length?<section className="empty panel">
+          onClick={reintentar}>{isFetching?"Consultando…":"Reintentar"}</button></div>
+        :isPending||(buscando&&!lista.length)?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>{termino?"Buscando en todos los colegios…":"Consultando colegios…"}</p>
+        :!hayColegios?<section className="empty panel">
           <IconosEscolares/>
           <h2>Registra tu primer colegio</h2>
           <p className="muted">Escribe el nombre del colegio y elige la gestión. Puedes personalizar el escudo y los horarios después.</p>

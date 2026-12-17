@@ -7,15 +7,7 @@ import {
   getTeacherNotesSnapshot,
   refreshTeacherBulletinSnapshot
 } from "../../services/teacherData.js";
-import {
-  activityHasGrades,
-  calculateStudentTerm,
-  gradeByActivityAndStudent,
-  gradeTone,
-  isSaberActivity,
-  prepararAsistencia,
-  studentActivityGrade
-} from "./AcademicoDocente.js";
+import { gradeTone, prepararBoletinDocente } from "./AcademicoDocente.js";
 import { teacherState } from "./EstadoDocente.js";
 import { openTeacherBulletinPrintModal } from "./imprimirBoletinDocente.js";
 import { compactSubjectName, emptyState, escapeHtml, refreshIcons, teacherModuleHeading } from "./UtilidadesDocente.js";
@@ -45,25 +37,6 @@ function gradeCell(value) {
   return `<td class="px-1 py-1 text-center ${gradeTone(value)}">${value}</td>`;
 }
 
-function buildSubjectFinal(student, subjectId, snapshot) {
-  if (!snapshot) return "";
-  const { subjects, gradesMap, attendanceRows } = snapshot;
-  const subjectActivitiesAll = subjects.get(subjectId) || [];
-  const subjectActivities = subjectActivitiesAll
-    .filter((item) => !item.interno && !["ser", "auto"].includes(item.tipo))
-    .filter((item) => activityHasGrades(item, gradesMap));
-  const serCriteria = subjectActivitiesAll
-    .filter((item) => item.tipo === "ser")
-    .filter((item) => gradesMap[item.id]?.[student.id]);
-  const autoActivity = subjectActivitiesAll.find((item) => item.tipo === "auto") || null;
-  const autoGrade = autoActivity ? gradesMap[autoActivity.id]?.[student.id]?.nota : null;
-  const hasData = subjectActivities.length || serCriteria.length || autoGrade != null;
-  if (!hasData) return "";
-  const serExtraValues = serCriteria.map((item) => studentActivityGrade(item, student.id, gradesMap));
-  const calc = calculateStudentTerm(student, subjectActivities, gradesMap, attendanceRows, serExtraValues, autoGrade);
-  return calc.final;
-}
-
 function courseTabs(context, currentCourse) {
   const courses = context?.courses || [];
   if (courses.length <= 1) return "";
@@ -87,21 +60,11 @@ function subjectHeaderCells() {
 }
 
 function renderBulletinTable({ course, students, snapshotsByTerm, cacheMetas }) {
-  const prepared = Object.fromEntries(TRIMESTERS.map(({ id }) => {
-    const snapshot = snapshotsByTerm[id];
-    if (!snapshot) return [id, null];
-    const subjects = new Map();
-    for (const activity of snapshot.activities || []) {
-      if (!subjects.has(activity.materiaId)) subjects.set(activity.materiaId, []);
-      subjects.get(activity.materiaId).push(activity);
-    }
-    return [id, { subjects, gradesMap: gradeByActivityAndStudent(snapshot.gradesList || []), attendanceRows: prepararAsistencia(snapshot.attendanceRows || []) }];
-  }));
+  const finalPorMateria = prepararBoletinDocente(snapshotsByTerm);
   const rows = sortStudentsByName(students).map((student, index) => {
     const termAverages = [];
     const termCells = TRIMESTERS.map((trimester) => {
-      const snapshot = prepared[trimester.id];
-      const subjectGrades = SUBJECTS.map((subject) => buildSubjectFinal(student, subject.id, snapshot));
+      const subjectGrades = SUBJECTS.map((subject) => finalPorMateria(student, subject.id, trimester.id));
       const termAverage = average(subjectGrades);
       if (termAverage !== "") termAverages.push(termAverage);
       return `${subjectGrades.map(gradeCell).join("")}${gradeCell(termAverage)}`;

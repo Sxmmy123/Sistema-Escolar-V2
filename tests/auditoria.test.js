@@ -41,3 +41,22 @@ test("el administrador principal conserva el acceso de arranque sin inventar un 
   assert.equal(clients.writes[0].rol, "admin");
   assert.equal(clients.writes[0].usuarioUid, ADMIN_USER.uid);
 });
+
+test("la auditoría guarda la fecha boliviana y la hora de 00 a 23 que aceptan las reglas", async t => {
+  const clients = fixture();
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-01T03:59:59Z") });
+  for (const [instante, fecha, hora] of [
+    ["2027-01-01T03:59:59Z", "2026-12-31", "23:59:59"],
+    ["2027-01-01T04:00:00Z", "2027-01-01", "00:00:00"],
+    ["2027-01-01T11:08:09Z", "2027-01-01", "07:08:09"],
+    ["2027-01-01T16:00:00Z", "2027-01-01", "12:00:00"],
+    ["2027-01-01T23:08:23Z", "2027-01-01", "19:08:23"]
+  ]) {
+    t.mock.timers.setTime(Date.parse(instante));
+    await logAudit({ ...payload, fecha: "2020-01-01", hora: "07:08:23 p. m." }, clients);
+    const registro = clients.writes.at(-1);
+    assert.equal(registro.fecha, fecha);
+    assert.equal(registro.hora, hora);
+    assert.match(registro.hora, /^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/);
+  }
+});

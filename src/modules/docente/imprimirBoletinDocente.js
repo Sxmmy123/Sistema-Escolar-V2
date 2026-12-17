@@ -3,12 +3,7 @@ import { icon } from "../../ui/dom.js";
 import { TRIMESTERS } from "../../services/teacherData.js";
 import { gestionActual } from "../../services/rutasFirestore.js";
 import { formatoCarta, identidadImpresion } from "../../ui/impresion.js";
-import {
-  activityHasGrades,
-  calculateStudentTerm,
-  gradeByActivityAndStudent,
-  studentActivityGrade
-} from "./AcademicoDocente.js";
+import { prepararBoletinDocente } from "./AcademicoDocente.js";
 import { escapeHtml } from "./UtilidadesDocente.js";
 
 const SCHOOL_LEVEL = "PRIMARIA COMUNITARIA VOCACIONAL";
@@ -44,24 +39,6 @@ function courseInfo(course = {}) {
   };
 }
 
-function subjectFinal(student, subjectId, snapshot) {
-  if (!snapshot) return "";
-  const { activities = [], gradesList = [], attendanceRows = [] } = snapshot;
-  const gradesMap = gradeByActivityAndStudent(gradesList);
-  const subjectActivitiesAll = activities.filter((item) => item.materiaId === subjectId);
-  const subjectActivities = subjectActivitiesAll
-    .filter((item) => !item.interno && !["ser", "auto"].includes(item.tipo))
-    .filter((item) => activityHasGrades(item, gradesMap));
-  const serCriteria = subjectActivitiesAll
-    .filter((item) => item.tipo === "ser")
-    .filter((item) => gradesMap[item.id]?.[student.id]);
-  const autoActivity = subjectActivitiesAll.find((item) => item.tipo === "auto") || null;
-  const autoGrade = autoActivity ? gradesMap[autoActivity.id]?.[student.id]?.nota : null;
-  if (!subjectActivities.length && !serCriteria.length && autoGrade == null) return "";
-  const serExtraValues = serCriteria.map((item) => studentActivityGrade(item, student.id, gradesMap));
-  return calculateStudentTerm(student, subjectActivities, gradesMap, attendanceRows, serExtraValues, autoGrade).final;
-}
-
 function gradeCell(value, extraClass = "", rowSpan = 1) {
   const span = rowSpan > 1 ? ` rowspan="${rowSpan}"` : "";
   if (value === "" || value == null) return `<td class="${extraClass}"${span}></td>`;
@@ -75,7 +52,7 @@ function summaryLabel(trimesterIds) {
   return "PROMEDIO ACUMULADO";
 }
 
-function bulletinSheet(payload, trimesterIds, { marca, students, offset = 0, pageNumber = 1, pageCount = 1 }) {
+function bulletinSheet(payload, trimesterIds, { marca, finalPorMateria, students, offset = 0, pageNumber = 1, pageCount = 1 }) {
   const subjects = SUBJECTS;
   const info = courseInfo(payload.course);
   const year = gestionActual();
@@ -126,8 +103,7 @@ function bulletinSheet(payload, trimesterIds, { marca, students, offset = 0, pag
             const termAverages = [];
             const termRows = [];
             const termCells = trimesterIds.map((trimesterId) => {
-              const snapshot = payload.snapshotsByTerm?.[trimesterId];
-              const grades = subjects.map((subject) => subjectFinal(student, subject.id, snapshot));
+              const grades = subjects.map((subject) => finalPorMateria(student, subject.id, trimesterId));
               const termAverage = average(grades);
               if (termAverage !== "") termAverages.push(termAverage);
               termRows.push({ trimesterId, grades, termAverage });
@@ -159,8 +135,9 @@ function printDocument(payload, trimesterIds) {
   const students = sortStudentsByName(payload.students || []);
   const studentsPerPage = trimesterIds.length === 3 ? 14 : 20;
   const pageCount = Math.max(1, Math.ceil(students.length / studentsPerPage));
+  const finalPorMateria = prepararBoletinDocente(payload.snapshotsByTerm || {}, trimesterIds);
   const sheets = Array.from({ length: pageCount }, (_, index) => bulletinSheet(payload, trimesterIds, {
-    marca, students: students.slice(index * studentsPerPage, (index + 1) * studentsPerPage),
+    marca, finalPorMateria, students: students.slice(index * studentsPerPage, (index + 1) * studentsPerPage),
     offset: index * studentsPerPage,
     pageNumber: index + 1,
     pageCount
