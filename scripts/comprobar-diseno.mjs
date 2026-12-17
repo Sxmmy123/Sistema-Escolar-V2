@@ -24,6 +24,9 @@ const fixture = `
   import { establecerConfiguracion, VERSION_MODELO } from "./services/rutasFirestore.js";
   import { cursosConHorario } from "./data/catalog.js";
   import { AdminDashboard } from "./modules/admin/AdminDashboard.js";
+  import { DirectorDashboard } from "./modules/director/DirectorDashboard.js";
+  import { DocenteDashboard } from "./modules/docente/DocenteDashboard.js";
+  import { AlumnoDashboard } from "./modules/alumno/AlumnoDashboard.js";
   import { createIcons, icons } from "./ui/icons.js";
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } });
   const perfiles = [
@@ -31,12 +34,28 @@ const fixture = `
     { id: "cerro", nombre: "Cerro Azul", distrito: "Coroico", turno: "Tarde", color: "#0f766e", multigrado: true },
     { id: "valle", nombre: "Unidad Educativa Los Jardines del Valle", distrito: "La Paz", turno: "Mañana", color: "#6941b9" }
   ];
-  if (location.search === "?admin") {
+  const paneles = new Map([["?admin",AdminDashboard],["?director",DirectorDashboard],
+    ["?docente",DocenteDashboard],["?alumno",AlumnoDashboard]]);
+  const render = paneles.get(location.search);
+  if (render) {
     // Renderizar la vista sin montar el enrutador, las suscripciones ni la sesión.
     seleccionarColegio(perfiles[0]);
     establecerConfiguracion({ versionModelo: VERSION_MODELO, gestionHabilitada: true });
     const app = document.getElementById("app");
-    app.innerHTML = AdminDashboard();
+    app.innerHTML = render();
+    const ejemplo = {
+      "teacher-header-courses":"3.º de Primaria", "teacher-status":"Mañana",
+      "student-name":"Estudiante de prueba", "student-course":"3.º de Primaria",
+      "student-material-count":"0", "student-programmed-count":"0",
+      "student-materials":"Sin materiales pendientes.", "student-programmed":"Sin actividades pendientes."
+    };
+    for(const [campo,texto] of Object.entries(ejemplo)){
+      app.querySelectorAll("[data-"+campo+"]").forEach(n => { n.textContent=texto; });
+    }
+    const resumen = {students:24, tasks:3, activities:5, subjects:8, classesToday:6};
+    for(const nodo of app.querySelectorAll("[data-teacher-count]")){
+      nodo.textContent=String(resumen[nodo.dataset.teacherCount] ?? 0);
+    }
     const cifras = { students: "186", teachers: "12", schedules: "6/" + cursosConHorario().length };
     for (const nodo of app.querySelectorAll("[data-admin-count]")) {
       nodo.textContent = cifras[nodo.dataset.adminCount];
@@ -119,6 +138,14 @@ async function comprobar(browser, nombre, viewport) {
     await page.getByRole("heading", { name: "Nuevo colegio", exact: true }).waitFor();
     await page.getByLabel(/Nombre (de la unidad educativa|del colegio)/i).fill("Escuela del Bosque");
     await page.getByText("Código interno · escuela-del-bosque", {exact:true}).waitFor();
+    const guardar = page.getByRole("button", { name: "Guardar y elegir gestión", exact: true });
+    if (nombre === "movil") {
+      const visible = await guardar.evaluate(b => {
+        const r=b.getBoundingClientRect();
+        return r.top>=0 && r.bottom<=window.innerHeight;
+      });
+      assert.ok(visible,"Guardar debe estar al alcance sin desplazar el formulario");
+    }
     await captura("editor");
     await page.getByRole("button", { name: "Identidad", exact: true }).click();
     await page.getByRole("button", { name: "Azul", exact: true }).click();
@@ -130,7 +157,7 @@ async function comprobar(browser, nombre, viewport) {
     await captura("horarios");
     await periodos.nth(2).fill(await periodos.first().inputValue());
     await page.getByRole("button", { name: "Datos", exact: true }).click();
-    await page.getByRole("button", { name: "Guardar y elegir gestión", exact: true }).click();
+    await guardar.click();
     await page.getByRole("alert").waitFor();
     await page.locator('input[name="inicio-1"][aria-invalid="true"]:focus').waitFor();
     await captura("correccion");
@@ -147,6 +174,12 @@ async function comprobar(browser, nombre, viewport) {
         "Falta un acceso con icono a " + ruta);
     }
     await captura("admin");
+    for(const rol of ["director","docente","alumno"]) {
+      await page.goto(base + "?" + rol);
+      await panel.waitFor();
+      await panel.locator("svg:visible").first().waitFor();
+      await captura(rol);
+    }
     console.log("Diseño en " + nombre + " verificado sin conexiones externas.");
   } finally { await context.close(); }
 }

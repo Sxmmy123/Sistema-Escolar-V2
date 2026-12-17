@@ -133,9 +133,11 @@ export function Editor({inicial,volver,listo,bloquear}:FormProps) {
       </section>
     </fieldset>
     <aside className="summary panel">
-      <div className="preview-label">Vista previa</div>
-      <div className="sample"><Escudo c={c}/><div><strong>{c.nombre||"Nombre del colegio"}</strong><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito y turno"}</span></div></div>
-      <p className="summary-info"><UsersRound size={16}/>{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</p>
+      <div className="school-preview">
+        <div className="preview-label">Vista previa</div>
+        <div className="sample"><Escudo c={c}/><div><strong>{c.nombre||"Nombre del colegio"}</strong><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito y turno"}</span></div></div>
+        <p className="summary-info"><UsersRound size={16}/>{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</p>
+      </div>
       <div className="editor-actions">
         {error&&<p className="problem" role="alert">{error}</p>}
         <Button disabled={busy||img} className="w-full">{busy?"Guardando…":inicial?"Guardar cambios":"Guardar y elegir gestión"}{busy?<LoaderCircle size={17} className="animate-spin"/>:<ArrowRight size={17}/>}</Button>

@@ -197,7 +197,16 @@
   .editor .sections {padding-inline:6px}
   .editor .sections button {gap:6px;font-size:13px;min-height:52px}
   .edit-fields section,.management .year {padding:19px 17px}
-  .editor .summary {padding:18px 17px 11px}
+  .editor .summary {display:contents}
+  .editor .school-preview {background:white;padding:18px;border:1px solid var(--line);border-radius:16px}
+  .editor .editor-actions {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+    margin:0 -18px;padding:11px 18px max(11px,env(safe-area-inset-bottom));background:white;
+  }
+  .editor-actions .problem {grid-column:1/-1;margin:0}
+  .editor .editor-actions button {font-size:13.5px;padding-inline:10px;gap:6px}
+  .management main:has(.editor) {padding-bottom:0}
+  .editor :is(input,button,label) {scroll-margin-block:14px 98px}
   .editor .fields {gap:14px}
   .editor .toggle-row {gap:11px;align-items:flex-start}
   .editor .tabs button {font-size:13px}
@@ -206,6 +215,9 @@
   .editor .swatches {gap:11px}
   .editor .swatches button {height:34px;width:34px}
   .management input:not([type=checkbox],[type=file]),.management .control input:not([type=checkbox],[type=file]),.management select {font-size:16px}
+}
+@media(max-width:730px) and (min-height:540px) {
+  .editor .editor-actions {position:sticky;bottom:0;z-index:2}
 }
 @media(max-width:480px) {
   .v2 .school-icons {gap:7px}
@@ -223,6 +235,8 @@
   .editor .sections button {flex-direction:column;gap:2px;min-height:62px}
   .edit-fields section {padding:17px 10px}
   .editor .fields {grid-template-columns:minmax(0,1fr)}
+  .editor .editor-actions {margin-inline:-12px;padding-inline:12px}
+  .editor .editor-actions button {font-size:13px;padding-inline:6px}
   .school-actions .small-action {min-width:42px}
   .small-action span {display:none}
 }
