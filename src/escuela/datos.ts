@@ -3,22 +3,25 @@ import {auth,firestore} from "../firebase/client.js";
 import { colegioActual,normalizarColegio,seleccionarColegio } from "./contexto.js";
 import { limpiarDatosPrivados } from "../services/cachePrivada.js";
 import { prepararGestion } from "../services/configuracionSistema.js";
+import { leerPerfil, escribirHorario } from "./horarioColegio.js";
 import { validar, type Colegio } from "./modelo";
 
 export async function colegios() {
   const snap=await getDocs(collection(firestore,"colegios"));
-  return snap.docs.map(d=>normalizarColegio({...d.data(),id:d.id}) as Colegio)
-    .sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+  const perfiles:Colegio[]=await Promise.all(snap.docs.map(d=>leerPerfil(d)));
+  return perfiles.sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
 }
 export async function guardar(c:Colegio,nuevo:boolean) {
   validar(c);
   const ref=doc(firestore,"colegios",c.id);
   const colegio=normalizarColegio(c);
   await runTransaction(firestore,async tx=>{
-    const existe=(await tx.get(ref)).exists();
+    const anterior=await tx.get(ref);
+    const existe=anterior.exists();
     if(nuevo && existe) throw Error("El código ya existe. Prueba con otro.");
     if(!nuevo && !existe) throw Error("El colegio ya no está disponible.");
-    tx.set(ref,{...colegio,...(nuevo?{createdAt:serverTimestamp()}:{}),updatedAt:serverTimestamp()},{merge:true});
+    const perfil=escribirHorario(tx,ref,colegio,anterior.data());
+    tx.set(ref,{...perfil,...(nuevo?{createdAt:serverTimestamp()}:{}),updatedAt:serverTimestamp()},{merge:true});
     if(!nuevo) tx.set(doc(ref,"configuracion","institucion"),{nombre:colegio.nombre, distrito:colegio.distrito,
       turno:colegio.turno,updatedAt:serverTimestamp()},{merge:true});
   });

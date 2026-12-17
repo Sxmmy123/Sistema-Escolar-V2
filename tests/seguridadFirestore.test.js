@@ -1,3 +1,4 @@
+import { escribirHorario, leerPerfil } from "../src/escuela/horarioColegio.js";
 import assert from "node:assert/strict";
 import test, { before, after } from "node:test";
 import { initializeApp, deleteApp } from "firebase/app";
@@ -269,6 +270,33 @@ test("perfiles de colegio aceptan periodos distintos sin alterar cantidad, orden
   await denied(updateDoc(school, { color: "red" }));
   await denied(updateDoc(school, { escudo: "https://example.test/escudo.svg" }));
   await updateDoc(school, { horasInicial: [], horasPrimaria: [] });
+});
+
+test("un recreo se guarda de forma atómica para todos los perfiles y se puede volver a dos", async () => {
+  const refColegio=doc(bootstrapAdmin.firestore,"colegios",colegioId);
+  const guardar=async datos=>runTransaction(bootstrapAdmin.firestore,async tx=>{
+    const anterior=await tx.get(refColegio);
+    tx.set(refColegio,escribirHorario(tx,refColegio,datos,anterior.data()),{merge:true});
+  });
+  const horasPrimaria=Array.from({length:7},(_,i)=>({inicio:String(7+i).padStart(2,"0")+":00",fin:String(7+i).padStart(2,"0")+":30"}));
+  const base={...schoolInfo,id:colegioId};
+  await guardar({...base,horasPrimaria,recreoDespues:4});
+  try {
+    for(const actor of [admin,director,teacher,student]) {
+      const perfil=await leerPerfil(await getDocFromServer(doc(actor.firestore,"colegios",colegioId)));
+      assert.equal(perfil.recreoDespues,4);
+      assert.deepEqual(perfil.horasPrimaria,horasPrimaria);
+    }
+    await denied(setDoc(doc(teacher.firestore,"colegios",colegioId,"configuracion","horarioPrimaria"),{recreoDespues:2}));
+    const dos=[...horasPrimaria,{inicio:"14:00",fin:"14:30"}];
+    await guardar({...base,horasPrimaria:dos,recreoDespues:0});
+    const perfil=await leerPerfil(await getDocFromServer(refColegio));
+    assert.equal(perfil.recreoDespues,0);
+    assert.deepEqual(perfil.horasPrimaria,dos);
+    assert.equal((await getDocFromServer(doc(refColegio,"configuracion","horarioPrimaria"))).exists(),false);
+  } finally {
+    await guardar(base);
+  }
 });
 
 test("alta completa del colegio, gestion, escudo y primer administrador local con autenticacion secundaria", async () => {

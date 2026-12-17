@@ -314,6 +314,8 @@ export function printAttendanceSummaryByMonth({ course, trimesterLabel, teacherN
             line-height: 1.1;
           }
           .attendance-table { font-size: 8.5pt; flex-shrink: 0; }
+          .attendance-table thead th:not(.school-head) { background: ${marca.tonos.suave}; }
+          .attendance-table thead th.totals-head { background: ${marca.tonos.medio}; }
           .attendance-table tbody tr { height: var(--attendance-row-height, 15px); }
           .attendance-table tr { break-inside: avoid; page-break-inside: avoid; }
           .school-head {
@@ -374,7 +376,7 @@ export function printAttendanceSummaryByMonth({ course, trimesterLabel, teacherN
             font-weight: 700;
           }
           .date-number, .total-letter { height: 19px; }
-          .attendance-cell { color: #082a7a; }
+          .attendance-cell { color: ${marca.tonos.texto}; }
           .total-letter, .total-cell {
             text-align: center;
             font-size: 8pt;

@@ -4,10 +4,10 @@ import { gestionAdministrativaDisponible } from "../../services/registroEscolar.
 const CLAVE_GUIA = "colegio-inicio-registro-admin";
 
 export const PASOS_REGISTRO = [
-  { titulo: "Alumnos", detalle: "Registrar y asignar a sus cursos.", icono: "users", tono: "alumnos" },
-  { titulo: "Docentes", detalle: "Crear cuentas, cursos y materias.", icono: "presentation", tono: "docentes" },
-  { titulo: "Horarios", detalle: "Organizar las clases de cada curso.", icono: "calendar-days", tono: "horarios" },
-  { titulo: "Director", detalle: "Crear su cuenta de seguimiento.", icono: "user-cog", tono: "director" }
+  { titulo: "Alumnos", detalle: "Registrar y asignar a sus cursos.", icono: "users" },
+  { titulo: "Docentes", detalle: "Crear cuentas, cursos y materias.", icono: "presentation" },
+  { titulo: "Horarios", detalle: "Organizar las clases de cada curso.", icono: "calendar-days" },
+  { titulo: "Director", detalle: "Crear su cuenta de seguimiento.", icono: "user-cog" }
 ];
 
 export function programarGuiaRegistro(uid, gestion, storage = globalThis.sessionStorage) {
@@ -52,7 +52,7 @@ export function renderGuiaRegistroAdmin(gestion) {
       <ol class="admin-registro-pasos" aria-label="Orden de registro">
         ${PASOS_REGISTRO.map((paso, index) => `
           <li class="admin-registro-paso" data-paso-registro="${index + 1}">
-            <div class="admin-registro-icono admin-registro-${paso.tono}">${icon(paso.icono, "h-6 w-6")}<span>${index + 1}</span></div>
+            <div class="admin-registro-icono">${icon(paso.icono, "h-6 w-6")}<span>${index + 1}</span></div>
             <div><h3>${paso.titulo}</h3><p>${paso.detalle}</p></div>
           </li>
         `).join("")}

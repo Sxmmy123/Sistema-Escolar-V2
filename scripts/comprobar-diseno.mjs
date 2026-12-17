@@ -13,6 +13,10 @@ const { chromium } = createRequire(join(PLAYWRIGHT_PATH, "package.json"))("playw
 const base = "http://127.0.0.1/Sistema-Escolar-V2/";
 const dist = new URL("../dist/", import.meta.url);
 
+// Escudos PNG de 32 × 32. No dependen de archivos públicos ni de una cuenta.
+const escudoVioleta = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAg0lEQVR4nO3QWw6AIAxEUbbmclwiq9NfQkrpY0qq6SR8ibkntFb72u6rP9w5HoSDvEEXKDq+RRRgvjhOG+H+NQGoae8VoAD5ATMiAsDGUwBGBBogilMvsYpIvpniFMB71AAkwhRHIVzxFAAPAhK3IqBxLSIkLkWExneII/EV4mj8V3sBG/3cYN1KQEQAAAAASUVORK5CYII=";
+const escudoFrambuesa = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAg0lEQVR4nO3QWw6AIAxEUXblhlwcu9RfQkrpY0qq6SR8ibkntFb72vp1P9w5HoSDvEEXKDq+RRRgvjhOG+H+NQGoae8VoAD5ATMiAsDGUwBGBBogilMvsYpIvpniFMB71AAkwhRHIVzxFAAPAhK3IqBxLSIkLkWExneII/EV4mj8V3sBQK+vIF+teZ4AAAAASUVORK5CYII=";
+
 // Montar los componentes reales con datos precargados. La entrada existe solo en memoria.
 const fixture = `
   import { createElement as h } from "react";
@@ -21,6 +25,7 @@ const fixture = `
   import { Colegios } from "./escuela/Colegios";
   import { borrador } from "./escuela/modelo";
   import { seleccionarColegio } from "./escuela/contexto.js";
+  import { applyTheme } from "./ui/theme.js";
   import { establecerConfiguracion, VERSION_MODELO } from "./services/rutasFirestore.js";
   import { cursosConHorario } from "./data/catalog.js";
   import { AdminDashboard } from "./modules/admin/AdminDashboard.js";
@@ -30,16 +35,21 @@ const fixture = `
   import { createIcons, icons } from "./ui/icons.js";
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } });
   const perfiles = [
-    { id: "rio", nombre: "Río del Sol", distrito: "Caranavi", turno: "Mañana", color: "#1d4ed8" },
-    { id: "cerro", nombre: "Cerro Azul", distrito: "Coroico", turno: "Tarde", color: "#0f766e", multigrado: true },
-    { id: "valle", nombre: "Unidad Educativa Los Jardines del Valle", distrito: "La Paz", turno: "Mañana", color: "#6941b9" }
+    { id: "rio", nombre: "Río del Sol", distrito: "Caranavi", turno: "Mañana", color: "#6941b9", escudo: "${escudoVioleta}" },
+    { id: "cerro", nombre: "Cerro Azul", distrito: "Coroico", turno: "Tarde", color: "#a83764", escudo: "${escudoFrambuesa}", multigrado: true },
+    { id: "valle", nombre: "Unidad Educativa Los Jardines del Valle", distrito: "La Paz", turno: "Mañana", color: "#1d4ed8" }
   ];
   const paneles = new Map([["?admin",AdminDashboard],["?director",DirectorDashboard],
     ["?docente",DocenteDashboard],["?alumno",AlumnoDashboard]]);
   const render = paneles.get(location.search);
   if (render) {
     // Renderizar la vista sin montar el enrutador, las suscripciones ni la sesión.
-    seleccionarColegio(perfiles[0]);
+    // Esta función pertenece únicamente a la página local de pruebas.
+    window.elegirIdentidadDePrueba = (indice, tema) => {
+      seleccionarColegio(perfiles[indice]);
+      applyTheme(tema);
+    };
+    window.elegirIdentidadDePrueba(0, "light");
     establecerConfiguracion({ versionModelo: VERSION_MODELO, gestionHabilitada: true });
     const app = document.getElementById("app");
     app.innerHTML = render();
@@ -118,6 +128,43 @@ async function comprobar(browser, nombre, viewport) {
       assert.ok(exceso <= 1, etapa + " en " + nombre + " excede la pantalla en " + exceso + " px");
       assert.deepEqual(errores, []);
     };
+    const colorDe = selector => page.locator(selector).evaluate(
+      el => getComputedStyle(el).getPropertyValue("--school-primary").trim().toLowerCase()
+    );
+    const comprobarIdentidad = async (rol, color, escudo) => {
+      assert.equal(await colorDe("html"), color, rol + " no actualizó el color de la página");
+      assert.equal(await colorDe("#app main"), color, rol + " no heredó el color del colegio");
+      const imagenes = page.locator("#app img[data-escudo-colegio]");
+      const logos = await imagenes.evaluateAll(async items => Promise.all(items.map(async img => {
+        await img.decode();
+        const r = img.getBoundingClientRect();
+        return { src: img.getAttribute("src"), ancho: img.naturalWidth,
+          visible: r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= innerWidth };
+      })));
+      assert.ok(logos.some(logo => logo.visible), "Falta un escudo visible en " + rol);
+      assert.ok(logos.every(logo => logo.src === escudo && logo.ancho === 32),
+        "Alguna cabecera de " + rol + " conserva otro escudo");
+    };
+    const comprobarPanel = async rol => {
+      const panel = page.locator("#app main");
+      await panel.waitFor();
+      await panel.locator("svg:visible").first().waitFor();
+      await comprobarIdentidad(rol, "#6941b9", escudoVioleta);
+      await captura(rol);
+      const contenido = await panel.innerText();
+      const superficie = () => panel.evaluate(el => getComputedStyle(el.parentElement).backgroundColor);
+      const clara = await superficie();
+      await page.evaluate(() => window.elegirIdentidadDePrueba(1, "light"));
+      await comprobarIdentidad(rol, "#a83764", escudoFrambuesa);
+      await page.evaluate(() => window.elegirIdentidadDePrueba(1, "dark"));
+      await comprobarIdentidad(rol, "#a83764", escudoFrambuesa);
+      await page.waitForFunction(fondo => getComputedStyle(document.querySelector("#app main").parentElement)
+        .backgroundColor !== fondo, clara);
+      await page.evaluate(() => window.elegirIdentidadDePrueba(0, "dark"));
+      await comprobarIdentidad(rol, "#6941b9", escudoVioleta);
+      assert.equal(await panel.innerText(), contenido, "El cambio de identidad alteró el panel de " + rol);
+      if (rol === "docente") await captura("docente-oscuro");
+    };
     const titulo = page.getByRole("heading", { name: "Mis colegios", exact: true });
     await page.goto(base + "?vacio");
     await titulo.waitFor();
@@ -148,7 +195,10 @@ async function comprobar(browser, nombre, viewport) {
     }
     await captura("editor");
     await page.getByRole("button", { name: "Identidad", exact: true }).click();
+    await page.getByRole("button", { name: "Violeta", exact: true }).click();
+    assert.equal(await colorDe("form.editor"), "#6941b9");
     await page.getByRole("button", { name: "Azul", exact: true }).click();
+    assert.equal(await colorDe("form.editor"), "#1d4ed8");
     await captura("identidad");
     await page.getByRole("button", { name: /Horarios/i }).click();
     const periodos = page.locator('input[type="time"]:visible');
@@ -161,6 +211,18 @@ async function comprobar(browser, nombre, viewport) {
     await page.getByRole("alert").waitFor();
     await page.locator('input[name="inicio-1"][aria-invalid="true"]:focus').waitFor();
     await captura("correccion");
+    await page.getByRole("button", { name: "Restaurar horas de este nivel", exact: true }).click();
+    await page.getByRole("alert").waitFor({state:"hidden"});
+    await page.getByRole("button", { name: "1 recreo", exact: true }).click();
+    assert.equal(await periodos.count(), 14);
+    const posicion = page.getByLabel("Recreo después de", {exact:true});
+    await posicion.selectOption("4");
+    assert.equal(await posicion.inputValue(), "4");
+    assert.equal(await periodos.count(), 14);
+    assert.equal(await page.locator("#seccion-horarios .hours strong").nth(4).innerText(), "Recreo");
+    await captura("recreo-unico");
+    await page.getByRole("button", { name: "2 recreos", exact: true }).click();
+    assert.equal(await periodos.count(), 16);
 
     await page.goto(base + "?admin");
     const panel = page.locator("#app main");
@@ -173,12 +235,10 @@ async function comprobar(browser, nombre, viewport) {
       assert.ok(await panel.locator('a[href="#/admin/' + ruta + '"] svg:visible').count() > 0,
         "Falta un acceso con icono a " + ruta);
     }
-    await captura("admin");
+    await comprobarPanel("admin");
     for(const rol of ["director","docente","alumno"]) {
       await page.goto(base + "?" + rol);
-      await panel.waitFor();
-      await panel.locator("svg:visible").first().waitFor();
-      await captura(rol);
+      await comprobarPanel(rol);
     }
     console.log("Diseño en " + nombre + " verificado sin conexiones externas.");
   } finally { await context.close(); }

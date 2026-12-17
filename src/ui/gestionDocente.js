@@ -4,7 +4,7 @@ import { fechaEscolarIso } from "../services/fechaEscolar.js";
 
 export function etiquetaGestionDocente() {
   const estado = estadoRegistroEscolar(configuracionActual());
-  return `<span class="inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-xs font-medium ${estado.habilitada ? "border-green-200 bg-green-50 text-green-800" : "border-amber-300 bg-amber-50 text-amber-900"}" data-gestion-docente>Gestion ${estado.gestion}</span>`;
+  return `<span class="inline-flex shrink-0 items-center rounded-md border px-2.5 py-1 text-xs font-medium ${estado.habilitada ? "border-green-200 bg-green-50 text-green-800" : "border-amber-300 bg-amber-50 text-amber-900"}" data-gestion-docente>Gestión ${estado.gestion}</span>`;
 }
 
 export function avisoGestionDocente() {

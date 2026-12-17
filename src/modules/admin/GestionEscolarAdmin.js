@@ -45,7 +45,7 @@ export function renderGestionEscolar(configuracion = configuracionActual(), regi
   return `
     <div class="mb-5">
       <div class="school-banner">
-        <h1>${icon("school", "shrink-0 h-6 w-6")}<span>${textoColegio()}</span></h1>
+        <h1>${icon("school", "shrink-0 h-6 w-6")}<span data-nombre-colegio>${textoColegio()}</span></h1>
         ${selector}
       </div>
       ${estado.nuevoAno ? `<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-school-green bg-green-50 px-4 py-3">

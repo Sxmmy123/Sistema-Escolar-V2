@@ -73,7 +73,7 @@ function notesGradeModal({ activity, student, currentGrade, totalStudents = 0, c
               return `<button type="button" data-note-grade-value="${value}" class="rounded-2xl border px-2 py-3 text-sm font-black transition ${active ? "border-school-green bg-school-green text-white shadow-soft" : "border-slate-200 bg-slate-50 text-slate-800 hover:border-school-green hover:bg-green-50"}">${value}</button>`;
             }).join("")}
           </div>
-          <p class="mt-4 hidden rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-black text-green-700" data-notes-grade-status>Guardando...</p>
+          <p class="mt-4 hidden rounded-2xl border border-positive-200 bg-positive-50 px-4 py-3 text-sm font-black text-positive-700" data-notes-grade-status>Guardando...</p>
         </div>
       </section>
     </div>
@@ -392,7 +392,7 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
             <span data-notes-edit-help>Los promedios se actualizaran al guardar.</span>
           </div>
         ` : teacherState.notesEditMessage ? `
-          <div class="border-t border-green-200 bg-green-50 px-3 py-2 text-[11px] font-semibold text-green-800 sm:px-4">${icon("circle-check", "mr-1 inline h-3.5 w-3.5")} ${escapeHtml(teacherState.notesEditMessage)}</div>
+          <div class="border-t border-positive-200 bg-positive-50 px-3 py-2 text-[11px] font-semibold text-positive-800 sm:px-4">${icon("circle-check", "mr-1 inline h-3.5 w-3.5")} ${escapeHtml(teacherState.notesEditMessage)}</div>
         ` : ""}
       </div>
 
@@ -493,8 +493,8 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
                     ${editableGradeControl(autoGradeActivity, student, autoGradeRecord ? calc.auto100 : "+", `<button type="button" data-auto-grade="${student.id}" class="mx-auto min-w-8 rounded-md px-2 py-1 text-[10px] font-medium transition hover:ring-2 hover:ring-school-green ${autoGradeRecord ? gradeTone(calc.auto100) : "bg-slate-100 text-slate-500"}">${autoGradeRecord ? calc.auto100 : "+"}</button>`)}
                   </td>
                   <td class="px-1 py-1.5 bg-blue-50 font-medium text-school-navy">${calc.auto5}</td>
-                  <td class="${sectionBorder} px-1 py-1.5 text-xs font-semibold ${calc.final <= 50 ? "bg-red-600 text-white" : "bg-green-700 text-white"}">${calc.final}</td>
-                  <td class="px-1 py-1.5 font-medium ${calc.final <= 50 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}">${calc.final <= 50 ? "Reprobado" : "Aprobado"}</td>
+                  <td class="${sectionBorder} px-1 py-1.5 text-xs font-semibold ${calc.final <= 50 ? "bg-red-600 text-white" : "bg-positive-700 text-white"}">${calc.final}</td>
+                  <td class="px-1 py-1.5 font-medium ${calc.final <= 50 ? "bg-red-50 text-red-700" : "bg-positive-50 text-positive-700"}">${calc.final <= 50 ? "Reprobado" : "Aprobado"}</td>
                 </tr>
               `;
             }).join("")}
@@ -769,11 +769,11 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
     const status = container.querySelector("[data-notes-grade-status]");
     if (!status) return;
     status.textContent = message;
-    status.classList.remove("hidden", "border-green-200", "bg-green-50", "text-green-700", "border-red-200", "bg-red-50", "text-red-700");
+    status.classList.remove("hidden", "border-positive-200", "bg-positive-50", "text-positive-700", "border-red-200", "bg-red-50", "text-red-700");
     if (type === "error") {
       status.classList.add("border-red-200", "bg-red-50", "text-red-700");
     } else {
-      status.classList.add("border-green-200", "bg-green-50", "text-green-700");
+      status.classList.add("border-positive-200", "bg-positive-50", "text-positive-700");
     }
   };
   const setNotesGradeButtonsDisabled = (disabled) => {

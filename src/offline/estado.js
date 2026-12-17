@@ -76,7 +76,7 @@ export function montarEstado() {
     if (!activo) {
       footer.append(accion("Confiar en este dispositivo", () => confiar(scope, true), true));
     } else if (!items.length) {
-      dialog.append(elemento("p", "Sin marcas pendientes en esta gestión.", "mt-4 rounded-lg bg-teal-50 p-3 text-sm text-teal-900"));
+      dialog.append(elemento("p", "Sin marcas pendientes en esta gestión.", "mt-4 rounded-lg bg-positive-50 p-3 text-sm text-positive-900"));
       if (!busy) footer.append(accion("Desactivar en este dispositivo", () => confiar(scope, false)));
     } else {
       const lista = elemento("ul", "", "mt-4 max-h-[40dvh] space-y-2 overflow-y-auto");

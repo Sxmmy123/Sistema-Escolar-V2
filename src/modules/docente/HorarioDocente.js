@@ -45,9 +45,7 @@ function renderScheduleContent(context, rows, { loading = false, loaded = false,
   });
   const periodMap = new Map();
   context.courses.forEach((course) => {
-    periodsForCourse(course.id)
-      .filter((period) => !period.recreo)
-      .forEach((period) => periodMap.set(`${period.label}|${period.hora}`, period));
+    periodsForCourse(course.id).forEach((period) => periodMap.set(`${period.label}|${period.hora}`, period));
   });
   const periods = [...periodMap.values()].sort((a, b) => String(a.hora || "").localeCompare(String(b.hora || "")) || String(a.label || "").localeCompare(String(b.label || "")));
   const subjectIds = [...new Set(context.courses.flatMap((course) => course.materias || []))];
@@ -134,6 +132,13 @@ function renderScheduleContent(context, rows, { loading = false, loaded = false,
           </thead>
           <tbody class="divide-y divide-slate-100">
             ${periods.map((period) => {
+              if (period.recreo) return `
+                <tr class="bg-school-sky text-slate-600">
+                  <td class="px-2 py-2 text-center font-semibold">R</td>
+                  <td class="whitespace-nowrap px-2 py-2 text-[11px]">${escapeHtml(period.hora)}</td>
+                  <th scope="row" colspan="${DAYS.length}" class="px-2 py-2 text-center font-medium">Recreo</th>
+                </tr>
+              `;
               return `
                 <tr class="align-top">
                   <td class="bg-school-sky/50 px-2 py-1.5 text-center font-black text-school-navy">${escapeHtml(period.label)}</td>

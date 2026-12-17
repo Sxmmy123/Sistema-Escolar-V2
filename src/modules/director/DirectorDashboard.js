@@ -50,7 +50,7 @@ function statLink(key, href, label, value, detail, iconName, tone) {
 function progressRow(course, percent, total = 0) {
   const hasData = Number.isFinite(percent);
   const value = hasData ? Math.max(0, Math.min(100, percent)) : 0;
-  const tone = hasData && value < 85 ? "bg-school-gold" : "bg-school-green";
+  const tone = hasData && value < 85 ? "bg-school-gold" : "bg-positive-600";
   return `
     <div class="grid grid-cols-[minmax(5rem,7rem)_1fr_2.6rem] items-center gap-2 text-xs sm:gap-3 sm:text-sm">
       <span class="truncate font-medium text-slate-700" title="${escapeDirectorHtml(course)}">${escapeDirectorHtml(course)}</span>
@@ -89,7 +89,7 @@ function activityItem(item) {
 function riskRows(rows = []) {
   if (!rows.length) {
     return `
-      <div class="flex items-center gap-3 rounded-lg bg-green-50 p-4 text-sm text-green-800">
+      <div class="flex items-center gap-3 rounded-lg bg-positive-50 p-4 text-sm text-positive-800">
         ${icon("circle-check-big", "h-5 w-5 shrink-0")}
         <span>No hay estudiantes en riesgo con las actividades ya calificadas.</span>
       </div>
@@ -159,20 +159,20 @@ function trendChart(points = []) {
         ${gridValues.map((value) => {
           const y = top + ((100 - value) / 100) * plotHeight;
           return `
-            <line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />
-            <text x="${left - 9}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="11">${value}%</text>
+            <line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="var(--academic-line)" stroke-width="1" />
+            <text x="${left - 9}" y="${y + 4}" text-anchor="end" fill="var(--academic-muted)" font-size="11">${value}%</text>
           `;
         }).join("")}
-        ${segments.map((segment) => `<polyline points="${segment.map((point) => `${point.x},${point.y}`).join(" ")}" fill="none" stroke="var(--school-primary, #0f766e)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`).join("")}
+        ${segments.map((segment) => `<polyline points="${segment.map((point) => `${point.x},${point.y}`).join(" ")}" fill="none" stroke="var(--school-primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`).join("")}
         ${positions.map((point) => `
           ${point.y == null ? "" : `
-            <circle cx="${point.x}" cy="${point.y}" r="5" fill="#ffffff" stroke="var(--school-primary, #0f766e)" stroke-width="3">
+            <circle cx="${point.x}" cy="${point.y}" r="5" fill="var(--academic-surface)" stroke="var(--school-primary)" stroke-width="3">
               <title>${point.label}: ${point.percent}% (${point.total} registros)</title>
             </circle>
-            <text x="${point.x}" y="${Math.max(13, point.y - 10)}" text-anchor="middle" fill="#393633" font-size="11" font-weight="600">${point.percent}%</text>
+            <text x="${point.x}" y="${Math.max(13, point.y - 10)}" text-anchor="middle" fill="var(--academic-ink)" font-size="11" font-weight="600">${point.percent}%</text>
           `}
-          <text x="${point.x}" y="${height - 27}" text-anchor="middle" fill="#393633" font-size="11" font-weight="600">${point.label}</text>
-          <text x="${point.x}" y="${height - 11}" text-anchor="middle" fill="#64748b" font-size="10">${point.dateLabel}</text>
+          <text x="${point.x}" y="${height - 27}" text-anchor="middle" fill="var(--academic-ink)" font-size="11" font-weight="600">${point.label}</text>
+          <text x="${point.x}" y="${height - 11}" text-anchor="middle" fill="var(--academic-muted)" font-size="10">${point.dateLabel}</text>
         `).join("")}
       </svg>
       ${hasData ? "" : `<p class="absolute inset-0 grid place-items-center text-sm text-slate-500">Sin asistencias registradas en estos 7 días.</p>`}
@@ -266,7 +266,7 @@ async function buildDashboardSnapshot(force) {
     alertItems.push({ title: `${pendingGrades} ${pendingGrades === 1 ? "calificación pendiente" : "calificaciones pendientes"}`, detail: "Solo en actividades que ya comenzaron a calificarse", time: "Notas", tone: "bg-blue-50 text-blue-700", iconName: "notebook-tabs", href: "#/director/notas" });
   }
   if (!alertItems.length) {
-    alertItems.push({ title: "Sin alertas importantes", detail: "No se detectaron pendientes inmediatos", time: "Hoy", tone: "bg-green-50 text-school-green", iconName: "circle-check-big", href: "#/director/asistencia" });
+    alertItems.push({ title: "Sin alertas importantes", detail: "No se detectaron pendientes inmediatos", time: "Hoy", tone: "bg-positive-50 text-positive-700", iconName: "circle-check-big", href: "#/director/asistencia" });
   }
 
   const alertTotal = (todayTotals.falta || 0) + coursesWithoutAttendance + riskTotal + pendingGrades;
@@ -332,7 +332,7 @@ export function DirectorDashboard() {
         ${directorCard("Asistencia en los últimos 7 días registrados", `
           <div class="overflow-x-auto" data-director-trend-chart>${trendChart(initialTrendPoints())}</div>
           <div class="mt-3 grid grid-cols-2 gap-y-3 border-t border-slate-100 pt-3 text-center text-xs text-slate-500 sm:grid-cols-4">
-            <span>Presentes<strong class="mt-1 block text-sm font-semibold text-school-green" data-director-week-presentes>0</strong></span>
+            <span>Presentes<strong class="mt-1 block text-sm font-semibold text-positive-700" data-director-week-presentes>0</strong></span>
             <span>Atrasos<strong class="mt-1 block text-sm font-semibold text-amber-600" data-director-week-atrasos>0</strong></span>
             <span>Licencias<strong class="mt-1 block text-sm font-semibold text-blue-600" data-director-week-permisos>0</strong></span>
             <span>Faltas<strong class="mt-1 block text-sm font-semibold text-red-600" data-director-week-faltas>0</strong></span>
@@ -400,7 +400,7 @@ function renderSnapshot(root, snapshot) {
   replaceStat(root, "estudiantes", directorStat("Estudiantes", snapshot.studentsCount, "Activos", "users", "bg-school-green text-white"));
   replaceStat(root, "docentes", directorStat("Docentes", snapshot.teachersCount, "Activos", "graduation-cap", "bg-school-green text-white"));
   replaceStat(root, "asistencia", directorStat("Asistencia hoy", `${snapshot.todayPercent}%`, snapshot.todayCount ? `${snapshot.todayCount} registros` : "Sin registros", "circle-check-big", "bg-school-gold text-white"));
-  replaceStat(root, "alertas", directorStat("Alertas", snapshot.alertTotal, snapshot.alertTotal ? "Requieren atención" : "Sin alertas", "triangle-alert", snapshot.alertTotal ? "bg-red-500 text-white" : "bg-school-green text-white"));
+  replaceStat(root, "alertas", directorStat("Alertas", snapshot.alertTotal, snapshot.alertTotal ? "Requieren atención" : "Sin alertas", "triangle-alert", snapshot.alertTotal ? "bg-red-500 text-white" : "bg-positive-600 text-white"));
   setText(root, "[data-director-week-presentes]", snapshot.weekTotals.presente || 0);
   setText(root, "[data-director-week-atrasos]", snapshot.weekTotals.atraso || 0);
   setText(root, "[data-director-week-permisos]", snapshot.weekTotals.permiso || 0);
@@ -449,7 +449,7 @@ async function refreshDashboard(root, force = true) {
     if (!root.isConnected || key !== dashboardCacheKey() || revision !== revisionCachePrivada()) return;
     dashboardCache.write(key, snapshot);
     renderSnapshot(root, snapshot);
-    setStatus(root, "Datos actualizados", "text-school-green");
+    setStatus(root, "Datos actualizados", "text-positive-700");
   } catch (error) {
     console.warn("No se pudo cargar el dashboard del director", error);
     if (root.isConnected) setStatus(root, "No se pudieron actualizar los datos.", "text-red-600");

@@ -623,7 +623,7 @@ async function renderTasksContent(context, loaders, container, request) {
                 </label>
                 <div class="rounded-3xl border border-slate-200 bg-white p-4 text-center">
                   <p class="text-xs font-black uppercase tracking-[.14em] text-slate-400">Nota final</p>
-                  <p class="mt-2 text-4xl font-black ${Number(currentResult?.nota || 0) <= 50 ? "text-red-600" : "text-green-700"}" data-guided-grade-final>${currentResult?.nota ?? "-"}</p>
+                  <p class="mt-2 text-4xl font-black ${Number(currentResult?.nota || 0) <= 50 ? "text-red-600" : "text-positive-700"}" data-guided-grade-final>${currentResult?.nota ?? "-"}</p>
                 </div>
               </div>
               ${(Number(activity.maximo || 100) <= 20) ? `
@@ -1120,7 +1120,7 @@ async function renderTasksContent(context, loaders, container, request) {
     const final = container.querySelector("[data-guided-grade-final]");
     if (final) {
       final.textContent = result?.nota ?? "-";
-      final.className = `mt-2 text-4xl font-black ${Number(result?.nota || 0) <= 50 ? "text-red-600" : "text-green-700"}`;
+      final.className = `mt-2 text-4xl font-black ${Number(result?.nota || 0) <= 50 ? "text-red-600" : "text-positive-700"}`;
     }
   });
   container.querySelector("[data-save-guided-grade]")?.addEventListener("click", async (buttonEvent) => {

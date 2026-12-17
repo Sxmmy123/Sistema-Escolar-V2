@@ -30,7 +30,7 @@ export function animarSelectorAlumnosInicial(host, trigger, reverse = false) {
     }));
     const delay = reverse ? 360 : 0;
     animate(dialog, reverse ? [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-8px)" }] : [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 180, delay });
-    animate(backdrop, reverse ? [{ backgroundColor: "#14261fb3" }, { backgroundColor: "#14261f00" }] : [{ backgroundColor: "#14261f00" }, { backgroundColor: "#14261fb3" }], { duration: 180, delay });
+    animate(backdrop, reverse ? [{ backgroundColor: "#142034b3" }, { backgroundColor: "#14203400" }] : [{ backgroundColor: "#14203400" }, { backgroundColor: "#142034b3" }], { duration: 180, delay });
   } catch {
     cancel();
     return quiet();

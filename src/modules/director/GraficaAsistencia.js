@@ -63,7 +63,7 @@ export async function mostrarGrafica(contenedor, puntos) {
     chart = echarts.init(panel, null, { renderer: "svg" });
     const pintar = () => {
       const estilo = getComputedStyle(panel);
-      const marca = estilo.getPropertyValue("--school-primary").trim() || "#0f766e";
+      const marca = estilo.getPropertyValue("--school-primary").trim() || "#2855d9";
       const oscuro = document.documentElement.classList.contains("dark") ||
         document.documentElement.dataset.theme === "dark";
       const animar = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,7 +73,7 @@ export async function mostrarGrafica(contenedor, puntos) {
     tema = new MutationObserver(() => {
       if (panel.isConnected) pintar();
     });
-    tema.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    tema.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style"] });
     observador = new ResizeObserver(() => {
       if (!panel.isConnected) { tema.disconnect(); observador.disconnect(); chart.dispose(); return; }
       chart.resize();

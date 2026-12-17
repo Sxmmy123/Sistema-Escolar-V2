@@ -31,13 +31,13 @@ export function PanelInicial(state) {
   const nextDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
   const nextLabel = todayIndex >= 1 && todayIndex <= 4 ? "Manana" : "Proximo dia de clases";
   const metrics = [
-    [course.multigrado ? "Grupo multigrado" : "Cursos asignados", course.multigrado ? 1 : state.context.courses.length, "graduation-cap", "blue"],
-    [course.multigrado ? "Estudiantes del grupo" : "Estudiantes del curso", students?.length ?? "—", "users", "green"],
-    ["Registros del trimestre", records ? records.filter((item) => ["observacion", "actividad", "diario"].includes(item.tipo)).length : "—", "notebook-pen", "amber"],
-    ["Notas de bitacora", records ? records.filter((item) => ["bitacora", "semanal"].includes(item.tipo)).length : "—", "book-open-text", "violet"]
+    [course.multigrado ? "Grupo multigrado" : "Cursos asignados", course.multigrado ? 1 : state.context.courses.length, "graduation-cap"],
+    [course.multigrado ? "Estudiantes del grupo" : "Estudiantes del curso", students?.length ?? "—", "users"],
+    ["Registros del trimestre", records ? records.filter((item) => ["observacion", "actividad", "diario"].includes(item.tipo)).length : "—", "notebook-pen"],
+    ["Notas de bitacora", records ? records.filter((item) => ["bitacora", "semanal"].includes(item.tipo)).length : "—", "book-open-text"]
   ];
   return paginaInicial(state, "Panel docente", `
-    <div class="initial-metrics initial-panel-metrics">${metrics.map(([label, value, symbol, color]) => `<article><span class="initial-metric-icon ${color}">${icon(symbol)}</span><div><strong>${e(value)}</strong><p>${e(label)}</p></div></article>`).join("")}</div>
+    <div class="initial-metrics initial-panel-metrics">${metrics.map(([label, value, symbol]) => `<article><span class="initial-metric-icon">${icon(symbol)}</span><div><strong>${e(value)}</strong><p>${e(label)}</p></div></article>`).join("")}</div>
     <div class="initial-panel-grid">
       <section class="initial-section"><div class="initial-section-title"><h2>${icon("calendar-days")}Hoy</h2><a href="#/docente/horario">Ver horario ${icon("arrow-right")}</a></div>${listaClases(schedule, state.date, course)}</section>
       <section class="initial-section"><div class="initial-section-title"><h2>${icon("calendar-range")}${nextLabel}</h2></div>${listaClases(schedule, nextDate, course)}</section>

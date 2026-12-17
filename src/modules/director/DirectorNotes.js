@@ -73,7 +73,7 @@ function percentageLabel(value) {
 function performanceTone(value) {
   if (value < 60) return { text: "text-red-600", bar: "bg-red-500", soft: "bg-red-50" };
   if (value < 80) return { text: "text-amber-700", bar: "bg-amber-400", soft: "bg-amber-50" };
-  return { text: "text-emerald-700", bar: "bg-emerald-500", soft: "bg-emerald-50" };
+  return { text: "text-positive-700", bar: "bg-positive-500", soft: "bg-positive-50" };
 }
 
 function studentStatusStrip(rows, valueForRow, { courseId = "", subjectId = "", originView = "school" } = {}) {
@@ -101,7 +101,7 @@ function studentStatusStrip(rows, valueForRow, { courseId = "", subjectId = "", 
           const name = row.student?.nombre || "Estudiante";
           const state = !value ? "Sin datos" : value < notesState.threshold ? `Debajo de ${notesState.threshold}` : `Alcanza ${notesState.threshold}`;
           const label = `N. ${position} · ${name} · ${value ? `${value} sobre 100` : "Sin nota"} · ${state}`;
-          const color = !value ? "bg-slate-300" : value < notesState.threshold ? "bg-red-500" : "bg-emerald-500";
+          const color = !value ? "bg-slate-300" : value < notesState.threshold ? "bg-red-500" : "bg-positive-500";
           const edge = position <= 2 ? "left-0" : position >= entries.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2";
           return `
             <button type="button" data-director-note-segment-student="${escapeDirectorHtml(row.student.id)}" data-director-note-segment-course="${courseId}" data-director-note-segment-subject="${subjectId}" data-director-note-segment-view="${originView}" class="group/segment relative h-8 min-w-0 rounded-md text-[11px] font-semibold tabular-nums text-slate-950 ${color} transition hover:brightness-90 focus:z-20 focus:outline-none focus:ring-2 focus:ring-school-green focus:ring-offset-1" aria-label="${escapeDirectorHtml(label)}">
@@ -195,7 +195,7 @@ function scoreClass(value) {
   if (!value) return "text-slate-400";
   if (value < notesState.threshold) return "bg-red-50 text-red-700";
   if (value < 80) return "bg-amber-50 text-amber-800";
-  return "bg-green-50 text-school-green";
+  return "bg-positive-50 text-positive-700";
 }
 
 function score(value, pending = false) {
@@ -289,8 +289,8 @@ function schoolOverview(courses) {
         <div class="min-w-0">
           ${thresholdControl()}
           <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs font-medium text-slate-600">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="flex gap-0.5"><span class="h-2.5 w-1.5 rounded-sm bg-emerald-500"></span><span class="h-2.5 w-1.5 rounded-sm bg-red-500"></span></span>1 bloque = 1 alumno</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>Alcanza la nota</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="flex gap-0.5"><span class="h-2.5 w-1.5 rounded-sm bg-positive-500"></span><span class="h-2.5 w-1.5 rounded-sm bg-red-500"></span></span>1 bloque = 1 alumno</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-positive-500"></span>Alcanza la nota</span>
             <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-red-500"></span>Debajo de la nota</span>
             <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-slate-300"></span>Sin datos</span>
           </div>
@@ -335,8 +335,8 @@ function subjectPerformance(courseView) {
         <div class="min-w-0">
           ${thresholdControl()}
           <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs font-medium text-slate-600">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="flex gap-0.5"><span class="h-2.5 w-1.5 rounded-sm bg-emerald-500"></span><span class="h-2.5 w-1.5 rounded-sm bg-red-500"></span></span>1 bloque = 1 alumno</span>
-            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>Alcanza</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700"><span class="flex gap-0.5"><span class="h-2.5 w-1.5 rounded-sm bg-positive-500"></span><span class="h-2.5 w-1.5 rounded-sm bg-red-500"></span></span>1 bloque = 1 alumno</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-positive-500"></span>Alcanza</span>
             <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-red-500"></span>Debajo</span>
             <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-slate-300"></span>Sin datos</span>
           </div>
@@ -410,7 +410,7 @@ function subjectStudentPerformance(courseView, subject) {
         ${rows.length ? rows.map((row) => {
           const reachedMinimum = row.value >= notesState.threshold;
           const tone = !row.value ? { text: "text-slate-500", bar: "bg-slate-300", soft: "bg-slate-100" } : reachedMinimum
-            ? row.value >= 80 ? { text: "text-emerald-700", bar: "bg-emerald-500", soft: "bg-emerald-50" } : { text: "text-amber-700", bar: "bg-amber-400", soft: "bg-amber-50" }
+            ? row.value >= 80 ? { text: "text-positive-700", bar: "bg-positive-500", soft: "bg-positive-50" } : { text: "text-amber-700", bar: "bg-amber-400", soft: "bg-amber-50" }
             : { text: "text-red-600", bar: "bg-red-500", soft: "bg-red-50" };
           return `
             <button type="button" data-director-note-student="${escapeDirectorHtml(row.student.id)}" class="block w-full bg-white px-3 py-3 text-left transition hover:bg-green-50/40 sm:grid sm:grid-cols-[minmax(135px,1.25fr)_100px_minmax(125px,1.5fr)_86px] sm:items-center sm:gap-3 sm:px-4 sm:py-2.5">

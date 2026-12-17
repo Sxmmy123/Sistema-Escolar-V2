@@ -230,14 +230,14 @@ export function printDocument(payload, subjects) {
           .group { padding: 3px 0; font-weight: 700; color: #111; }
           .group > span { display: block; white-space: nowrap; }
           .ser-group, .ser-col { background: #fff; }
-          .saber-group { background: #f8dfc2; }
-          .saber-col { background: #fff7ed; }
-          .hacer-group { background: #fbe0cf; }
+          .saber-group { background: ${marca.tonos.medio}; }
+          .saber-col { background: ${marca.tonos.fila}; }
+          .hacer-group { background: ${marca.tonos.suave}; }
           .hacer-col { background: #fff; }
-          .auto-group, .auto-col { background: #fde7a8; }
-          .final-group, .final-col { background: #dff2c6; }
-          .total-col { background: #f8dfc2; }
-          .status-col { background: #e7f2ff; }
+          .auto-group, .auto-col { background: ${marca.tonos.medio}; }
+          .final-group, .final-col { background: ${marca.tonos.fuerte}; }
+          .total-col { background: ${marca.tonos.medio}; }
+          .status-col { background: ${marca.tonos.suave}; }
           .section-start { border-left-width: 2px; }
           .vertical { height: 110px; padding: 2px 0; }
           .vertical-text {
@@ -257,12 +257,12 @@ export function printDocument(payload, subjects) {
           .col-header { font-size: calc(8px + var(--print-font-increase)); font-weight: 700; background: #fff; }
           .student-name { --print-font-increase: 1pt; text-align: left; white-space: nowrap; font-size: calc(8.4px + var(--print-font-increase)); font-weight: 400; }
           .low-note { color: #d91f26; }
-          .score { background: #fef3c7; }
-          .total-score { background: #fde8d1; }
-          .final-ok { background: #e7f7df; color: #111; }
+          .score { background: ${marca.tonos.fila}; }
+          .total-score { background: ${marca.tonos.suave}; }
+          .final-ok { background: ${marca.tonos.medio}; color: #111; }
           .final-low { background: #fde7e7; color: #d91f26; }
-          .status-ok { background: #edf8ff; color: #166534; font-size: 7.3pt; }
-          .status-low { background: #edf8ff; color: #d91f26; font-size: 7.3pt; font-weight: 700; }
+          .status-ok { background: ${marca.tonos.fila}; color: ${marca.tonos.texto}; font-size: 7.3pt; }
+          .status-low { background: ${marca.tonos.fila}; color: #d91f26; font-size: 7.3pt; font-weight: 700; }
           .grade-scale-note { margin: 6px 0 0; font-size: 7.3pt; flex-shrink: 0; }
           .signatures { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 34px; padding: 24px 34px 0; text-align: center; font-size: calc(7.5px + var(--print-font-increase)); break-inside: avoid; flex-shrink: 0; }
           .signatures span { display: block; border-top: 1px solid #111; margin: 0 auto 2px; width: 145px; }

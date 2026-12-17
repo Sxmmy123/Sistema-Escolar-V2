@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="100%" height="100%" fill="none" stroke="#89ace5" stroke-width="2.6"
+     stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    .franjas { display: none }
+    @media (max-width: 880px) {
+      .franjas { display: inline }
+      .laterales { display: none }
+    }
+  </style>
+  <defs>
+    <g id="libro">
+      <path fill="#cedffb" d="M-55-31q27-5 55 7 28-12 55-7v68q-25-4-47 3-8 7-16 0-22-7-47-3Z"/>
+      <path fill="#fff" d="M0-28q-18-12-48-10v67q27-2 48 8 21-10 48-8v-67Q18-40 0-28Z"/>
+      <path d="M0-28v65"/>
+      <path stroke="#aec9ef" stroke-width="2.2"
+            d="M-37-21q14 0 25 5m-25 7q14 0 25 5m-25 7q9 0 17 2m32-9q11-5 25-5M12 8q11-5 25-5M12 20q5-3 15-4"/>
+      <path fill="#ffda8a" stroke="#eebc63" stroke-width="2" d="M23-36v19l6-5 6 3v-19Z"/>
+    </g>
+
+    <g id="avion">
+      <path fill="#fff" d="M-38-7 37-30 8 34-7 16-21 24-19 2Z"/>
+      <path fill="#c4dbff" d="M-19 2 37-30-13 9-7 16-21 24Z"/>
+      <path fill="#deebff" d="M-13 9 37-30 8 34Z"/>
+      <path d="M-13 9-21 24"/>
+    </g>
+
+    <g id="lapiz">
+      <path fill="#fff" d="M-54 0-33-11h78a7 7 0 0 1 7 7v8a7 7 0 0 1-7 7h-78Z"/>
+      <path fill="#c6ddff" d="M-32-11h60v22h-60l4-6-4-5 4-5Z"/>
+      <path fill="#fff" d="M-28-5h56V5h-56l-4-5Z" stroke-width="2"/>
+      <path fill="#ffdf9b" d="M37-11h8a7 7 0 0 1 7 7v8a7 7 0 0 1-7 7h-8Z"/>
+      <path d="M-44-5V5"/>
+    </g>
+
+    <g id="asistencia">
+      <rect x="-40" y="-47" width="80" height="98" rx="10" fill="#cedefa"/>
+      <rect x="-32" y="-39" width="64" height="82" rx="4" fill="#fff" stroke-width="2.1"/>
+      <path fill="#e3efff" d="M-18-43q0-5 5-5h5a8 8 0 0 1 16 0h5q5 0 5 5v9h-36Z"/>
+      <circle cy="-48" r="2" fill="#89ace5" stroke="none"/>
+      <path d="m-21-15 4 4 8-10m-12 26 4 4 8-10"/>
+      <rect x="-21" y="21" width="11" height="11" rx="2" stroke="#adc6ec" stroke-width="2"/>
+      <path stroke="#adc6ec" d="M1-16h20M1 5h20M1 26h14"/>
+    </g>
+
+    <g id="escuadra">
+      <path fill="#e4efff" fill-rule="evenodd" d="M-36-41q0-6 5-1l72 72q5 5-2 5h-70q-5 0-5-5Zm16 33v27H7Z"/>
+      <path stroke-width="2" d="M-26 29v6m10-4v4m10-6v6m10-4v4m10-6v6m10-4v4M-36-25h5m-5 11h7m-7 11h5m-5 11h7m-7 11h5"/>
+    </g>
+
+    <g id="libros">
+      <path fill="#c5dcff" d="M48 12h-90a12 12 0 0 0 0 24h90Z"/>
+      <path fill="#fff" d="M48 16h-88a8 8 0 0 0 0 16h88q-5-8 0-16Z" stroke-width="2"/>
+      <path fill="#eff6ff" d="M-42-12h87a12 12 0 0 1 0 24h-87Z"/>
+      <path fill="#fff" d="M-42-8h85a8 8 0 0 1 0 16h-85q5-8 0-16Z" stroke-width="2"/>
+      <path fill="#c5dcff" d="M43-36h-81a12 12 0 0 0 0 24h81Z"/>
+      <path fill="#fff" d="M43-32h-79a8 8 0 0 0 0 16h79q-5-8 0-16Z" stroke-width="2"/>
+      <path stroke="#adc6ec" stroke-width="2" d="M-32-24H2m15 24h21m-51 24h42"/>
+      <path fill="#ffda8a" stroke="#eebc63" stroke-width="2" d="M11-24h12v21l-6-5-6 5Z"/>
+    </g>
+
+    <path id="brillo" stroke="#eebb68" fill="#ffdd99" stroke-width="1.8"
+          d="M0-12Q1-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12Z"/>
+    <path id="suma" d="M-7 0H7M0-7V7"/>
+    <circle id="circulo" r="4" stroke-width="2"/>
+  </defs>
+
+  <g class="laterales" opacity=".86">
+    <svg width="32%" height="100%" viewBox="0 0 440 720">
+      <use xlink:href="#libro" transform="translate(205 150) rotate(-12)"/>
+      <use xlink:href="#brillo" transform="translate(277 99) scale(.92)"/>
+      <use xlink:href="#suma" transform="translate(83 226) rotate(18) scale(.8)"/>
+      <use xlink:href="#circulo" transform="translate(342 228)"/>
+      <path stroke-dasharray="5 8" stroke-width="2.3"
+            d="M-10 370C36 335 88 347 134 386S228 407 211 376C193 344 151 369 173 395S239 397 285 352"/>
+      <use xlink:href="#avion" transform="translate(320 322) rotate(7) scale(.93)"/>
+      <use xlink:href="#brillo" transform="translate(100 455) scale(.62)"/>
+      <use xlink:href="#lapiz" transform="translate(192 557) rotate(-42)"/>
+      <path stroke-width="2.2" d="M143 599c-14-3-42-1-37 7 6 9 71-4 69 7-1 6-29 6-26 12 1 3 14 1 23 2"/>
+      <use xlink:href="#suma" transform="translate(309 597) rotate(-12)"/>
+      <use xlink:href="#circulo" transform="translate(53 632) scale(.75)"/>
+    </svg>
+    <svg x="68%" width="32%" height="100%" viewBox="0 0 440 720">
+      <use xlink:href="#asistencia" transform="translate(203 161) rotate(11)"/>
+      <use xlink:href="#suma" transform="translate(336 110) rotate(13)"/>
+      <use xlink:href="#brillo" transform="translate(129 208) scale(.74)"/>
+      <use xlink:href="#circulo" transform="translate(287 269)"/>
+      <use xlink:href="#escuadra" transform="translate(300 379) rotate(-16)"/>
+      <use xlink:href="#suma" transform="translate(111 389) rotate(30) scale(.84)"/>
+      <use xlink:href="#circulo" transform="translate(394 486) scale(.77)"/>
+      <use xlink:href="#libros" transform="translate(172 558) rotate(8)"/>
+      <use xlink:href="#brillo" transform="translate(241 514)"/>
+      <use xlink:href="#brillo" transform="translate(259 535) scale(.53)"/>
+      <path d="M308 627h17m-17 8h17" transform="rotate(-17 316 630)"/>
+    </svg>
+  </g>
+
+  <g class="franjas" opacity=".9">
+    <svg width="100%" height="16%" viewBox="0 0 400 128">
+      <use xlink:href="#libro" transform="translate(65 64) rotate(-12) scale(.61)"/>
+      <use xlink:href="#brillo" transform="translate(109 35) scale(.6)"/>
+      <path stroke-dasharray="4 6" stroke-width="1.8"
+            d="M124 77C155 86 180 43 215 48S232 95 208 78C191 67 210 47 228 62S270 98 304 72"/>
+      <use xlink:href="#avion" transform="translate(334 56) rotate(7) scale(.71)"/>
+    </svg>
+    <svg y="84%" width="100%" height="16%" viewBox="0 0 400 128">
+      <use xlink:href="#lapiz" transform="translate(80 63) rotate(-35) scale(.68)"/>
+      <path stroke-width="1.7" d="M47 86c-6 0-15 1-12 5s38-2 37 4q0 3-12 4"/>
+      <use xlink:href="#suma" transform="translate(153 55) rotate(13) scale(.62)"/>
+      <use xlink:href="#circulo" transform="translate(230 81) scale(.69)"/>
+      <use xlink:href="#libros" transform="translate(312 63) rotate(8) scale(.66)"/>
+      <use xlink:href="#brillo" transform="translate(359 37) scale(.65)"/>
+    </svg>
+  </g>
+</svg>

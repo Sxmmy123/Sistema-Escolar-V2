@@ -240,7 +240,7 @@ function fillPanel(data) {
   if (missing) {
     missing.innerHTML = data.missing.length
       ? data.missing.map((activity) => activityRow(activity, "red")).join("")
-      : `<p class="rounded-xl bg-green-50 px-3 py-2 text-xs font-medium text-green-700">No hay actividades no presentadas.</p>`;
+      : `<p class="rounded-xl bg-positive-50 px-3 py-2 text-xs font-medium text-positive-700">No hay actividades no presentadas.</p>`;
   }
 }
 

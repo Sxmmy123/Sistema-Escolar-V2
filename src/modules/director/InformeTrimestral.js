@@ -49,10 +49,11 @@ export function impresionTrimestral(datos) {
       th,td{padding:3mm 1mm;text-align:center;border-bottom:1px solid #bbc5d2}
       th:first-child,td:first-child{text-align:left}
       th{font-weight:600}
+      tbody tr:nth-child(even){background:${marca.tonos.fila};print-color-adjust:exact;-webkit-print-color-adjust:exact}
       tr{break-inside:avoid}
       article{display:flex;gap:5mm;margin:4mm 0 6mm}
       article span{flex:1}
-      article b{display:block;font-size:14pt}
+      article b{display:block;font-size:14pt;color:${marca.tonos.texto}}
       p{font-size:9pt;color:#445068}
       footer{margin:25mm auto 0;width:80mm;border-top:1px solid #111;text-align:center;break-inside:avoid;overflow-wrap:anywhere}
       @media screen{body{padding:8mm}}

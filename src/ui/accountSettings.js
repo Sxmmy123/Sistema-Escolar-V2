@@ -28,7 +28,7 @@ export function bindAccountSettings({ root = document, signal, beforeOpen = () =
   const showStatus = (message, error = false) => {
     if (!status) return;
     status.textContent = message;
-    status.className = `mx-5 mb-5 rounded-lg border px-4 py-3 text-sm ${message ? error ? "border-red-200 bg-red-50 text-red-700" : "border-green-200 bg-green-50 text-green-700" : "hidden"}`;
+    status.className = `mx-5 mb-5 rounded-lg border px-4 py-3 text-sm ${message ? error ? "border-red-200 bg-red-50 text-red-700" : "border-positive-200 bg-positive-50 text-positive-700" : "hidden"}`;
   };
   const showPassword = (button, visible) => {
     const input = modal.querySelector(`#${button.dataset.accountTogglePassword}`);

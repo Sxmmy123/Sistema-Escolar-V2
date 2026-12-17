@@ -30,7 +30,7 @@ export function documentoInformesCursoInicial({ rows, course, year, teacher, col
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informes trimestrales - ${e(course.nombre)}</title><style>
 ${page.pagina}
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;color:#172d21;margin:0;font-size:10pt;line-height:1.5}
+body{font-family:Arial,sans-serif;color:#172033;margin:0;font-size:10pt;line-height:1.5}
 header{display:flex;align-items:center;justify-content:center;gap:4mm;text-align:center;margin-bottom:14px;border-bottom:1mm solid ${marca.color};padding-bottom:2.5mm}
 header img{width:18mm;height:18mm;object-fit:contain;flex-shrink:0}
 header div{min-width:0;overflow-wrap:anywhere}
@@ -40,10 +40,10 @@ header p{margin:3px 0}
 .context{display:flex;justify-content:space-between;gap:16px;margin:12px 0 0}
 table{width:100%;table-layout:fixed;border-collapse:collapse}
 col.number{width:4%}col.student{width:15%}col.term{width:27%}
-th,td{border:1px solid #617167;padding:8px;vertical-align:top;overflow-wrap:anywhere}
+th,td{border:1px solid #606c80;padding:8px;vertical-align:top;overflow-wrap:anywhere}
 /* El espacio vertical se repite dentro de la tabla, sin fecha ni URL del navegador. */
 thead{display:table-header-group}
-thead th{background:#edf3ee;text-align:center;font-size:10pt}
+thead th{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:${marca.tonos.suave};text-align:center;font-size:10pt}
 thead .report-heading{border:0;padding:20mm 0 14px;background:#fff;font-weight:400}
 tfoot{display:table-footer-group}
 tfoot td{height:20mm;padding:0;border:0}
@@ -53,11 +53,11 @@ tbody th{font-weight:400;text-align:left}
 tr{break-inside:avoid;page-break-inside:avoid}
 tbody tr:nth-last-child(2){break-after:avoid;page-break-after:avoid}
 .report-value{white-space:pre-wrap;text-align:justify;text-align-last:left;hyphens:auto}
-.pending{color:#7d877f}
+.pending{color:#64748b}
 .report-number{text-align:center;vertical-align:middle;padding-inline:4px}
 .signature-cell{border:0;padding:0}
 footer{margin-top:36px;text-align:center;break-inside:avoid}
-footer span{display:inline-block;border-top:1px solid #617167;padding:7px 36px}
+footer span{display:inline-block;border-top:1px solid #606c80;padding:7px 36px}
 @media screen{body{width:215.9mm;padding:${page.margen};margin:auto}}
 </style></head><body><table><colgroup><col class="number"><col class="student">${trimestresInicial.map(() => '<col class="term">').join("")}</colgroup><thead><tr><td class="report-heading" colspan="5"><header>${marca.imagen}<div><p>${marca.nombre}</p><h1>Informe trimestral cualitativo</h1><p>Educacion Inicial en Familia Comunitaria</p></div></header><div class="context"><span>Curso: ${e(course.nombre)}</span><span>Gestion: ${e(year)}</span></div></td></tr><tr><th scope="col">N</th><th scope="col">Apellidos y nombres</th>${trimestresInicial.map((term) => `<th scope="col">${e(term.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(({ student, informes }, index) => `<tr><td class="report-number">${index + 1}</td><th scope="row" class="report-student" aria-label="${e(student.nombre)}">${nombreEnLineas(student.nombre)}</th>${trimestresInicial.map((term) => `<td class="report-value${informes[term.id] ? "" : " pending"}">${e(informes[term.id] || "Pendiente")}</td>`).join("")}</tr>`).join("")}<tr><td class="signature-cell" colspan="5"><footer><span>${e(teacher)}<br>Docente</span></footer></td></tr></tbody><tfoot><tr><td colspan="5" aria-hidden="true"></td></tr></tfoot></table></body></html>`;
 }

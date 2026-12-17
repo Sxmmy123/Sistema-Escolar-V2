@@ -111,7 +111,7 @@ function renderBulletinTable({ course, students, snapshotsByTerm, cacheMetas }) 
         <td class="sticky left-0 z-10 border-r border-slate-200 bg-white px-1 py-1.5 text-center text-[10px] font-semibold text-school-green">${index + 1}</td>
         <td class="sticky left-8 z-10 min-w-48 border-r border-slate-200 bg-white px-2 py-1.5 text-left text-[10px] font-normal uppercase text-slate-800">${escapeHtml(student.nombre)}</td>
         ${termCells}
-        <td class="border-l border-slate-200 px-2 py-1.5 text-center text-[11px] font-semibold ${annualAverage !== "" && annualAverage <= 50 ? "bg-red-50 text-red-700" : annualAverage !== "" ? "bg-green-50 text-green-800" : "bg-slate-50 text-slate-400"}">${annualAverage || "-"}</td>
+        <td class="border-l border-slate-200 px-2 py-1.5 text-center text-[11px] font-semibold ${annualAverage !== "" && annualAverage <= 50 ? "bg-red-50 text-red-700" : annualAverage !== "" ? "bg-positive-50 text-positive-800" : "bg-slate-50 text-slate-400"}">${annualAverage || "-"}</td>
       </tr>
     `;
   }).join("");

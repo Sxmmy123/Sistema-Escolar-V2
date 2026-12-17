@@ -38,7 +38,7 @@ function noticeStatus(message, error = false) {
   if (!status) return;
   status.textContent = message;
   status.hidden = !message;
-  status.className = `mt-3 text-xs ${error ? "text-red-700" : "text-school-green"}`;
+  status.className = `mt-3 text-xs ${error ? "text-red-700" : "text-positive-700"}`;
 }
 
 async function refreshCommunications(signal, load = listActiveCommunications) {

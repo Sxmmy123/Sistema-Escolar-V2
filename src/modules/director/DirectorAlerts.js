@@ -190,7 +190,7 @@ function renderAlerts(snapshot) {
     <div>${items.map(alertItem).join("")}</div>
   ` : `
     <div class="grid min-h-40 place-items-center p-5 text-center">
-      <div><span class="mx-auto grid h-10 w-10 place-items-center rounded-lg bg-green-50 text-school-green">${icon("circle-check-big", "h-5 w-5")}</span><p class="mt-3 text-sm font-semibold text-slate-900">No hay avisos nuevos</p><p class="mt-1 text-[11px] leading-4 text-slate-500">Los avisos que ya abriste no se vuelven a mostrar.</p></div>
+      <div><span class="mx-auto grid h-10 w-10 place-items-center rounded-lg bg-positive-50 text-positive-700">${icon("circle-check-big", "h-5 w-5")}</span><p class="mt-3 text-sm font-semibold text-slate-900">No hay avisos nuevos</p><p class="mt-1 text-[11px] leading-4 text-slate-500">Los avisos que ya abriste no se vuelven a mostrar.</p></div>
     </div>
   `;
   refreshDirectorIcons();

@@ -2,13 +2,14 @@ import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {LoaderCircle} from "lucide-react";
 import {signInWithEmailAndPassword,signOut,type User} from "firebase/auth";
-import {doc,getDocFromServer} from "firebase/firestore";
+import {doc,getDocFromServer,onSnapshot} from "firebase/firestore";
 import {auth,firestore} from "./firebase/client.js";
 import {ADMIN_USER} from "./firebase/config.js";
 import {authEmailForLogin} from "./services/users.js";
 import {limpiarDatosPrivados} from "./services/cachePrivada.js";
 import {registerServiceWorker} from "./pwa/registerServiceWorker.js";
 import {colegioActual,seleccionarColegio} from "./escuela/contexto.js";
+import {leerPerfil} from "./escuela/horarioColegio.js";
 import {mensaje} from "./escuela/datos";
 import {correoDeAcceso,destinoCuenta} from "./escuela/acceso";
 import {AccesoPortal} from "./escuela/AccesoPortal";
@@ -26,7 +27,9 @@ const root=createRoot(document.getElementById("portal")!);
 let inicio=sessionStorage.getItem("errorV2")||"";
 sessionStorage.removeItem("errorV2");
 
+let detenerIdentidad:(()=>void)|undefined;
 function limpiarSesion(){
+  detenerIdentidad?.();detenerIdentidad=undefined;
   client.clear();
   limpiarDatosPrivados();
   seleccionarColegio(null);
@@ -60,7 +63,29 @@ async function entrar(user:User, seleccionAnterior=""){
     if(plataforma)return lista();
     throw Error("No se encontró el colegio asignado.");
   }
-  seleccionarColegio({...school.data(),id});
+  const perfil=await leerPerfil(school,!plataforma);
+  if(auth.currentUser?.uid!==user.uid)throw Error("Tu sesión ha cambiado.");
+  seleccionarColegio(perfil);
+  // Una modificación de identidad se refleja sin reiniciar una planilla abierta.
+  detenerIdentidad?.();
+  let revision=0;
+  let fecha=school.get("updatedAt");
+  detenerIdentidad=onSnapshot(school.ref,snap=>{
+    const actual=colegioActual();
+    if(!snap.exists()||snap.metadata.fromCache||actual.id!==id||auth.currentUser?.uid!==user.uid)return;
+    const {nombre,color,escudo,updatedAt}=snap.data();
+    if(nombre!==actual.nombre||color!==actual.color||escudo!==actual.escudo)
+      seleccionarColegio({...actual,nombre,color,escudo});
+    if(!updatedAt||fecha?.isEqual?.(updatedAt))return;
+    const version=++revision;
+    // Al volver a Horarios se utilizan las filas nuevas, sin descartar la edición en curso.
+    leerPerfil(snap,!plataforma).then(nuevo=>{
+      if(version!==revision||colegioActual().id!==id||auth.currentUser?.uid!==user.uid)return;
+      const {horasInicial,horasPrimaria,recreoDespues}=nuevo;
+      seleccionarColegio({...colegioActual(),horasInicial,horasPrimaria,recreoDespues});
+      fecha=updatedAt;
+    }).catch(()=>{ /* El horario completo se comprobará al volver a entrar. */ });
+  },()=>{ /* Se conserva la identidad que ya se verificó al iniciar sesión. */ });
   await import("./main.js");
   root.unmount();
 }

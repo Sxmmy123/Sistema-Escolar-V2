@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Printer, RefreshCw } from "lucide-react";
 import { Button } from "../../components/ui/button";
-import { colegioActual } from "../../escuela/contexto.js";
+import { colegioActual, logoColegio } from "../../escuela/contexto.js";
 import { direccion } from "../../services/directorData.js";
 import { informeTrimestral, impresionTrimestral, notaTrimestral } from "./InformeTrimestral.js";
 
@@ -18,10 +18,10 @@ export function VistaPrevia({ informe }: { informe: Informe }) {
   ];
   return <>
     <header className="flex flex-wrap items-center gap-3">
-      {colegio.escudo && <img src={colegio.escudo} alt="" className="h-14 w-14 object-contain" />}
+      <img data-escudo-colegio="" src={logoColegio()} alt="Escudo del colegio" className="h-14 w-14 object-contain" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold text-school-green">Gestión {informe.gestion} · Trimestre {informe.trimestre}</p>
-        <h2 className="break-words text-lg font-semibold text-slate-900">{colegio.nombre}</h2>
+        <h2 data-nombre-colegio="" className="break-words text-lg font-semibold text-slate-900">{colegio.nombre}</h2>
       </div>
       <p className="text-xs text-slate-500">{informe.fecha}</p>
     </header>

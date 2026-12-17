@@ -71,13 +71,42 @@ export const INITIAL_PERIODS = [
   { id: "p5", label: "5", hora: "10:55 - 11:35" }
 ];
 
-export function periodsForCourse(courseId) {
-  const initial = isQualitativeCourse(courseId) || courseId === LEGACY_INITIAL_COURSE_ID;
-  const { horasPrimaria, horasInicial } = colegioActual();
-  return aplicarHoras(initial ? INITIAL_PERIODS : PRIMARY_PERIODS, initial ? horasInicial : horasPrimaria);
+const minutos = (hora) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
+const reloj = (min) => String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0");
+
+// Las asignaciones se guardan por p1…p6. Solo se mueve el descanso, nunca una clase.
+// Cero o ausencia de la opción mantiene el horario original de dos recreos.
+export function periodosPrimaria(despues = 0, origen = PRIMARY_PERIODS) {
+  const unico = Number.isInteger(despues) && despues >= 1 && despues <= 5;
+  if (!unico && origen === PRIMARY_PERIODS) return PRIMARY_PERIODS;
+  const filas = unico ? PRIMARY_PERIODS.filter(p => !p.recreo) : PRIMARY_PERIODS;
+  if (unico) filas.splice(despues, 0, PRIMARY_PERIODS.find(p => p.id === "r1"));
+
+  // Conservar las duraciones personalizadas y los espacios entre periodos.
+  const tiempos = new Map();
+  let anterior = minutos(origen[0].hora);
+  let cursor = anterior;
+  for (const fila of origen) {
+    const [inicio, fin] = fila.hora.split(" - ").map(minutos);
+    tiempos.set(fila.id, { espera: inicio - anterior, duracion: fin - inicio });
+    anterior = fin;
+  }
+  return filas.map(fila => {
+    const [inicio, fin] = fila.hora.split(" - ").map(minutos);
+    const { espera, duracion } = tiempos.get(fila.id) ?? { espera: 0, duracion: fin - inicio };
+    const desde = cursor + espera;
+    cursor = desde + duracion;
+    if (cursor >= 24 * 60) throw Error("El horario pasaría de medianoche. Adelanta el inicio o reduce la duración de algún periodo.");
+    return { ...fila, hora: reloj(desde) + " - " + reloj(cursor) };
+  });
 }
 
-// Solo cambian los límites horarios, nunca los identificadores ni los recreos.
+export function periodsForCourse(courseId) {
+  const initial = isQualitativeCourse(courseId) || courseId === LEGACY_INITIAL_COURSE_ID;
+  const { horasPrimaria, horasInicial, recreoDespues } = colegioActual();
+  return initial ? aplicarHoras(INITIAL_PERIODS, horasInicial) : aplicarHoras(periodosPrimaria(recreoDespues), horasPrimaria);
+}
+
 // Si una edición está incompleta, conservamos el bloque original completo.
 export function aplicarHoras(periodos, horas) {
   if (!Array.isArray(horas) || horas.length !== periodos.length) return periodos;

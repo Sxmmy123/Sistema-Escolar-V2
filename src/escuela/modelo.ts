@@ -1,21 +1,33 @@
-import { PRIMARY_PERIODS, INITIAL_PERIODS } from "../data/catalog.js";
+import { PRIMARY_PERIODS, INITIAL_PERIODS, aplicarHoras, periodosPrimaria } from "../data/catalog.js";
 import { paleta } from "./contexto.js";
 
 export type Hora = {inicio:string; fin:string};
 export type Colegio = {
   id:string; nombre:string; distrito:string; director:string; turno:string;
-  color:string; multigrado:boolean; escudo:string; horasPrimaria:Hora[]; horasInicial:Hora[]
+  color:string; multigrado:boolean; escudo:string; horasPrimaria:Hora[]; horasInicial:Hora[]; recreoDespues?:number
 };
 export const niveles = {horasPrimaria:PRIMARY_PERIODS,horasInicial:INITIAL_PERIODS};
-export function horasBase(tipo:keyof typeof niveles) {
-  return niveles[tipo].map(periodo=>{
-    const [inicio, fin]=periodo.hora.split(" - ");
-    return {inicio,fin};
-  });
+export function filasNivel(tipo:keyof typeof niveles, despues=0) {
+  return tipo==="horasPrimaria"?periodosPrimaria(despues):INITIAL_PERIODS;
+}
+function extraerHoras({hora}:{hora:string}):Hora {
+  const [inicio,fin]=hora.split(" - ");
+  return {inicio,fin};
+}
+export function horasBase(tipo:keyof typeof niveles, despues=0) {
+  return filasNivel(tipo,despues).map(extraerHoras);
+}
+const posicionValida=(n:number)=>Number.isInteger(n)&&n>=0&&n<=5;
+export function cambiarRecreos(c:Colegio, despues:number) {
+  if(!posicionValida(despues))throw Error("Elige una clase entre la primera y la quinta para el recreo.");
+  const base=filasNivel("horasPrimaria",c.recreoDespues);
+  const actual=aplicarHoras(base,c.horasPrimaria);
+  if(actual===base)throw Error("Revisa las horas de Primaria antes de cambiar los recreos. Completa los periodos y evita que se crucen.");
+  return {recreoDespues:despues,horasPrimaria:periodosPrimaria(despues,actual).map(extraerHoras)};
 }
 export function borrador(base?: Colegio):Colegio {
   return {id:"",nombre:"",distrito:"",director:"",turno:"",color:paleta[0],multigrado:false,escudo:"",...base,
-    horasPrimaria:base?.horasPrimaria.length?base.horasPrimaria:horasBase("horasPrimaria"),
+    horasPrimaria:base?.horasPrimaria.length?base.horasPrimaria:horasBase("horasPrimaria",base?.recreoDespues),
     horasInicial:base?.horasInicial.length?base.horasInicial:horasBase("horasInicial")};
 }
 export const codigo=(s:string)=>s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,48).replace(/^-|-$/g,"");
@@ -25,13 +37,17 @@ export function revisar(c:Colegio):Correccion|undefined {
     return {campo:"nombre",mensaje:"Escribe el nombre del colegio."};
   if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(c.id))
     return {campo:"codigo",mensaje:"Usa letras, números y guiones en el código."};
+  if(c.recreoDespues!==undefined&&!posicionValida(c.recreoDespues))
+    return {nivel:"horasPrimaria",campo:"recreos",mensaje:"Elige uno o dos recreos para Primaria."};
   const hora=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
   for (const nivel of ["horasPrimaria","horasInicial"] as const) {
     const filas=c[nivel], grupo=nivel==="horasPrimaria"?"Primaria":"Inicial y Preinicial";
-    if(filas.length!==niveles[nivel].length)
+    const plantilla=filasNivel(nivel,c.recreoDespues);
+    if(filas.length!==plantilla.length)
       return {nivel,campo:"restaurar",mensaje:"Faltan periodos en "+grupo+". Restaura las horas de este nivel."};
-    for(const [i,{inicio,fin}] of filas.entries()){
-      const item=niveles[nivel][i];
+    for(const [i,fila] of filas.entries()){
+      const {inicio,fin}=fila??{};
+      const item=plantilla[i];
       const nombre=grupo+" · "+(item.recreo?"Recreo de la fila "+(i+1):"Clase "+item.label);
       if(!hora.test(inicio)) return {nivel,campo:"inicio-"+i,mensaje:nombre+". Completa la hora de inicio."};
       if(!hora.test(fin)||inicio>=fin)

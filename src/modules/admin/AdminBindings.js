@@ -37,7 +37,7 @@ function statusFor(form, selector, message, type = "info") {
   if (!status) return;
   const tone = type === "error"
     ? "border-red-200 bg-red-50 text-red-700"
-    : "border-green-200 bg-green-50 text-green-700";
+    : type === "success" ? "border-positive-200 bg-positive-50 text-positive-700" : "border-green-200 bg-green-50 text-green-700";
   status.className = `mt-3 rounded-lg border px-3 py-2.5 text-xs font-medium ${tone}`;
   status.textContent = message;
 }
@@ -558,7 +558,7 @@ function bindCreateForms() {
           hideFormStatus(form);
         } else {
           form.reset();
-          statusFor(form, "[data-form-status]", "Usuario creado correctamente.");
+          statusFor(form, "[data-form-status]", "Usuario creado correctamente.", "success");
         }
         await refreshUsers(role);
       } catch (error) {
@@ -678,7 +678,7 @@ async function saveClickedScheduleCell(button) {
     });
     if (state.scheduleCourseId !== courseId) return;
     if (status) {
-      status.className = "text-sm font-black text-green-700";
+      status.className = "text-sm font-black text-positive-700";
       status.textContent = subjectId ? "Materia guardada" : "Materia quitada";
     }
   } catch (error) {
@@ -797,7 +797,7 @@ function bindSchedulePage() {
       const schedules = await getAllSchedules();
       downloadJson(`horarios-${colegioActual().id}-${new Date().toISOString().slice(0, 10)}.json`, scheduleExportPayload(schedules));
       if (status) {
-        status.className = "mt-3 text-sm font-black text-green-700";
+        status.className = "mt-3 text-sm font-black text-positive-700";
         status.textContent = "Horarios exportados";
       }
     } catch (error) {
@@ -828,7 +828,7 @@ function bindSchedulePage() {
       });
       importFile.value = "";
       if (status) {
-        status.className = "mt-3 text-sm font-black text-green-700";
+        status.className = "mt-3 text-sm font-black text-positive-700";
         status.textContent = `${count} horario(s) importado(s)`;
       }
       await refreshSchedule();
@@ -1020,7 +1020,7 @@ function defaultHistoricalDates(count = 5) {
 
 function cellStateClass(value) {
   const state = normalizeHistoricalState(value);
-  if (state === "presente") return "bg-green-50 text-green-700";
+  if (state === "presente") return "bg-positive-50 text-positive-700";
   if (state === "atraso") return "bg-yellow-50 text-yellow-700";
   if (state === "permiso") return "bg-purple-50 text-purple-700";
   if (state === "falta") return "bg-red-50 text-red-700";
@@ -1200,7 +1200,7 @@ function gradeCellClass(value, maximo = 100) {
   const max = Math.max(Number(maximo) || 100, 1);
   if (String(value || "").trim() === "" || Number.isNaN(raw)) return "bg-white text-slate-500";
   const percent = Math.max(0, Math.min(100, Math.round((raw / max) * 100)));
-  return percent < 50 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700";
+  return percent < 50 ? "bg-red-50 text-red-700" : "bg-positive-50 text-positive-700";
 }
 
 function ensureHistoricalGradeColumns(requiredCount) {
@@ -1442,7 +1442,7 @@ function renderHistoricalPreview(preview) {
         <div><p class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400">Registros</p><p class="font-black text-school-green">${preview.rows.length}</p></div>
       </div>
       <div class="flex flex-wrap gap-2 p-4 text-xs font-black">
-        <span class="rounded-full bg-green-50 px-3 py-1 text-green-700">P: ${preview.totals.presente}</span>
+        <span class="rounded-full bg-positive-50 px-3 py-1 text-positive-700">P: ${preview.totals.presente}</span>
         <span class="rounded-full bg-yellow-50 px-3 py-1 text-yellow-700">A: ${preview.totals.atraso}</span>
         <span class="rounded-full bg-purple-50 px-3 py-1 text-purple-700">L: ${preview.totals.permiso}</span>
         <span class="rounded-full bg-red-50 px-3 py-1 text-red-700">F: ${preview.totals.falta}</span>
@@ -1538,7 +1538,7 @@ function bindHistoricalPage() {
       const preview = await buildHistoricalAttendancePreview();
       renderHistoricalPreview(preview);
       if (status) {
-        status.className = "rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-bold text-green-700";
+        status.className = "rounded-2xl border border-positive-200 bg-positive-50 px-4 py-3 text-sm font-bold text-positive-700";
         status.textContent = "Tabla lista para importar.";
       }
     } catch (error) {
@@ -1636,7 +1636,7 @@ function bindHistoricalPage() {
       const preview = collectHistoricalGradesFromGrid();
       renderHistoricalGradesPreview(preview);
       if (status) {
-        status.className = "mt-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-bold text-green-700";
+        status.className = "mt-3 rounded-2xl border border-positive-200 bg-positive-50 px-4 py-3 text-sm font-bold text-positive-700";
         status.textContent = "Notas listas para importar.";
         status.classList.remove("hidden");
       }
@@ -1673,7 +1673,7 @@ function bindHistoricalPage() {
         datos: { cursoId: preview.course.id, materiaId: preview.materiaId, trimestreId: preview.trimestreId, actividades: result.activities, notas: result.grades, nuevos: result.created, conservados: result.preserved }
       });
       if (status) {
-        status.className = "mt-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-bold text-green-700";
+        status.className = "mt-3 rounded-2xl border border-positive-200 bg-positive-50 px-4 py-3 text-sm font-bold text-positive-700";
         status.textContent = `${result.grades} notas confirmadas. ${result.created} registros nuevos y ${result.preserved} conservados, contando actividades y notas.`;
         status.classList.remove("hidden");
       }
@@ -1706,7 +1706,7 @@ function bindHistoricalPage() {
         datos: { cursoId: preview.course.id, trimestreId: preview.trimestreId, cantidad: result.total, fechas: preview.dates.length, nuevos: result.created, conservados: result.preserved }
       });
       if (status) {
-        status.className = "rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-bold text-green-700";
+        status.className = "rounded-2xl border border-positive-200 bg-positive-50 px-4 py-3 text-sm font-bold text-positive-700";
         status.textContent = `${result.total} asistencias confirmadas: ${result.created} nuevas y ${result.preserved} conservadas con sus observaciones.`;
       }
     } catch (error) {
@@ -1748,7 +1748,7 @@ async function loadAuditPage(append = false) {
     const progress = document.querySelector("[data-audit-progress]");
     if (progress) progress.textContent = `${auditItems.length} coincidencia${auditItems.length === 1 ? "" : "s"} de ${auditScanned} movimientos revisados${page.hasMore ? " · Hay mas movimientos" : " · Consulta completa"}`;
     if (status) {
-      status.className = "rounded-full bg-green-50 px-3 py-1 text-xs font-black text-green-700";
+      status.className = "rounded-full bg-positive-50 px-3 py-1 text-xs font-black text-positive-700";
       status.textContent = "Actualizado";
     }
   } catch (error) {

@@ -1,15 +1,14 @@
 import { logoColegio, textoColegio } from "../escuela/contexto.js";
-import { APP_NAME, APP_VERSION } from "../firebase/config.js";
+import { APP_VERSION } from "../firebase/config.js";
 import { icon } from "./dom.js";
 import { themeToggle } from "./theme.js";
 import { avisoGestionDocente, etiquetaGestionDocente, fechaCabeceraDocente } from "./gestionDocente.js";
 
-function publicAsset(path) {
-  return `${import.meta.env?.BASE_URL || "./"}${path}`;
+function escudoColegio() {
+  return `<span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white ring-1 ring-school-green/20">
+    <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-full w-full object-contain p-0.5" />
+  </span>`;
 }
-
-const SCHOOL_LOGO = logoColegio();
-
 
 const navItems = {
   admin: [
@@ -51,7 +50,7 @@ function navLink([label, href, iconName, available = true], activeRoute, compact
     : "gap-2 rounded-xl px-3 py-2 text-sm";
   const activeClass = teacherSidebar
     ? "is-active border-school-green/25 bg-green-50 font-bold text-school-green"
-    : "border-school-gold/60 bg-school-navy text-white shadow-soft";
+    : "border-school-green/25 bg-school-navy text-white shadow-soft";
   const idleClass = teacherSidebar
     ? "border-transparent text-slate-600 hover:border-school-green/20 hover:bg-school-sky hover:text-school-navy"
     : "border-transparent text-slate-600 hover:border-school-green/20 hover:bg-school-sky hover:text-school-navy";
@@ -68,10 +67,10 @@ function sidebarNav(items, activeRoute, title, mode = "desktop") {
   return `
     <div class="flex h-full min-h-0 flex-col overflow-hidden">
       <div class="teacher-sidebar-brand flex shrink-0 items-center justify-between gap-2">
-        <a href="#/docente" class="teacher-sidebar-home flex min-w-0 items-center gap-2.5" title="${textoColegio()}">
-          <span class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-soft ring-1 ring-amber-900/10"><img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1" /></span>
+        <a href="#/docente" class="teacher-sidebar-home flex min-w-0 items-center gap-2.5" data-titulo-colegio title="${textoColegio()}">
+          ${escudoColegio()}
           <span class="teacher-sidebar-brand-copy min-w-0">
-            <span class="block truncate text-xs font-bold text-school-bark">${textoColegio()}</span>
+            <span data-nombre-colegio class="block truncate text-xs font-bold text-school-bark">${textoColegio()}</span>
             <span class="block text-[9px] font-semibold text-slate-500">Sistema Escolar</span>
           </span>
         </a>
@@ -80,7 +79,7 @@ function sidebarNav(items, activeRoute, title, mode = "desktop") {
           : `<button class="teacher-sidebar-collapse grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-school-green/30 hover:bg-green-50 hover:text-school-green" data-action="toggle-sidebar-collapse" aria-label="Contraer menú" aria-expanded="true" title="Contraer menú">${icon("chevron-left", "h-4 w-4")}</button>`}
       </div>
 
-      <div class="my-2.5 h-px shrink-0 bg-amber-900/10"></div>
+      <div class="my-2.5 h-px shrink-0 bg-slate-200"></div>
 
       <div data-offline></div><div class="teacher-sidebar-scroll min-h-0 flex-1 overflow-y-auto pr-1" data-sidebar-scroll>
         <nav class="grid gap-0.5">
@@ -93,7 +92,7 @@ function sidebarNav(items, activeRoute, title, mode = "desktop") {
         </nav>
       </div>
 
-      <div class="teacher-sidebar-account mt-2.5 shrink-0 rounded-xl border border-amber-900/10 bg-white p-2 shadow-soft">
+      <div class="teacher-sidebar-account mt-2.5 shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-soft">
         <div class="flex items-center gap-2">
           <span class="teacher-sidebar-user-icon grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-school-sky text-school-navy">${icon("user-round", "h-4 w-4")}</span>
           <div class="teacher-sidebar-user-copy min-w-0">
@@ -130,17 +129,17 @@ function studentSidebarNav(items, activeRoute, mode = "desktop") {
   return `
     <div class="flex h-full min-h-0 flex-col overflow-hidden">
       <div class="flex shrink-0 items-center justify-between gap-2">
-        <a href="#/alumno" class="flex min-w-0 items-center gap-2.5" title="${textoColegio()}">
-          <span class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-soft ring-1 ring-amber-900/10"><img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1" /></span>
+        <a href="#/alumno" class="flex min-w-0 items-center gap-2.5" data-titulo-colegio title="${textoColegio()}">
+          ${escudoColegio()}
           <span class="min-w-0">
-            <span class="block truncate text-xs font-bold text-school-bark">${textoColegio()}</span>
+            <span data-nombre-colegio class="block truncate text-xs font-bold text-school-bark">${textoColegio()}</span>
             <span class="block text-[9px] font-semibold text-slate-500">Sistema Escolar</span>
           </span>
         </a>
         ${isMobile ? `<button class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 transition hover:bg-slate-200" data-action="close-menu" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
 
-      <div class="my-2.5 h-px shrink-0 bg-amber-900/10"></div>
+      <div class="my-2.5 h-px shrink-0 bg-slate-200"></div>
 
       <div class="student-sidebar-scroll min-h-0 flex-1 overflow-y-auto pr-1" data-sidebar-scroll>
         <p class="px-3 pb-1.5 text-[9px] font-bold uppercase tracking-[.14em] text-slate-400">Mi espacio</p>
@@ -149,7 +148,7 @@ function studentSidebarNav(items, activeRoute, mode = "desktop") {
         </nav>
       </div>
 
-      <div class="mt-3 shrink-0 rounded-xl border border-amber-900/10 bg-white p-2 shadow-soft">
+      <div class="mt-3 shrink-0 rounded-xl border border-slate-200 bg-white p-2 shadow-soft">
         <div class="flex items-center gap-2">
           <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-school-sky text-school-green">${icon("graduation-cap", "h-4 w-4")}</span>
           <div class="min-w-0">
@@ -204,7 +203,7 @@ function accountSettingsModal(role = "docente") {
           </form>
         </div>
         <div class="hidden px-5 py-10 text-center" data-account-password-success role="status" aria-live="polite" tabindex="-1">
-          <div class="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-green-50 text-green-600" aria-hidden="true">${icon("circle-check", "h-12 w-12")}</div>
+          <div class="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-positive-50 text-positive-600" aria-hidden="true">${icon("circle-check", "h-12 w-12")}</div>
           <p class="text-base font-semibold text-slate-900">Contraseña actualizada correctamente.</p>
         </div>
         <p class="mx-5 mb-5 hidden rounded-lg border px-4 py-3 text-sm" data-account-status role="status" aria-live="polite"></p>
@@ -224,7 +223,7 @@ export function appShell(role, activeRoute, content, options = {}) {
   if (role === "docente") {
     return `
       <div class="teacher-shell min-h-screen bg-transparent">
-        <aside class="teacher-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-amber-900/10 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" data-desktop-sidebar aria-label="Navegación docente">
+        <aside class="teacher-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-slate-200 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" data-desktop-sidebar aria-label="Navegación docente">
           ${sidebarNav(items, activeRoute, title, "desktop")}
         </aside>
 
@@ -241,25 +240,31 @@ export function appShell(role, activeRoute, content, options = {}) {
           </button>
         </header>
 
-        <header class="sticky top-0 z-30 border-b border-amber-900/10 bg-white/90 shadow-sm backdrop-blur lg:hidden">
+        <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur lg:hidden">
           <div class="flex h-14 items-center justify-between gap-3 px-3">
             <a href="#/docente" class="flex min-w-0 items-center gap-3 font-black text-school-bark">
-              <span class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-soft ring-1 ring-amber-900/10"><img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1" /></span>
-              <span class="min-w-0"><span class="block truncate text-sm font-semibold">${docentePageTitle}</span><span class="mt-0.5 block">${etiquetaGestionDocente()}</span></span>
+              ${escudoColegio()}
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-semibold">${docentePageTitle}</span>
+                <span class="mt-0.5 flex items-center gap-2">
+                  ${etiquetaGestionDocente()}
+                  <span data-nombre-colegio class="truncate text-[11px] font-medium text-slate-500">${textoColegio()}</span>
+                </span>
+              </span>
             </a>
             <div class="flex shrink-0 items-center gap-2">
-              <button type="button" data-teacher-alert-toggle aria-label="Abrir notificaciones" aria-expanded="false" aria-controls="teacher-alert-panel" class="relative grid h-9 w-9 place-items-center rounded-lg border border-amber-900/10 bg-white text-school-green">
+              <button type="button" data-teacher-alert-toggle aria-label="Abrir notificaciones" aria-expanded="false" aria-controls="teacher-alert-panel" class="relative grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-school-green">
                 ${icon("bell", "h-4 w-4")}
                 <span data-teacher-alert-badge class="absolute -right-1 -top-1 hidden min-w-4 rounded-full bg-red-600 px-0.5 text-center text-[9px] leading-4 text-white"></span>
               </button>
-              <button class="grid h-9 w-9 place-items-center rounded-lg border border-amber-900/10 bg-white text-school-navy" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">
+              <button class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-school-navy" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">
                 ${icon("menu", "h-4 w-4")}
               </button>
             </div>
           </div>
         </header>
 
-        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[252px] max-w-[84vw] -translate-x-full overflow-hidden border-r border-amber-900/10 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-label="Navegación docente" aria-hidden="true">
+        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[252px] max-w-[84vw] -translate-x-full overflow-hidden border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-label="Navegación docente" aria-hidden="true">
           ${sidebarNav(items, activeRoute, title, "mobile")}
         </aside>
         <div class="fixed inset-0 z-40 hidden bg-slate-950/40 lg:hidden" data-sidebar-backdrop></div>
@@ -290,26 +295,26 @@ export function appShell(role, activeRoute, content, options = {}) {
   if (role === "alumno") {
     return `
       <div class="student-shell min-h-screen bg-transparent">
-        <aside class="student-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-amber-900/10 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" aria-label="Navegación del alumno">
+        <aside class="student-sidebar fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh overflow-hidden border-r border-slate-200 bg-white/95 p-3 shadow-soft backdrop-blur lg:block" aria-label="Navegación del alumno">
           ${studentSidebarNav(items, activeRoute, "desktop")}
         </aside>
 
-        <header class="sticky top-0 z-30 border-b border-amber-900/10 bg-white/90 shadow-sm backdrop-blur lg:hidden">
+        <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur lg:hidden">
           <div class="flex h-14 items-center justify-between gap-3 px-3">
             <a href="#/alumno" class="flex min-w-0 items-center gap-2.5 text-school-bark">
-              <span class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-soft ring-1 ring-amber-900/10"><img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1" /></span>
+              ${escudoColegio()}
               <span class="min-w-0">
                 <span class="block truncate text-sm font-bold">Panel del estudiante</span>
-                <span class="block text-[9px] font-semibold text-slate-500">${textoColegio()}</span>
+                <span data-nombre-colegio class="block truncate text-[11px] font-medium text-slate-500">${textoColegio()}</span>
               </span>
             </a>
-            <button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-amber-900/10 bg-white text-school-green shadow-sm" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">
+            <button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-school-green shadow-sm" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">
               ${icon("menu", "h-4 w-4")}
             </button>
           </div>
         </header>
 
-        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[232px] max-w-[84vw] -translate-x-full overflow-hidden border-r border-amber-900/10 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-label="Navegación del alumno" aria-hidden="true">
+        <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-[232px] max-w-[84vw] -translate-x-full overflow-hidden border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-label="Navegación del alumno" aria-hidden="true">
           ${studentSidebarNav(items, activeRoute, "mobile")}
         </aside>
         <div class="fixed inset-0 z-40 hidden bg-slate-950/40 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop aria-hidden="true"></div>
@@ -323,10 +328,10 @@ export function appShell(role, activeRoute, content, options = {}) {
 
   return `
     <div class="min-h-screen bg-transparent">
-      <header class="sticky top-0 z-40 border-b border-amber-900/10 bg-white/90 shadow-sm backdrop-blur">
+      <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur">
         <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4 sm:py-3">
           <a href="#/${role || ""}" class="flex min-w-0 flex-1 items-center gap-2 font-black text-school-bark lg:flex-none">
-            <span class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-soft ring-1 ring-amber-900/10 sm:h-10 sm:w-10 sm:rounded-2xl"><img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1" /></span>
+            ${escudoColegio()}
             <span class="truncate text-sm sm:text-base">${title}</span>
           </a>
           <nav class="ml-4 hidden max-w-[70vw] items-center gap-1 overflow-x-auto lg:flex">
@@ -345,7 +350,7 @@ export function appShell(role, activeRoute, content, options = {}) {
       <aside class="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[86vw] -translate-x-full flex-col border-r border-slate-200 bg-white p-3 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2 text-base font-black text-slate-900">
-            <span class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-white ring-1 ring-amber-900/10"><img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1" /></span>
+            ${escudoColegio()}
             ${title}
           </div>
           <button class="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-600" data-action="close-menu" aria-label="Cerrar menú">${icon("x", "h-5 w-5")}</button>

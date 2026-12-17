@@ -385,12 +385,12 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
                         ? "border-purple-200 bg-purple-50 text-purple-800"
                         : lowGrade
                           ? "border-red-200 bg-red-50 text-red-700"
-                          : "border-green-200 bg-green-50 text-green-800";
+                          : "border-positive-200 bg-positive-50 text-positive-800";
                       const badgeTone = didNotSubmit
                         ? "bg-purple-600 text-white"
                         : lowGrade
                           ? "bg-red-600 text-white"
-                          : "bg-green-600 text-white";
+                          : "bg-positive-600 text-white";
                       return `<button type="button" data-open-student-grade="${student.id}" class="inline-flex items-center gap-1.5 rounded-lg border px-1.5 py-1.5 text-[11px] font-semibold lg:w-full ${tone}">
                         <span class="grid h-6 w-6 place-items-center rounded-md ${badgeTone}">${escapeHtml(studentOrderMap.get(student.id) || "-")}</span>
                         <span class="hidden min-w-0 flex-1 truncate text-left lg:block">${escapeHtml(student.nombre)}</span>
@@ -413,7 +413,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
                         const lowGrade = result && Number(result.porcentaje || 0) < 50;
                         const gradeTone = didNotSubmit || lowGrade
                           ? "border-red-200 bg-red-50 text-red-700"
-                          : "border-green-200 bg-green-50 text-green-800";
+                          : "border-positive-200 bg-positive-50 text-positive-800";
                         const selected = listPickerStudent?.id === student.id;
                         return `
                           <button type="button" data-list-student-grade="${student.id}" aria-pressed="${selected}" class="grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 rounded-md border bg-white px-2 py-1.5 text-left transition hover:border-school-navy/40 hover:bg-school-sky/40 ${selected ? "grade-selected-row border-school-navy bg-school-sky/40" : "border-slate-200"}">
@@ -454,7 +454,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
                             <div class="mt-3 border-t border-slate-200 pt-3">
                               <button type="button" data-list-grade-no-work="${listPickerStudent.id}" class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 disabled:cursor-not-allowed disabled:opacity-40">${icon("ban", "mr-1 inline h-4 w-4")}${escapeHtml(noSubmissionLabel)}</button>
                             </div>
-                            <p class="mt-2 hidden rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700" data-list-grade-status></p>
+                            <p class="mt-2 hidden rounded-md border border-positive-200 bg-positive-50 px-3 py-2 text-sm text-positive-700" data-list-grade-status></p>
                           </div>
                         </section>
                       `;
@@ -482,7 +482,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
                       <button type="button" data-grade-no-work="${currentStudent.id}" class="rounded-lg border border-red-200 bg-red-50 px-2 py-2 text-[11px] font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-40">${icon("x-circle", "mr-1 inline h-4 w-4")}${escapeHtml(noSubmissionShortLabel)}</button>
                       <button type="button" data-date-grade-next class="rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-school-navy">Siguiente${icon("chevron-right", "ml-1 inline h-4 w-4")}</button>
                     </div>
-                    <p class="mt-2 hidden rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-700" data-auto-grade-status></p>
+                    <p class="mt-2 hidden rounded-lg border border-positive-200 bg-positive-50 px-3 py-2 text-xs font-semibold text-positive-700" data-auto-grade-status></p>
                   </div>
                 ` : `<div>${emptyState("Todo calificado", "No quedan alumnos pendientes para esta actividad.")}</div>`}
               </div>
@@ -661,7 +661,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       if (status) {
         const result = normalizeGrade(value, activity.maximo);
         status.classList.remove("hidden", "border-red-200", "bg-red-50", "text-red-700");
-        status.classList.add("border-green-200", "bg-green-50", "text-green-700");
+        status.classList.add("border-positive-200", "bg-positive-50", "text-positive-700");
         status.textContent = `Guardando nota ${result?.nota ?? value}...`;
       }
 
@@ -676,7 +676,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
         await renderDateGrading(context);
       } catch (error) {
         if (status) {
-          status.classList.remove("border-green-200", "bg-green-50", "text-green-700");
+          status.classList.remove("border-positive-200", "bg-positive-50", "text-positive-700");
           status.classList.add("border-red-200", "bg-red-50", "text-red-700");
           status.textContent = error?.code === "permission-denied" ? "Sin permiso para guardar nota." : error.message;
         } else {
@@ -726,7 +726,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       if (status) {
         const result = normalizeGrade(value, activity.maximo);
         status.classList.remove("hidden", "border-red-200", "bg-red-50", "text-red-700");
-        status.classList.add("border-green-200", "bg-green-50", "text-green-700");
+        status.classList.add("border-positive-200", "bg-positive-50", "text-positive-700");
         status.textContent = `Guardando nota ${result?.nota ?? value}...`;
       }
       try {
@@ -737,7 +737,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
         await renderDateGrading(context);
       } catch (error) {
         if (status) {
-          status.classList.remove("border-green-200", "bg-green-50", "text-green-700");
+          status.classList.remove("border-positive-200", "bg-positive-50", "text-positive-700");
           status.classList.add("border-red-200", "bg-red-50", "text-red-700");
           status.textContent = error?.code === "permission-denied" ? "Sin permiso para guardar nota." : error.message;
         } else {
@@ -760,7 +760,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
     });
     if (status) {
       status.classList.remove("hidden", "border-red-200", "bg-red-50", "text-red-700");
-      status.classList.add("border-green-200", "bg-green-50", "text-green-700");
+      status.classList.add("border-positive-200", "bg-positive-50", "text-positive-700");
       status.textContent = isMaterialActivity(activity) ? "Guardando como no trajo..." : "Guardando como no presentado...";
     }
     try {
@@ -776,7 +776,7 @@ export async function renderDateGrading(context, { actualizar = false } = {}) {
       await renderDateGrading(context);
     } catch (error) {
       if (status) {
-        status.classList.remove("border-green-200", "bg-green-50", "text-green-700");
+        status.classList.remove("border-positive-200", "bg-positive-50", "text-positive-700");
         status.classList.add("border-red-200", "bg-red-50", "text-red-700");
         status.textContent = error?.code === "permission-denied" ? "Sin permiso para guardar nota." : error.message;
       } else {

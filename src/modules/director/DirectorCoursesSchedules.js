@@ -394,7 +394,7 @@ function schedulePanel(courseId) {
         <p class="text-[10px] font-medium uppercase text-school-green">Horario semanal</p>
         <h2 class="mt-0.5 text-xl font-semibold text-slate-950">${escapeDirectorHtml(course.nombre)}</h2>
       </div>
-      <span class="rounded-md px-2.5 py-1 text-[11px] font-medium ${metrics.classes ? "bg-green-50 text-school-green" : "bg-amber-50 text-amber-700"}">${metrics.classes ? `${metrics.classes} clases registradas` : "Horario sin registrar"}</span>
+      <span class="rounded-md px-2.5 py-1 text-[11px] font-medium ${metrics.classes ? "bg-positive-50 text-positive-700" : "bg-amber-50 text-amber-700"}">${metrics.classes ? `${metrics.classes} clases registradas` : "Horario sin registrar"}</span>
     </div>
     ${scheduleMeta(courseId)}
     <div class="mt-4">
@@ -470,7 +470,7 @@ async function loadRemote() {
     ]);
     moduleData = writeCache(schedules, teachers);
     renderModule();
-    setStatus("Datos actualizados correctamente.", "text-school-green");
+    setStatus("Datos actualizados correctamente.", "text-positive-700");
   } catch {
     const fallback = readCache();
     if (fallback) {

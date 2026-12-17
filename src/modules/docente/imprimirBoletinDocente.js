@@ -192,21 +192,21 @@ function printDocument(payload, trimesterIds) {
       .record-meta span { min-width: 0; overflow-wrap: anywhere; font-weight: 400; }
       .bulletin-table .school-block { padding: 1mm; background: #fff; }
       .school-block img { display: block; width: 26mm; height: 26mm; object-fit: contain; margin: .7mm auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-      .bulletin-table .grade-group { height: 6mm; background: #f8dfc2; font-size: 8pt; }
-      .bulletin-table .subject-head { height: 34mm; padding: 1mm 0; background: #fff7ed; }
+      .bulletin-table .grade-group { height: 6mm; background: ${marca.tonos.medio}; font-size: 8pt; }
+      .bulletin-table .subject-head { height: 34mm; padding: 1mm 0; background: ${marca.tonos.fila}; }
       .subject-head span, .term-average-head span, .summary-head span, .trimester-label-head span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 8pt; font-weight: 700; white-space: nowrap; line-height: 1; }
-      .term-average-head { background: #fde7a8; }
-      .summary-head { background: #dff2c6; }
+      .term-average-head { background: ${marca.tonos.medio}; }
+      .summary-head { background: ${marca.tonos.fuerte}; }
       .trimester-label-head { background: #f5f5f5; }
       .bulletin-table .number-head, .bulletin-table .name-head { height: 4.2mm; background: #fff; font-size: 8pt; }
       .bulletin-table .name-head { text-align: left; padding-left: 1mm; }
       .bulletin-table .thin-header { height: 4.2mm; background: #f8f8f8; }
       .term-t1 { background: #fff; }
-      .term-t2 { background: #f6f6f6; }
-      .term-t3 { background: #edf5ed; }
-      .bulletin-table .term-average { background: #fff3cd; font-weight: 700; }
+      .term-t2 { background: ${marca.tonos.fila}; }
+      .term-t3 { background: ${marca.tonos.suave}; }
+      .bulletin-table .term-average { background: ${marca.tonos.suave}; font-weight: 700; }
       .term-start { border-left-width: 1.6px !important; }
-      .bulletin-table .summary-cell { background: #e7f7df; font-weight: 700; }
+      .bulletin-table .summary-cell { background: ${marca.tonos.medio}; font-weight: 700; }
       .bulletin-table .student-name { padding: .6mm 1mm; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: 9pt; line-height: 1.1; }
       .bulletin-table td.three-digit { padding-left: 0; padding-right: 0; }
       :is(.terms-2, .terms-3) .name-column { width: 30%; }

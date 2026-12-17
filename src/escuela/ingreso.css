@@ -1,10 +1,10 @@
+@import "./fondo.css";
+
 .v2.access {
   display:grid;
   place-items:center;
+  grid-template-columns:minmax(0,1fr);
   padding:32px 20px;
-  background-color:#f7f9fc;
-  background-image:radial-gradient(#dae2ef 0.75px, transparent 0.95px);
-  background-size:22px 22px;
 }
 .login-wrap {
   width:min(100%,430px);
@@ -12,7 +12,7 @@
   border:1px solid #e0e6ef;
   border-radius:22px;
   background:white;
-  box-shadow:0 12px 44px rgb(31 51 92 / 5%),0 2px 5px rgb(31 51 92 / 3%);
+  box-shadow:0 14px 46px rgb(34 71 136 / 8%),0 2px 5px rgb(34 71 136 / 3%);
 }
 .access .wordmark {flex-direction:column;gap:21px}
 .access .wordmark h1 {font-size:29px;letter-spacing:-.042em;font-weight:750}
@@ -34,16 +34,21 @@
 .submit-login svg {transition:transform .18s}
 .submit-login:not(:disabled):hover svg {transform:translateX(3px)}
 .access .caps {display:flex;align-items:center;gap:5px;color:#8a510f;margin-top:7px}
+@media(max-width:880px) {
+  .v2.access {padding-block:clamp(82px,14dvh,148px)}
+}
 @media(max-width:500px) {
-  .v2.access {background:white;padding:32px max(23px,7vw) max(25px,env(safe-area-inset-bottom))}
-  .access .login-wrap {border:none;box-shadow:none;padding:0;max-width:360px}
+  .v2.access {padding-inline:clamp(13px,4.5vw,22px)}
+  .access .login-wrap {padding:32px clamp(16px,6vw,28px) 16px}
   .access .wordmark h1 {font-size:27px}
   .access .control input:not([type=checkbox],[type=file]) {font-size:16px}
-  .login-wrap form {margin-top:35px}
+  .login-wrap form {margin-top:26px}
 }
-@media(max-height:570px) {
+@media(max-height:570px) and (min-width:881px) {
   .v2.access {padding-block:14px}
-  .login-wrap {padding-block:20px 12px}
+}
+@media(max-height:710px) {
+  .access .login-wrap {padding-block:20px 12px}
   .login-wrap form {margin-top:18px}
   .access fieldset.stack {gap:13px}
   .access .wordmark {gap:10px}

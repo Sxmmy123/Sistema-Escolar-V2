@@ -171,12 +171,14 @@ export function activityTone(activity) {
     : "border-green-200 bg-green-50 text-green-800";
 }
 
-const courseAccentColors = ["#2563eb", "#16a34a", "#9333ea", "#db2777", "#ea580c", "#0f766e", "#dc2626", "#475569"];
+// Los cursos tienen que poder distinguirse al consultar varias asignaciones juntas.
+const courseAccentColors = ["#1d4ed8", "#08714f", "#7929b5", "#b51758", "#b5400b", "#036980", "#b91c1c", "#475569"];
 
 export function courseAccent(courseId = "") {
   const ids = teacherState.context?.courses?.map((course) => course.id) || [];
   const index = Math.max(ids.indexOf(courseId), 0);
-  return courseAccentColors[index % courseAccentColors.length];
+  const accent = courseAccentColors[index % courseAccentColors.length];
+  return `color-mix(in srgb, var(--school-primary) 18%, ${accent})`;
 }
 
 export function compactSubjectName(subjectId, fallback = "") {

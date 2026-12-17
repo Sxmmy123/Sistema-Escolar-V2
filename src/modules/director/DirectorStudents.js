@@ -245,6 +245,7 @@ function reportModal(report) {
   const hasGrades = report.subjects.length > 0;
   const cualitativa = courseFor(report.student.cursoId).nivel === "inicial";
   const scoreIsLow = hasGrades && report.average < 51;
+  const scoreIsPositive = hasGrades && !cualitativa && !scoreIsLow;
   const attendanceValue = report.attendance.length ? `${report.attendancePercent}%` : "--";
   const scoreValue = hasGrades ? report.average : "--";
   return `
@@ -274,9 +275,9 @@ function reportModal(report) {
               </button>
             </article>
 
-            <article class="flex min-h-52 flex-col overflow-hidden rounded-lg border ${scoreIsLow ? "border-red-200" : "border-green-200"} bg-white shadow-sm">
+            <article class="flex min-h-52 flex-col overflow-hidden rounded-lg border ${scoreIsLow ? "border-red-200" : scoreIsPositive ? "border-positive-200" : "border-slate-200"} bg-white shadow-sm">
               <div class="flex flex-1 flex-col items-center justify-center p-5 text-center">
-                <span class="grid h-11 w-11 place-items-center rounded-lg ${scoreIsLow ? "bg-red-50 text-red-700" : "bg-green-50 text-school-green"}">${icon("chart-no-axes-column-increasing", "h-5 w-5")}</span>
+                <span class="grid h-11 w-11 place-items-center rounded-lg ${scoreIsLow ? "bg-red-50 text-red-700" : scoreIsPositive ? "bg-positive-50 text-positive-700" : "bg-green-50 text-school-green"}">${icon("chart-no-axes-column-increasing", "h-5 w-5")}</span>
                 <p class="mt-3 text-xs font-semibold uppercase tracking-[.08em] text-slate-500">${cualitativa ? "Evaluación cualitativa" : "Nota trimestral"}</p>
                 <div class="mt-1 flex items-end gap-1"><strong class="text-4xl font-semibold leading-none ${scoreIsLow ? "text-red-700" : "text-slate-950"}">${cualitativa ? '<span class="text-lg">Seguimiento</span>' : scoreValue}</strong>${hasGrades ? `<span class="pb-0.5 text-xs text-slate-500">/100</span>` : ""}</div>
               </div>

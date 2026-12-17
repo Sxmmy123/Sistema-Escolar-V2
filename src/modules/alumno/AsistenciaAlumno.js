@@ -8,7 +8,7 @@ const timestamp = (value) => value?.toMillis?.() || (value?.seconds ? value.seco
 
 function statusMeta(status) {
   const states = {
-    presente: ["Presente", "P", "bg-green-100 text-green-800 ring-green-200"],
+    presente: ["Presente", "P", "bg-positive-100 text-positive-800 ring-positive-200"],
     atraso: ["Atraso", "A", "bg-amber-100 text-amber-800 ring-amber-200"],
     permiso: ["Permiso", "L", "bg-purple-100 text-purple-800 ring-purple-200"],
     licencia: ["Permiso", "L", "bg-purple-100 text-purple-800 ring-purple-200"],
@@ -64,7 +64,7 @@ export function calendarioAsistenciaAlumno(data) {
   }).join("");
   return `<div class="fixed inset-0 z-50 grid place-items-center bg-slate-950/45 p-3 sm:p-4" data-attendance-backdrop><section role="dialog" aria-modal="true" aria-labelledby="student-attendance-title" class="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-2xl">
     <header class="flex items-start justify-between gap-3 border-b border-slate-100 p-4"><div class="min-w-0"><p class="text-xs font-semibold text-school-green">Asistencia · ${e(data.trimesterLabel)}</p><h2 id="student-attendance-title" class="mt-1 break-words text-base font-semibold text-slate-950">${e(data.student.nombre || data.profile.nombre || "Alumno")}</h2></div><button type="button" data-close-attendance aria-label="Cerrar calendario" class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200">${icon("x", "h-5 w-5")}</button></header>
-    <div class="overflow-y-auto p-4" data-attendance-scroll><div class="mb-4 flex flex-wrap gap-2 text-xs"><span class="rounded-md bg-green-100 px-2 py-1 text-green-800">P Presente</span><span class="rounded-md bg-amber-100 px-2 py-1 text-amber-800">A Atraso</span><span class="rounded-md bg-purple-100 px-2 py-1 text-purple-800">L Permiso</span><span class="rounded-md bg-red-100 px-2 py-1 text-red-800">F Falta</span></div>
+    <div class="overflow-y-auto p-4" data-attendance-scroll><div class="mb-4 flex flex-wrap gap-2 text-xs"><span class="rounded-md bg-positive-100 px-2 py-1 text-positive-800">P Presente</span><span class="rounded-md bg-amber-100 px-2 py-1 text-amber-800">A Atraso</span><span class="rounded-md bg-purple-100 px-2 py-1 text-purple-800">L Permiso</span><span class="rounded-md bg-red-100 px-2 py-1 text-red-800">F Falta</span></div>
     <div class="grid gap-4 md:grid-cols-2">${months || `<p class="p-4 text-sm text-slate-500">Todavia no hay asistencias registradas en este trimestre.</p>`}</div></div></section><div data-attendance-balloon-host class="pointer-events-none fixed inset-0" aria-live="polite"></div></div>`;
 }
 

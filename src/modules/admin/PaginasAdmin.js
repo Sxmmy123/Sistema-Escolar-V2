@@ -149,11 +149,11 @@ function teacherAssignmentFields() {
     </section>
 
     <section class="hidden py-8 text-center" data-teacher-step="5">
-      <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-green-100 text-school-green ring-8 ring-green-50">${icon("check", "h-8 w-8")}</span>
+      <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-positive-100 text-positive-700 ring-8 ring-positive-50">${icon("check", "h-8 w-8")}</span>
       <p class="mt-5 text-[10px] font-semibold uppercase tracking-[.14em] text-school-green">Paso 5 de 5</p>
       <h2 class="mt-1 text-xl font-semibold text-slate-900">Docente agregado satisfactoriamente</h2>
       <p class="mx-auto mt-1 max-w-lg text-xs leading-5 text-slate-500">La cuenta y sus asignaciones ya fueron guardadas en el sistema.</p>
-      <div class="mx-auto mt-5 max-w-xl rounded-lg border border-green-100 bg-green-50/60 p-4 text-left" data-teacher-success-details></div>
+      <div class="mx-auto mt-5 max-w-xl rounded-lg border border-positive-100 bg-positive-50/60 p-4 text-left" data-teacher-success-details></div>
       <button type="button" class="mt-5 inline-flex items-center gap-2 rounded-lg bg-school-green px-5 py-2.5 text-xs font-semibold text-white hover:bg-green-800" data-teacher-restart>${icon("user-plus", "h-4 w-4")}Registrar otro docente</button>
     </section>
   `;
@@ -238,7 +238,7 @@ function userCreatePanel(role, title, note) {
         </div>
         <div class="overflow-x-auto">
         <table class="min-w-[680px] w-full text-left text-xs">
-          <thead class="bg-[#123d24] text-white"><tr><th class="px-4 py-2.5 font-medium">Nombre</th><th class="px-4 py-2.5 font-medium">Usuario</th><th class="px-4 py-2.5 font-medium">Correo</th><th class="px-4 py-2.5 font-medium">Rol</th><th class="px-4 py-2.5 font-medium">Estado</th></tr></thead>
+          <thead class="bg-school-green text-white"><tr><th class="px-4 py-2.5 font-medium">Nombre</th><th class="px-4 py-2.5 font-medium">Usuario</th><th class="px-4 py-2.5 font-medium">Correo</th><th class="px-4 py-2.5 font-medium">Rol</th><th class="px-4 py-2.5 font-medium">Estado</th></tr></thead>
           <tbody class="divide-y divide-slate-100" data-user-list="${role}">
             <tr><td class="px-4 py-4 text-slate-500" colspan="5">Cargando...</td></tr>
           </tbody>
@@ -430,7 +430,7 @@ function auditPanel() {
         </div>
         <div class="overflow-x-auto">
         <table class="min-w-[760px] w-full text-left text-xs">
-          <thead class="bg-[#123d24] text-white"><tr><th class="px-4 py-2.5 font-medium">Hora</th><th class="px-4 py-2.5 font-medium">Usuario</th><th class="px-4 py-2.5 font-medium">Tipo</th><th class="px-4 py-2.5 font-medium">Accion</th><th class="px-4 py-2.5 font-medium">Detalle</th><th class="px-4 py-2.5"></th></tr></thead>
+          <thead class="bg-school-green text-white"><tr><th class="px-4 py-2.5 font-medium">Hora</th><th class="px-4 py-2.5 font-medium">Usuario</th><th class="px-4 py-2.5 font-medium">Tipo</th><th class="px-4 py-2.5 font-medium">Accion</th><th class="px-4 py-2.5 font-medium">Detalle</th><th class="px-4 py-2.5"></th></tr></thead>
           <tbody class="divide-y divide-slate-100" data-audit-list><tr><td colspan="6" class="px-4 py-4 text-slate-500">Cargando...</td></tr></tbody>
         </table>
         </div>

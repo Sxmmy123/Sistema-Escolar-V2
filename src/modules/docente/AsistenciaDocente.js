@@ -240,7 +240,7 @@ async function renderAttendanceContent(context, container, isCurrent, loaders) {
                     ${icon("message-square", "h-4 w-4 text-slate-400")}
                     <input class="w-full bg-transparent outline-none" data-attendance-observation="${student.id}" value="${escapeHtml(record.observacion || "")}" placeholder="Observacion (opcional)...">
                   </label>
-                  <div class="mt-2 hidden text-right text-sm font-black text-green-700" data-attendance-saved="${student.id}">${icon("check", "mr-1 inline h-4 w-4")}Guardado</div>
+                  <div class="mt-2 hidden text-right text-sm font-black text-positive-700" data-attendance-saved="${student.id}">${icon("check", "mr-1 inline h-4 w-4")}Guardado</div>
                 </div>
               ` : ""}
             </article>

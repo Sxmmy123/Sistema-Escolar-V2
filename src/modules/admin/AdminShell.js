@@ -4,8 +4,6 @@ import { themeToggle } from "../../ui/theme.js";
 import { configuracionActual } from "../../services/rutasFirestore.js";
 import { gestionAdministrativaDisponible } from "../../services/registroEscolar.js";
 
-const SCHOOL_LOGO = logoColegio();
-
 export const adminNav = [
   ["Panel", "#/admin", "layout-dashboard"],
   ["Alumnos", "#/admin/alumnos", "users"],
@@ -45,11 +43,11 @@ function sidebar(activeRoute, mobile = false) {
       <div class="flex shrink-0 items-center gap-3">
         <a href="#/admin" class="flex min-w-0 flex-1 items-center gap-3" aria-label="Ir al panel administrativo">
           <span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white">
-            <img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1.5">
+            <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-full w-full object-contain p-0.5">
           </span>
           <span class="min-w-0">
             <span class="academic-caption block text-xs">Unidad educativa</span>
-            <span class="block truncate text-sm font-semibold">${textoColegio()}</span>
+            <span class="block truncate text-sm font-semibold" data-nombre-colegio>${textoColegio()}</span>
           </span>
         </a>
         ${mobile ? `<button type="button" data-action="close-menu" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
@@ -83,7 +81,7 @@ export function AdminShell(activeRoute, content, options = {}) {
   const subtitle = options.subtitle ?? textoColegio();
 
   return `
-    <div class="admin-shell min-h-screen bg-[#f5f7f5] text-slate-900 lg:pl-[248px]">
+    <div class="admin-shell min-h-screen bg-slate-50 text-slate-900 lg:pl-[248px]">
       <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh w-[248px] overflow-hidden p-4 lg:block">
         ${sidebar(activeRoute)}
       </aside>
@@ -91,8 +89,9 @@ export function AdminShell(activeRoute, content, options = {}) {
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div class="mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-3 py-2 sm:px-5 lg:px-7">
           <button type="button" data-action="open-menu" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm lg:hidden" aria-label="Abrir menú" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
+          <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-8 w-8 shrink-0 rounded-md bg-white object-contain lg:hidden">
           <div class="min-w-0 flex-1">
-            <p class="academic-page-title truncate text-sm font-semibold text-[#252b27] sm:text-base">${title}</p>
+            <p class="academic-page-title truncate text-sm font-semibold text-slate-900 sm:text-base">${title}</p>
             ${subtitle ? `<p class="truncate text-[11px] text-slate-500 sm:text-xs">${subtitle}</p>` : ""}
           </div>
           <div class="hidden items-center gap-2 text-xs sm:flex">

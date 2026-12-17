@@ -1,4 +1,4 @@
-:root {--school-primary:#0f766e;--school-rgb:15 118 110}
+:root {--school-primary:#2855d9;--school-rgb:40 85 217}
 #portal:empty {display:none}
 .v2,.start {
   --ink:#18253b;--muted:#59697f;--line:#e0e6ef;--soft:#f6f8fb;
@@ -25,11 +25,11 @@
 }
 .v2 input::placeholder {color:#738097;font-weight:400}
 .v2 .control:focus-within,.v2 :is(input,select):focus-visible {
-  outline:none;border-color:var(--brand);box-shadow:0 0 0 3px #2855d915;
+  outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgb(var(--school-rgb) / .09);
 }
 .v2 .control svg {color:#6a7b94;width:19px;height:19px}
 .v2 .control:focus-within>svg {color:var(--brand)}
-.v2 button:focus-visible,.v2 .upload:focus-within,.editor .toggle-row input:focus-visible {outline:3px solid #5383fc;outline-offset:2px}
+.v2 button:focus-visible,.v2 .upload:focus-within,.editor .toggle-row input:focus-visible {outline:3px solid var(--brand);outline-offset:2px}
 .v2 input:disabled {background:#eff3fa}
 .v2 .problem,.v2 .notice {font-size:13px;border-radius:10px;padding:12px 14px;background:#fff2f0;color:#a42b1f;overflow-wrap:anywhere}
 .v2 .notice {background:#eaf7f0;color:#155d47}
@@ -55,14 +55,17 @@
 .school-icons>svg:first-child,.school-icons>svg:last-child {color:#b5c3d9}
 .school-icons span {width:clamp(7px,2vw,19px);height:1px;background:#dce4f0}
 .school-icons i,.school-icons img {display:grid;place-items:center;width:60px;height:60px;border-radius:16px}
-.school-icons i {color:var(--brand);background:#eef3ff}
+.school-icons i {color:var(--brand);background:rgb(var(--school-rgb) / .08)}
 .school-icons i svg {width:30px;height:30px}
 .management {background:var(--soft)}
 .management header {background:#fff;border-bottom:1px solid var(--line)}
 .management .bound {max-width:1080px;width:90%;margin:auto}
 .management :is(header .bound,.title-row,.toggle-row,.auto-id) {display:flex;align-items:center;justify-content:space-between;gap:14px}
 .management header .bound {min-height:68px}
-.management .session {gap:22px}
+.management .session {gap:22px;flex:none}
+.management .chosen-school {min-width:0}
+.management .chosen-school span {text-overflow:ellipsis;overflow:hidden}
+.management .chosen-school .crest {width:38px;height:38px}
 .session span {gap:7px;font-size:13px;font-weight:550;color:var(--muted)}
 .session button {min-height:38px;padding:7px 13px}
 .management main {padding:clamp(27px,3.9vw,50px) 0 54px}
@@ -82,7 +85,7 @@
 .management .code:hover {color:var(--brand)}
 .view-picker {gap:2px;background:white;padding:3px;border:1px solid var(--line);border-radius:10px}
 .view-picker button {display:grid;place-items:center;color:var(--muted);width:38px;height:36px;border-radius:7px}
-.view-picker button[aria-pressed=true] {color:var(--brand);background:#edf2ff}
+.view-picker button[aria-pressed=true] {color:var(--brand);background:rgb(var(--school-rgb) / .08)}
 .grid-schools {display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .school-card.panel {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;grid-template-rows:1fr auto;gap:19px 14px;overflow-wrap:anywhere;padding:22px 20px 10px;transition:border-color .2s}
 .school-card.panel:hover {border-color:#bdcbe1}
@@ -95,7 +98,7 @@
 .school-actions button {padding:0 7px;gap:6px;min-height:42px;justify-content:center;border-radius:8px;font-size:12.5px;line-height:1.4;font-weight:600}
 .small-action {color:var(--muted)}
 .school-actions .open-school {color:var(--brand);margin-left:auto;font-weight:700;font-size:14px;gap:2px}
-.school-actions button:hover {background:#f0f4fc;color:var(--brand)}
+.school-actions button:hover {background:rgb(var(--school-rgb) / .06);color:var(--brand)}
 .grid-schools.rows {grid-template-columns:1fr;gap:0;border:1px solid var(--line);border-radius:15px;overflow:hidden}
 .rows .school-card {grid-template-columns:auto 1fr auto;grid-template-rows:auto;align-items:center;gap:16px;padding:17px 22px;border-radius:0;border:none}
 .rows .school-card+.school-card {border-top:1px solid var(--line)}
@@ -103,7 +106,7 @@
 .rows .school-details h2 {flex-basis:100%}
 .rows .school-details p {margin:0}
 .rows .school-actions {grid-column:auto;padding:0;border:0;gap:10px}
-.rows .open-school {padding:0 10px 0 14px;background:#eef3ff}
+.rows .open-school {padding:0 10px 0 14px;background:rgb(var(--school-rgb) / .08)}
 
 .stepper {gap:12px;color:var(--muted);font-weight:600;font-size:14px}
 .stepper li+li:before {content:"";height:1px;width:32px;background:#ced8e6;margin-right:4px}
@@ -131,11 +134,17 @@
 .editor h3,.year h3 {font-size:16px;letter-spacing:-.012em}
 .editor .logo-row {margin:16px 0 12px;gap:14px;flex-wrap:wrap}
 .editor .upload {min-height:44px;padding:8px 14px;color:var(--brand);border:1px solid #dae2f4;border-radius:10px;cursor:pointer}
-.editor .upload:hover {background:#f3f7ff}
+.editor .upload:hover {background:rgb(var(--school-rgb) / .05)}
 .editor .color-label {margin-top:25px;border-top:1px solid var(--line);padding-top:24px}
 .editor .swatches {display:flex;flex-wrap:wrap;gap:15px;margin:18px 4px 4px}
 .editor .swatches button {width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:white}
 .editor .swatches button[aria-pressed=true] {box-shadow:0 0 0 3px white,0 0 0 5px var(--tinta)}
+.editor .recreos,.editor .recreos label,.editor .recreos [role="group"] {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.editor .recreos {margin:0 0 14px;justify-content:space-between}
+.editor .recreos label {font-size:13px;color:var(--muted)}
+.editor .recreos select {margin:0;width:auto;font-size:14px;padding:6px 10px}
+.editor .recreos button {min-height:42px;padding:8px 13px;border-radius:9px;font-weight:650;font-size:13px;border:1px solid var(--line);color:var(--muted)}
+.editor .recreos button[aria-pressed=true] {border-color:var(--brand);color:var(--brand);background:rgb(var(--school-rgb) / .06)}
 .editor .tabs {display:flex;padding:4px;background:var(--soft);border-radius:11px;margin:0 0 16px}
 .editor .tabs button {flex:1;padding:10px 5px;font-size:14px;font-weight:650;color:var(--muted);border-radius:8px}
 .editor .tabs button[aria-pressed=true] {box-shadow:0 1px 4px #1837481a;color:var(--brand);background:white}

@@ -63,27 +63,27 @@ export function printStudentMaterials({ activity, student, course, subject, trim
         <style>
           ${page.pagina}
           * { box-sizing: border-box; }
-          body { margin: 0; color: #20251f; font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
+          body { margin: 0; color: #172033; font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
           .sheet { width: 100%; }
           .header { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 3px solid ${marca.color}; }
           .header div, .info div, td { min-width: 0; overflow-wrap: anywhere; }
           .header img { flex-shrink: 0; width: 54px; height: 54px; object-fit: contain; }
           .school { margin: 0; font-size: 15px; font-weight: 700; }
-          .system { margin: 3px 0 0; color: #5f6b63; font-size: 10px; }
-          h1 { margin: 2px 0 0 auto; color: #20251f; font-size: 20px; font-weight: 700; text-align: right; }
-          .info { display: grid; grid-template-columns: 1.25fr .75fr; margin: 14px 0; border: 1px solid #aeb7b0; }
-          .info div { min-height: 38px; padding: 7px 9px; border-right: 1px solid #d4d9d5; border-bottom: 1px solid #d4d9d5; }
+          .system { margin: 3px 0 0; color: #475569; font-size: 10px; }
+          h1 { margin: 2px 0 0 auto; color: #172033; font-size: 20px; font-weight: 700; text-align: right; }
+          .info { display: grid; grid-template-columns: 1.25fr .75fr; margin: 14px 0; border: 1px solid #b9c4d0; }
+          .info div { min-height: 38px; padding: 7px 9px; border-right: 1px solid #dce2ec; border-bottom: 1px solid #dce2ec; }
           .info div:nth-child(2n) { border-right: 0; }
           .info div:nth-last-child(-n+2) { border-bottom: 0; }
-          .label { display: block; margin-bottom: 2px; color: #66716a; font-size: 9px; text-transform: uppercase; }
+          .label { display: block; margin-bottom: 2px; color: #475569; font-size: 9px; text-transform: uppercase; }
           .value { font-size: 12px; font-weight: 700; text-transform: capitalize; }
           table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-          th, td { border: 1px solid #5c655e; padding: 9px 10px; }
+          th, td { border: 1px solid #667085; padding: 9px 10px; }
           th { background: ${marca.color}; color: ${marca.tinta}; font-size: 10px; letter-spacing: .04em; text-align: left; }
           th:first-child, td:first-child { width: 26%; text-align: center; }
           td { height: 37px; font-size: 13px; }
-          tbody tr:nth-child(even) { background: #f4f8f4; }
-          .footer { margin-top: 16px; color: #68726b; font-size: 10px; text-align: right; }
+          tbody tr:nth-child(even) { background: ${marca.tonos.fila}; }
+          .footer { margin-top: 16px; color: #475569; font-size: 10px; text-align: right; }
           @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
         </style>
       </head>

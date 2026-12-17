@@ -1,3 +1,5 @@
+@import "../../escuela/fondo.css";
+
 :root { color-scheme: light; font-family: var(--font-portal); color: #18253b; background: #f6f8fb; --school-primary:#2855d9; font-synthesis: none; }
 * { box-sizing: border-box; letter-spacing: 0; }
 body { margin: 0; }
@@ -8,18 +10,18 @@ button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .65; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid #5282f1; outline-offset: 3px; }
-.password-reset { min-height: 100dvh; display: flex; flex-direction: column; background:#f6f8fb; }
+.password-reset { min-height: 100dvh; display: flex; flex-direction: column; --reserva-fondo: 160px; }
 .password-reset-brand { display: flex; align-items: center; gap: 12px; width: min(100%, 1080px); margin: 0 auto; padding: 22px 24px; }
 .password-reset-brand img { flex: none; width:36px;height:36px;object-fit: contain; }
 .password-reset-brand span { display: block; font-size: 12px; color: #536681; margin-bottom: 3px; }
 .password-reset-brand strong { display: block; font-size: 18px; font-weight: 750; letter-spacing:-.04em; line-height: 1.45; overflow-wrap: anywhere; }
 .password-reset-main { flex: 1; width: min(100%, 476px); margin: 0 auto; padding: 32px 24px 48px; }
 .password-reset-heading { margin-bottom: 22px; }
-.password-reset-kicker { color: var(--school-primary,#0f766e); font-size: 13px; font-weight: 500; }
+.password-reset-kicker { color: var(--school-primary,#2855d9); font-size: 13px; font-weight: 500; }
 .password-reset h1 { font-size: 29px; line-height: 1.25; font-weight: 800; letter-spacing:-.035em; margin: 9px 0 0; overflow-wrap: anywhere; }
 .password-reset-panel { padding: 28px; border: 1px solid #dfe6f1; border-radius: 16px; background: #fff; box-shadow: 0 2px 5px #15336906; }
 .password-reset-account { display: flex; gap: 8px; align-items: center; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #e6ece8; font-size: 13px; color: #536681; overflow-wrap: anywhere; }
-.password-reset-account svg { width: 18px; height: 18px; color: var(--school-primary,#0f766e); flex: none; }
+.password-reset-account svg { width: 18px; height: 18px; color: var(--school-primary,#2855d9); flex: none; }
 .password-reset label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
 .password-reset-input { display: flex; position: relative; height: 50px; }
 .password-reset-input input { min-width: 0; width: 100%; padding: 10px 48px 10px 12px; font-size: 16px; border: 1px solid #d1daea; border-radius: 12px; background: #fff; color: #17251f; }
@@ -28,7 +30,7 @@ a { color: inherit; }
 .password-reset-input button:hover { background: #eaf1ff; }
 .password-reset-input svg { width: 18px; height: 18px; }
 .password-reset-help { font-size: 12px; color: #536681; margin: 7px 0 24px; }
-.password-reset-primary { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 11px 12px; margin: 24px 0 0; border: 1px solid var(--school-primary,#0f766e); border-radius: 12px; background: var(--school-primary,#0f766e); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.4; text-align: center; text-decoration: none; }
+.password-reset-primary { display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 11px 12px; margin: 24px 0 0; border: 1px solid var(--school-primary,#2855d9); border-radius: 12px; background: var(--school-primary,#2855d9); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.4; text-align: center; text-decoration: none; }
 .password-reset-primary:hover { background: #133bae; }
 .password-reset-primary svg { width: 18px; height: 18px; flex: none; }
 .password-reset-back { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; min-height: 40px; font-size: 13px; color: #536681; text-decoration: none; }
@@ -37,7 +39,7 @@ a { color: inherit; }
 .password-reset-state { text-align: center; padding-top: 4px; }
 .password-reset-symbol { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 14px; color: #27628b; background: #eef5fa; border-radius: 50%; }
 .password-reset-symbol svg { width: 27px; height: 27px; }
-.password-reset-symbol-success { color: var(--school-primary,#0f766e); background: #edf7ef; }
+.password-reset-symbol-success { color: var(--school-primary,#2855d9); background: #edf7ef; }
 .password-reset-symbol-warning { color: #956315; background: #fff6e7; }
 [data-reset-loading] svg { animation: password-reset-spin 1s linear infinite; }
 .password-reset h2 { font-size: 19px; font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
@@ -46,4 +48,11 @@ a { color: inherit; }
 .password-reset-footer { text-align: center; padding: 16px 24px 24px; font-size: 12px; color: #536681; }
 @keyframes password-reset-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) { .password-reset-brand { padding: 20px; } .password-reset-main { padding: 20px 20px 32px; } .password-reset-panel { padding: 22px 20px; } .password-reset h1 { font-size: 24px; } }
+@media (max-width: 880px) {
+  .password-reset { --reserva-fondo: 0px; padding-block: clamp(100px, 14dvh, 150px); }
+  .password-reset-brand { justify-content: center; padding-block: 10px; }
+  .password-reset-main { padding-block: 14px; }
+  .password-reset-heading { text-align: center; }
+  .password-reset-footer { padding-block: 8px; }
+}
 @media (prefers-reduced-motion: reduce) { [data-reset-loading] svg { animation: none; } }

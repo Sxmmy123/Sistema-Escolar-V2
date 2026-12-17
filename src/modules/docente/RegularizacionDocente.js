@@ -219,7 +219,7 @@ function regularizationStudentReportModal({
               </section>
             `).join("")}
             </div>
-          ` : `<div class="rounded-xl border border-green-200 bg-green-50 px-4 py-8 text-center text-xs font-semibold text-school-green">Este alumno ya no tiene actividades pendientes.</div>`}
+          ` : `<div class="rounded-xl border border-positive-200 bg-positive-50 px-4 py-8 text-center text-xs font-semibold text-positive-800">Este alumno ya no tiene actividades pendientes.</div>`}
         </div>
       </section>
     </div>
@@ -265,7 +265,7 @@ function regularizationGradeModal({ activity, student, currentGrade, attendanceS
               <p class="text-xl font-semibold text-slate-900">${max}</p>
             </div>
           </div>
-          <div class="rounded-xl border px-3 py-2 text-xs font-semibold ${responsibilityValue === 100 ? "border-green-200 bg-green-50 text-green-800" : "border-amber-200 bg-amber-50 text-amber-800"}">
+          <div class="rounded-xl border px-3 py-2 text-xs font-semibold ${responsibilityValue === 100 ? "border-positive-200 bg-positive-50 text-positive-800" : "border-amber-200 bg-amber-50 text-amber-800"}">
             ${responsibilityValue === 100 ? "Licencia justificada: puede regularizar sin perder puntos de Responsabilidad." : "Entrega posterior: conservará su calificación y aportará 50 a Responsabilidad."}
           </div>
           ${quickValues.length ? `
@@ -285,7 +285,7 @@ function regularizationGradeModal({ activity, student, currentGrade, attendanceS
             </div>
           `}
           <button type="button" data-regularization-grade-value="0" class="w-full rounded-2xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-black text-red-700 transition hover:bg-red-100">No presento</button>
-          <p class="hidden rounded-2xl border border-green-200 bg-green-50 px-3 py-2 text-xs font-black text-green-700" data-regularization-grade-status>Guardando...</p>
+          <p class="hidden rounded-2xl border border-positive-200 bg-positive-50 px-3 py-2 text-xs font-black text-positive-700" data-regularization-grade-status>Guardando...</p>
         </div>
       </section>
     </div>
@@ -554,7 +554,7 @@ export async function renderRegularization(context) {
               </button>
             `;
           }).join("") : `
-            <div class="lg:col-span-2 rounded-xl border ${pendingByStudent.length ? "border-slate-200 bg-slate-50 text-slate-600" : activitiesStillInGrading ? "border-amber-200 bg-amber-50 text-amber-900" : "border-green-200 bg-green-50 text-school-green"} px-4 py-7 text-center sm:py-8">
+            <div class="lg:col-span-2 rounded-xl border ${pendingByStudent.length ? "border-slate-200 bg-slate-50 text-slate-600" : activitiesStillInGrading ? "border-amber-200 bg-amber-50 text-amber-900" : "border-positive-200 bg-positive-50 text-positive-800"} px-4 py-7 text-center sm:py-8">
               ${icon(pendingByStudent.length ? "search-x" : activitiesStillInGrading ? "clock-3" : "circle-check-big", "mx-auto h-7 w-7")}
               <p class="mt-2 text-sm font-semibold">${pendingByStudent.length ? "No se encontro un alumno con esa busqueda." : activitiesStillInGrading ? "Todavia hay revisiones abiertas en Calificar." : "No hay alumnos pendientes de regularizacion."}</p>
               ${!pendingByStudent.length && activitiesStillInGrading ? `

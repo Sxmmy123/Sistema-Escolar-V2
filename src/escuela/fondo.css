@@ -1,0 +1,15 @@
+/* El SVG ocupa los márgenes del acceso. En pantallas estrechas usa dos franjas. */
+.v2.access, .password-reset {
+  background-color:#eaf3ff;
+  background-image:
+    url("/images/fondo-escolar.svg"),
+    radial-gradient(ellipse 57% 81% at center, #fff 0%, #ffffffbc 41%, transparent 100%),
+    radial-gradient(circle, #8aaee54d .85px, transparent 1px),
+    linear-gradient(150deg, #e4efff, #f3f9ff 52%, #e1efff);
+  background-repeat:no-repeat,no-repeat,repeat,no-repeat;
+  background-position:center;
+  background-size:100% calc(100% - var(--reserva-fondo, 0px)),100% 100%,22px 22px,100% 100%;
+}
+@media (forced-colors:active) {
+  .v2.access, .password-reset {background-image:none}
+}

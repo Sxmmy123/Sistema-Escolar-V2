@@ -2,8 +2,6 @@ import { logoColegio, textoColegio } from "../../escuela/contexto.js";
 import { icon } from "../../ui/dom.js";
 import { themeToggle } from "../../ui/theme.js";
 
-const SCHOOL_LOGO = logoColegio();
-
 export const directorNav = [
   ["Panel", "#/director", "layout-dashboard"],
   ["Estudiantes", "#/director/estudiantes", "users"],
@@ -39,11 +37,11 @@ function directorSidebar(activeRoute, mobile = false) {
     <div class="flex h-full min-h-0 flex-col overflow-hidden">
       <div class="flex shrink-0 items-center gap-3">
         <div class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white">
-          <img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1.5" />
+          <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-full w-full object-contain p-0.5" />
         </div>
         <div class="min-w-0 flex-1">
           <p class="academic-caption text-xs">Unidad educativa</p>
-          <p class="truncate text-sm font-semibold">${textoColegio()}</p>
+          <p class="truncate text-sm font-semibold" data-nombre-colegio>${textoColegio()}</p>
         </div>
         ${mobile ? `<button type="button" data-action="close-menu" class="grid shrink-0 place-items-center academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
@@ -87,8 +85,9 @@ export function DirectorShell(activeRoute, content, options = {}) {
         ${directorSidebar(activeRoute)}
       </aside>
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur">
-        <div class="flex items-center gap-4 px-4 py-3 lg:px-8">
+        <div class="flex items-center gap-2 px-3 py-3 sm:gap-4 sm:px-4 lg:px-8">
           <button class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
+          <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-8 w-8 shrink-0 rounded-md bg-white object-contain lg:hidden">
           <div class="min-w-0 flex-1">
             <h1 class="academic-page-title truncate text-lg font-semibold text-slate-950 sm:text-xl">${title}</h1>
             <p class="truncate text-xs text-slate-500 sm:text-sm">${subtitle}</p>

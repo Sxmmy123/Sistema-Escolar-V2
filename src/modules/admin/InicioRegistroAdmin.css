@@ -5,16 +5,16 @@
   max-height: calc(100dvh - 32px);
   padding: 0;
   overflow-y: auto;
-  border: 1px solid var(--theme-border,#dbe3dd);
+  border: 1px solid var(--academic-line,var(--theme-border,#dfe6ef));
   border-radius: 8px;
   background: var(--theme-surface,#fff);
-  color: var(--theme-ink,#25322b);
+  color: var(--academic-ink,var(--theme-ink,#18253b));
   box-shadow: 0 20px 70px rgb(0 0 0 / 18%);
   letter-spacing: 0;
 }
 
 .admin-registro-dialog::backdrop {
-  background: rgb(16 35 25 / 48%);
+  background: rgb(15 23 42 / 48%);
 }
 
 body:has(.admin-registro-dialog[open]) {
@@ -35,7 +35,7 @@ body:has(.admin-registro-dialog[open]) {
   align-items: center;
   gap: 8px;
   padding-right: 34px;
-  color: var(--school-primary,#0f766e);
+  color: var(--academic-tone,var(--school-primary));
   font-size: 14px;
   font-weight: 500;
 }
@@ -50,7 +50,7 @@ body:has(.admin-registro-dialog[open]) {
 .admin-registro-header p,
 .admin-registro-footer p {
   margin: 0;
-  color: var(--theme-ink,#58675f);
+  color: var(--academic-ink,var(--theme-ink,#18253b));
   font-size: 14px;
   line-height: 1.5;
 }
@@ -64,11 +64,11 @@ body:has(.admin-registro-dialog[open]) {
   height: 36px;
   place-items: center;
   border-radius: 6px;
-  color: var(--theme-ink,#58675f);
+  color: var(--academic-ink,var(--theme-ink,#18253b));
 }
 
 .admin-registro-close:hover {
-  background: var(--theme-subtle,#f0f4f1);
+  background: var(--theme-subtle,#f6f8fb);
 }
 
 .admin-registro-pasos {
@@ -88,7 +88,7 @@ body:has(.admin-registro-dialog[open]) {
   left: 24px;
   right: 24px;
   height: 2px;
-  background: #d8e6dc;
+  background: var(--academic-line);
   transform-origin: left;
 }
 
@@ -117,7 +117,9 @@ body:has(.admin-registro-dialog[open]) {
   height: 48px;
   margin-bottom: 14px;
   place-items: center;
-  border: 1px solid;
+  background: var(--school-soft);
+  color: var(--academic-tone);
+  border: 1px solid color-mix(in srgb,var(--school-primary) 22%,var(--academic-surface));
   border-radius: 8px;
 }
 
@@ -133,14 +135,9 @@ body:has(.admin-registro-dialog[open]) {
   border-radius: 50%;
   font-size: 11px;
   font-weight: 600;
-  color: var(--theme-ink,#25322b);
-  background: var(--theme-subtle,#edf2ef);
+  color: var(--academic-ink,var(--theme-ink,#18253b));
+  background: var(--theme-subtle,#f6f8fb);
 }
-
-.admin-registro-alumnos { background: #effbf4; border-color: var(--theme-border,#c7ead4); color: var(--school-primary,#0f766e); }
-.admin-registro-docentes { background: #eff6ff; border-color: var(--theme-border,#d3e3fa); color: #2563aa; }
-.admin-registro-horarios { background: #fff9e9; border-color: #f1e1b8; color: #916200; }
-.admin-registro-director { background: #f6f2fc; border-color: var(--theme-border,#e1d7f1); color: #755294; }
 
 .admin-registro-paso h3 {
   margin: 0 0 5px;
@@ -151,7 +148,7 @@ body:has(.admin-registro-dialog[open]) {
 
 .admin-registro-paso p {
   margin: 0;
-  color: var(--theme-ink,#58675f);
+  color: var(--academic-ink,var(--theme-ink,#18253b));
   font-size: 13px;
   line-height: 1.5;
 }
@@ -163,8 +160,8 @@ body:has(.admin-registro-dialog[open]) {
   justify-content: space-between;
   gap: 12px;
   padding: 16px 24px;
-  border-top: 1px solid var(--theme-border,#e6ece8);
-  background: var(--theme-subtle,#f8faf9);
+  border-top: 1px solid var(--academic-line,var(--theme-border,#dfe6ef));
+  background: var(--theme-subtle,#f6f8fb);
 }
 
 .admin-registro-footer button {
@@ -175,15 +172,15 @@ body:has(.admin-registro-dialog[open]) {
   gap: 8px;
   padding: 10px 16px;
   border-radius: 6px;
-  background: var(--school-primary,#0f766e);
+  background: var(--school-primary);
   color: #fff;
   font-size: 14px;
   line-height: 1.5;
   font-weight: 500;
 }
 
-.admin-registro-footer button:hover { background: #086322; }
-.admin-registro-dialog button:focus-visible { outline: 2px solid #2563aa; outline-offset: 3px; }
+.admin-registro-footer button:hover { background: color-mix(in srgb,var(--school-primary) 85%,black); }
+.admin-registro-dialog button:focus-visible { outline: 2px solid var(--academic-tone); outline-offset: 3px; }
 
 @keyframes registro-aparecer {
   from { opacity: 0; transform: translateY(6px); }

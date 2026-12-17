@@ -1,16 +1,16 @@
 import { Marca, IconosEscolares } from "./Marca";
 import { AdminLocal } from "./AdminLocal";
-import {useState, useRef, type FormEvent, type CSSProperties} from "react";
+import {useState, useRef, useEffect, type FormEvent, type CSSProperties} from "react";
 import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
 import { Button } from "../components/ui/button";
 import {gestionDelCalendario} from "../services/fechaEscolar.js";
-import {paleta} from "./contexto.js";
+import {canales,colores} from "./contexto.js";
 import {abrir,colegios,guardar,gestiones,mensaje} from "./datos";
-import {borrador,codigo,escudoPNG,horasBase,niveles,revisar,type Colegio} from "./modelo";
+import {borrador,codigo,escudoPNG,horasBase,niveles,filasNivel,cambiarRecreos,revisar,type Colegio} from "./modelo";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 
 const anio=String(gestionDelCalendario());
-const style=(c:Colegio)=>({"--tinta":c.color} as CSSProperties);
+const style=(c:Colegio)=>({"--tinta":c.color,"--school-primary":c.color,"--brand":c.color,"--school-rgb":canales(c.color)} as CSSProperties);
 function Escudo({c}:{c:Colegio}) {
   return <div className="crest" style={style(c)}>{c.escudo?<img alt={"Escudo de "+c.nombre} src={c.escudo}/>:<School size={25}/>}</div>;
 }
@@ -20,9 +20,10 @@ const secciones=[
   {id:"horarios",texto:"Horarios",Icono:Clock3}
 ] as const;
 type Seccion=typeof secciones[number]["id"];
-type FormProps={inicial?:Colegio;volver:()=>void;listo:(c:Colegio)=>void;bloquear?:(valor:boolean)=>void};
-export function Editor({inicial,volver,listo,bloquear}:FormProps) {
+type FormProps={inicial?:Colegio;vistaPrevia?:(colegio:Colegio)=>void;volver:()=>void;listo:(c:Colegio)=>void;bloquear?:(valor:boolean)=>void};
+export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
   const [c,setC]=useState(()=>borrador(inicial));
+  useEffect(()=>{vistaPrevia?.(c)},[vistaPrevia,c]);
   const [seccion,ir]=useState<Seccion>("datos");
   const [bloque,setBloque]=useState<keyof typeof niveles>("horasPrimaria");
   const [manual,setManual]=useState(false);
@@ -44,6 +45,10 @@ export function Editor({inicial,volver,listo,bloquear}:FormProps) {
     setError("");indicar(undefined);
     setC(prev=>({...prev,...values}));
   };
+  function elegirRecreo(despues:number) {
+    try {actualizar(cambiarRecreos(c,despues))}
+    catch(e){setError(e instanceof Error?e.message:"Revisa las horas de Primaria.")}
+  }
   function enfocar(campo:string) {
     requestAnimationFrame(()=>{
       const el=form.current?.elements.namedItem(campo);
@@ -71,6 +76,7 @@ export function Editor({inicial,volver,listo,bloquear}:FormProps) {
       } else setError(texto);
     } finally {setBusy(false);bloquear?.(false)}
   }
+  const filas=filasNivel(bloque,c.recreoDespues);
   return <form ref={form} className="editor" onSubmit={enviar} style={style(c)} noValidate>
     <fieldset className="panel edit-fields" disabled={busy}>
       <div className="sections" role="group" aria-label="Secciones del colegio">
@@ -111,7 +117,7 @@ export function Editor({inicial,volver,listo,bloquear}:FormProps) {
         }}/></label>{c.escudo&&<Button type="button" variant="ghost" onClick={()=>actualizar({escudo:""})}>Quitar</Button>}</div>
         <small>PNG, JPG o WebP de hasta 6 MB. El escudo conserva sus proporciones al imprimir.</small>
         <h3 className="color-label">Color institucional</h3>
-        <div className="swatches" role="group" aria-label="Paleta institucional">{paleta.map((color,i)=><button type="button" key={color} style={{backgroundColor:color}} aria-pressed={c.color===color} aria-label={["Turquesa","Azul","Violeta","Frambuesa","Terracota","Verde","Pizarra"][i]} onClick={()=>actualizar({color})}>{color===c.color&&<Check size={19}/>}</button>)}</div>
+        <div className="swatches" role="group" aria-label="Paleta institucional">{Object.entries(colores).map(([nombre,color])=><button type="button" key={color} style={{backgroundColor:color}} aria-pressed={c.color===color} aria-label={nombre} title={nombre} onClick={()=>actualizar({color})}>{color===c.color&&<Check size={19}/>}</button>)}</div>
       </section>
       <section id="seccion-horarios" hidden={seccion!=="horarios"}>
         <div className="tabs" role="group" aria-label="Nivel del horario">
@@ -119,17 +125,31 @@ export function Editor({inicial,volver,listo,bloquear}:FormProps) {
             {b==="horasPrimaria"?"Primaria":"Inicial y Preinicial"}
           </button>)}
         </div>
+        {bloque==="horasPrimaria"&&<div className="recreos">
+          <div role="group" aria-label="Recreos en Primaria">
+            <button type="button" name="recreos" aria-pressed={Boolean(c.recreoDespues)}
+              onClick={()=>{if(!c.recreoDespues)elegirRecreo(3)}}>1 recreo</button>
+            <button type="button" aria-pressed={!c.recreoDespues}
+              onClick={()=>{if(c.recreoDespues)elegirRecreo(0)}}>2 recreos</button>
+          </div>
+          {!!c.recreoDespues&&<label>Recreo después de
+            <select aria-label="Recreo después de" value={c.recreoDespues} onChange={e=>elegirRecreo(Number(e.target.value))}>
+              {[1,2,3,4,5].map(n=><option key={n} value={n}>Clase {n}</option>)}
+            </select>
+          </label>}
+        </div>}
         <div className="hours"><span>Periodo</span><span>Inicio</span><span>Fin</span></div>
         {c[bloque].map((hora,i)=>{
-          const item=niveles[bloque][i],nombre=item.recreo?"Recreo":"Clase "+item.label;
+          const item=filas[i];if(!item)return null;
+          const nombre=item.recreo?"Recreo":"Clase "+item.label;
           return <div className={"hours "+(item.recreo?"break":"")} key={bloque+i}><strong>{nombre}</strong>
             {(["inicio","fin"] as const).map(k=><input type="time" name={k+"-"+i} {...ayuda(k+"-"+i)} required aria-label={nombre+(item.recreo?" fila "+(i+1):"")+" "+k} key={k}
               value={hora[k]} onChange={e=>actualizar({[bloque]:c[bloque].map((v,j)=>j===i?{...v,[k]:e.target.value}:v)})}/>)}
             {aviso("inicio-"+i,"fin-"+i)}
           </div>
         })}
-        {aviso("restaurar")}
-        <button className="link reset-times" name="restaurar" {...ayuda("restaurar")} type="button" onClick={()=>actualizar({[bloque]:horasBase(bloque)})}><RotateCcw size={15}/>Restaurar horas de este nivel</button>
+        {aviso("restaurar","recreos")}
+        <button className="link reset-times" name="restaurar" {...ayuda("restaurar")} type="button" onClick={()=>actualizar({[bloque]:horasBase(bloque,c.recreoDespues)})}><RotateCcw size={15}/>Restaurar horas de este nivel</button>
       </section>
     </fieldset>
     <aside className="summary panel">
@@ -169,6 +189,7 @@ export function Colegios({salir}:{salir:()=>void}) {
   const client=useQueryClient();
   const {data=[],error,isPending,refetch}=useQuery({queryKey:["colegios"],queryFn:colegios});
   const [buscar,setBuscar]=useState("");
+  const [previa,previsualizar]=useState<Colegio>();
   const [edit,setEdit]=useState<Colegio|null>();
   const [local,setLocal]=useState<Colegio>();
   const [bloqueado,bloquear]=useState(false);
@@ -182,6 +203,7 @@ export function Colegios({salir}:{salir:()=>void}) {
     try {localStorage.setItem("escolar.vistaColegios",comoLista?"lista":"tarjetas")} catch { /* solo en memoria */ }
   }
   const portada=!local&&!activo&&edit===undefined;
+  const seleccionado=local||activo||(edit!==undefined?previa||edit:undefined);
   async function copiar() {
     const url=location.origin+location.pathname;
     try {
@@ -191,14 +213,14 @@ export function Colegios({salir}:{salir:()=>void}) {
     } catch {window.prompt("Enlace de acceso",url)}
   }
   function mostrar(accion:()=>void) {accion();window.scrollTo(0,0)}
-  const volver=()=>{if(bloqueado)return;setLocal(undefined);setActivo(undefined);setEdit(undefined);window.scrollTo(0,0)};
+  const volver=()=>{if(bloqueado)return;setLocal(undefined);setActivo(undefined);previsualizar(undefined);setEdit(undefined);window.scrollTo(0,0)};
   const normalizar=(texto:string)=>texto.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
   const termino=normalizar(buscar);
   const lista=termino?data.filter(c=>[c.nombre,c.id,c.distrito].some(v=>normalizar(v).includes(termino))):data;
   const nuevo=<Button onClick={()=>mostrar(()=>setEdit(null))}><Plus size={19}/>Nuevo colegio</Button>;
-  return <div className="v2 management">
+  return <div className="v2 management" style={seleccionado?style(seleccionado):undefined}>
     <header><div className="bound">
-      <Marca/>
+      {seleccionado?.nombre?<div className="wordmark chosen-school"><Escudo c={seleccionado}/><span>{seleccionado.nombre}</span></div>:<Marca/>}
       <div className="session">
         <span><ShieldCheck size={18}/>Administrador general</span>
         <Button variant="outline" disabled={bloqueado} onClick={salir}><LogOut size={17}/>Salir</Button>
@@ -216,7 +238,7 @@ export function Colegios({salir}:{salir:()=>void}) {
           <li aria-current={activo?"step":undefined}><span>2</span>Gestión</li>
         </ol>}
       </div>
-      {local?<AdminLocal c={local} volver={volver} bloquear={bloquear}/>:activo?<Gestion c={activo} bloquear={bloquear}/>:edit!==undefined?<Editor bloquear={bloquear} inicial={edit||undefined} volver={volver} listo={c=>{client.invalidateQueries({queryKey:["colegios"]});volver();setBuscar("");if(!edit)setActivo(c)}}/>:
+      {local?<AdminLocal c={local} volver={volver} bloquear={bloquear}/>:activo?<Gestion c={activo} bloquear={bloquear}/>:edit!==undefined?<Editor vistaPrevia={previsualizar} bloquear={bloquear} inicial={edit||undefined} volver={volver} listo={c=>{client.invalidateQueries({queryKey:["colegios"]});volver();setBuscar("");if(!edit)setActivo(c)}}/>:
       <>
         {data.length>0&&<div className="catalog-tools">
           <div className="control search">

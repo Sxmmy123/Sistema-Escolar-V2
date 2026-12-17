@@ -7,6 +7,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { seleccionarColegio, colegioActual, textoColegio } from "../src/escuela/contexto.js";
+import { periodsForCourse, PRIMARY_PERIODS, INITIAL_PERIODS } from "../src/data/catalog.js";
 import { firestore } from "../src/firebase/client.js";
 import { collection, doc } from "../src/firebase/scope.js";
 import { claveCache } from "../src/services/rutasFirestore.js";
@@ -24,7 +25,7 @@ const hooks = registerHooks({
     return {format:"module",shortCircuit:true,source};
   }
 });
-const {borrador,validar,codigo,revisar}=await import("../src/escuela/modelo.ts");
+const {borrador,validar,codigo,revisar,cambiarRecreos,horasBase}=await import("../src/escuela/modelo.ts");
 const {Editor,Colegios}=await import("../src/escuela/Colegios.tsx");
 const {AdminLocal}=await import("../src/escuela/AdminLocal.tsx");
 const {AccesoPortal}=await import("../src/escuela/AccesoPortal.tsx");
@@ -109,6 +110,55 @@ test("la ayuda indica el nivel y la hora que se debe corregir",()=>{
   c.horasPrimaria[0].fin=c.horasPrimaria[0].inicio;
   assert.equal(revisar(c).nivel,"horasPrimaria");
   assert.equal(revisar(c).campo,"fin-0");
+});
+test("cada colegio puede ubicar un recreo único sin mover las seis asignaciones de Primaria",t=>{
+  const previo=colegioActual();
+  t.after(()=>seleccionarColegio(previo));
+  const materias={p1:"matematica",p2:"lenguaje",p3:"musica",p4:"religion",p5:"artes_plasticas",p6:"tecnica_tecnologica"};
+  for(let despues=1;despues<=5;despues++){
+    const c={...colegio,...cambiarRecreos(colegio,despues)};
+    validar(c);
+    assert.deepEqual(c.horasPrimaria,horasBase("horasPrimaria",despues));
+    assert.deepEqual(c.horasInicial,horasBase("horasInicial",despues));
+    seleccionarColegio(c);
+    const filas=periodsForCourse("primero_a");
+    assert.equal(filas.length,7);
+    assert.equal(filas[despues].recreo,true);
+    assert.deepEqual(filas.filter(f=>!f.recreo).map(f=>materias[f.id]),Object.values(materias));
+    assert.equal(filas.at(-1).hora,"11:05 - 11:45");
+    for(const curso of ["inicial","preinicial"])assert.deepEqual(periodsForCourse(curso),INITIAL_PERIODS);
+  }
+  seleccionarColegio({...colegio,id:"otro"});
+  assert.deepEqual(periodsForCourse("sexto_a"),PRIMARY_PERIODS);
+});
+test("al mover el recreo se conservan el inicio, las duraciones y los intervalos personalizados",()=>{
+  const c=structuredClone(colegio);
+  c.horasPrimaria[0]={inicio:"07:00",fin:"07:55"};
+  c.horasPrimaria[2].fin="09:00";
+  const unRecreo={...c,...cambiarRecreos(c,3)};
+  assert.deepEqual(unRecreo.horasPrimaria[0],c.horasPrimaria[0]);
+  assert.deepEqual(unRecreo.horasPrimaria[1],c.horasPrimaria[1]);
+  assert.deepEqual(unRecreo.horasPrimaria[2],{inicio:"08:55",fin:"09:35"});
+  assert.deepEqual(unRecreo.horasPrimaria[3],{inicio:"09:35",fin:"09:45"});
+  const movido={...unRecreo,...cambiarRecreos(unRecreo,5)};
+  assert.deepEqual(movido.horasPrimaria[5],{inicio:"10:55",fin:"11:05"});
+  assert.deepEqual(cambiarRecreos(movido,0).horasPrimaria,c.horasPrimaria);
+  assert.equal(c.horasPrimaria.length,8);
+});
+test("se rechazan horarios incompletos, cruces, recreos fuera del turno y cambios que pasarían de medianoche",()=>{
+  const c={...colegio,...cambiarRecreos(colegio,3)};
+  assert.equal(revisar({...c,recreoDespues:0}).campo,"restaurar");
+  assert.equal(revisar({...c,horasPrimaria:colegio.horasPrimaria}).campo,"restaurar");
+  for(const posicion of [6,-1,1.5,"2"]){
+    assert.equal(revisar({...c,recreoDespues:posicion}).campo,"recreos");
+    assert.throws(()=>cambiarRecreos(c,posicion));
+  }
+  c.horasPrimaria.at(-1).fin="23:59";
+  assert.throws(()=>cambiarRecreos(c,0),/medianoche/);
+  c.horasPrimaria[3].inicio="07:00";
+  assert.equal(revisar(c).campo,"inicio-3");
+  assert.match(revisar(c).mensaje,/Recreo/);
+  assert.throws(()=>cambiarRecreos(c,2),/Revisa las horas/);
 });
 test("las rutas, claves y correos internos varían por colegio, aun si el carnet se repite",()=>{
   seleccionarColegio(null);
