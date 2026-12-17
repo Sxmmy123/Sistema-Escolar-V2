@@ -166,6 +166,21 @@
   }
   #app .school-setup {padding:clamp(18px,3vw,32px)}
   #app .school-setup .school-section-name {color:var(--academic-tone)}
+  #app .attendance-empty {
+    display:grid;
+    justify-items:center;
+    align-content:center;
+    gap:7px;
+    padding:20px 12px;
+    min-height:clamp(130px,13vw,200px);
+    background:var(--academic-page);
+    color:var(--academic-muted);
+    text-align:center;
+    font-size:.86rem;
+    border-radius:10px;
+  }
+  #app .attendance-empty svg {color:var(--academic-tone)}
+  #app .attendance-empty span {font-size:.76rem;font-variant-numeric:tabular-nums}
 
   /* Cada cifra es un enlace directo al módulo correspondiente. */
   #app :is(.admin-stats,.admin-actions,.teacher-shortcuts) {
@@ -375,6 +390,20 @@
   #app .teacher-shortcut > svg:first-child {width:32px;height:32px;padding:7px;border-radius:9px}
   #app .teacher-shortcuts .teacher-shortcut strong {font-size:1.22rem}
   #app .teacher-overview .teacher-module-title {overflow-wrap:anywhere}
+  #app [data-teacher-dashboard-trimesters] {
+    display:grid;
+    width:100%;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:5px;
+  }
+  #app .teacher-welcome [data-dashboard-trimester] {
+    min-height:44px;
+    padding-inline:3px;
+    font-size:clamp(.7rem,3.25vw,.8125rem);
+  }
+  #app .teacher-welcome .teacher-module-context-item:has([data-teacher-active-trimester]) {display:none}
+  #app .teacher-welcome [data-teacher-status] {flex-basis:auto;padding-left:0;font-size:.75rem}
+  #app .teacher-welcome [data-teacher-status]::before {display:none}
   #app .school-setup label {flex-wrap:wrap}
   #app :is([data-dashboard-trimester],[data-course-tabs] button) {min-height:42px;min-width:42px}
   #app .director-shell .academic-stat > div {flex-direction:column;align-items:flex-start}

@@ -78,7 +78,7 @@ const fixture = `
         boton.dataset.dashboardTrimester=trimestre.id;
         boton.setAttribute("aria-pressed",String(i===0));
         boton.className="rounded-lg border px-2 py-1 text-xs " + (i===0?"bg-school-green text-white":"bg-white text-slate-600");
-        boton.textContent=innerWidth<640 ? ["1ro","2do","3er"][i] : trimestre.label;
+        boton.textContent=trimestre.label;
         return boton;
       }));
       const clases=periodsForCourse("tercero_a").filter(p=>!p.recreo);
@@ -213,6 +213,17 @@ async function comprobar(browser, nombre, viewport) {
       await comprobarIdentidad(rol, "#6941b9", escudoVioleta);
       await captura(rol);
       await comprobarDistribucion(rol);
+      if (rol === "docente" && viewport.width < 640) {
+        const grupos = panel.locator("[data-teacher-dashboard-trimesters]");
+        const opciones = grupos.locator("button");
+        assert.equal(await opciones.count(), 3);
+        const medidas = await opciones.evaluateAll(items => items.map(el => el.getBoundingClientRect().width));
+        assert.ok(medidas.every(ancho => ancho >= 88), "Cada trimestre necesita espacio para su nombre");
+      }
+      if (rol === "director") {
+        assert.ok(await panel.locator("[data-director-trend-chart] .attendance-empty").isVisible());
+        assert.equal(await panel.locator("[data-director-trend-chart] [role='img']").count(), 0);
+      }
       const contenido = await panel.innerText();
       const superficie = () => panel.evaluate(el => getComputedStyle(el.parentElement).backgroundColor);
       const clara = await superficie();

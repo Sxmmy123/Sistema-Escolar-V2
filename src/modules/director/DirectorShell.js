@@ -90,7 +90,9 @@ export function DirectorShell(activeRoute, content, options = {}) {
           <img data-escudo-colegio src="${logoColegio()}" alt="Escudo del colegio" class="h-8 w-8 shrink-0 rounded-md bg-white object-contain lg:hidden">
           <div class="min-w-0 flex-1">
             <h1 class="academic-page-title truncate text-lg font-semibold text-slate-950 sm:text-xl">${title}</h1>
-            <p class="truncate text-xs text-slate-500 sm:text-sm">${subtitle}</p>
+            <p class="truncate text-xs text-slate-500 sm:text-sm">${activeRoute === "/director"
+              ? `<span class="lg:hidden" data-nombre-colegio>${textoColegio()}</span><span class="hidden lg:inline">${subtitle}</span>`
+              : subtitle}</p>
           </div>
           <div class="relative" data-director-alerts>
             <button type="button" data-director-alert-toggle class="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-800 transition hover:border-green-300 hover:bg-green-50" aria-label="Abrir alertas" aria-expanded="false" aria-controls="director-alert-panel">
