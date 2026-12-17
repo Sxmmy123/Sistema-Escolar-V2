@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
 import { formatoCarta, identidadImpresion } from "../src/ui/impresion.js";
+import { luminancia } from "../src/escuela/color.js";
 import { colegioPrueba, documentosImpresionPrueba } from "./fixturesImpresion.js";
 
 test("carta reserva 25mm a la izquierda sin exceder el area imprimible", () => {
@@ -30,6 +31,29 @@ test("los cinco formatos mantienen la identidad de un colegio sin mezclar la de 
   assert.match(a.boletin, /Paola R\./);
   assert.equal(identidadImpresion(colegioB).tinta, "#000");
   assert.equal(identidadImpresion(colegio).tinta, "#fff");
+});
+
+test("las cabeceras conservan el color exacto y los grupos de notas se distinguen incluso en blanco", async () => {
+  for (const color of ["#ffffff", "#FFEF00", "#fff3f9", "#000000", "#787878", "#173CE2"]) {
+    const colegio = { ...colegioPrueba, color };
+    const { tinta, tonos } = identidadImpresion(colegio);
+    const html = await documentosImpresionPrueba({ colegio, cantidad: 2 });
+    for (const tipo of ["asistencia", "notas", "boletin", "materiales"]) {
+      assert.ok(html[tipo].includes(`background: ${color}; color: ${tinta};`), tipo + " " + color);
+    }
+    assert.ok(html.informes.includes(`border-bottom:1mm solid ${color}`));
+    const fondos = ["#ffffff", tonos.fila, tonos.suave, tonos.medio, tonos.fuerte];
+    assert.equal(new Set(fondos).size, fondos.length);
+    assert.ok(html.boletin.includes(`.low-grade { color: ${tonos.alerta}; }`));
+    assert.ok(html.notas.includes(`.low-note { color: ${tonos.alerta}; }`));
+    const contraste = (a, b) => {
+      const [menor, mayor] = [luminancia(a), luminancia(b)].sort((x, y) => x - y);
+      return (mayor + .05) / (menor + .05);
+    };
+    assert.ok(contraste(color, tinta === "#fff" ? "#ffffff" : "#000000") >= 4.5);
+    assert.ok(contraste(tonos.alerta, tonos.medio) >= 4.5);
+    assert.ok(contraste(tonos.texto, tonos.fila) >= 4.5);
+  }
 });
 
 test("la impresión escapa nombres y descarta imágenes y colores no válidos", async () => {

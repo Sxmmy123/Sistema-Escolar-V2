@@ -214,7 +214,7 @@ function printDocument(payload, trimesterIds) {
       :is(.terms-2, .terms-3) .note-column { width: calc(48% / ${SUBJECTS.length}); }
       :is(.terms-2, .terms-3) .bulletin-table td, .bulletin-table .trimester-label { height: 3.8mm; }
       .student-group + .student-group { border-top: 1.6px solid #111; }
-      .low-grade { color: #d71920; }
+      .low-grade { color: ${marca.tonos.alerta}; }
       .period-key { margin: 1.5mm 0 0; font-size: 7.5pt; line-height: 1; flex-shrink: 0; }
       .signatures { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 9mm; padding: 7mm 6mm 0; text-align: center; break-inside: avoid; page-break-inside: avoid; flex-shrink: 0; }
       .signatures span { display: block; width: 48mm; max-width: 100%; margin: 0 auto 1mm; border-top: 1px solid #111; }
@@ -287,7 +287,7 @@ export function openTeacherBulletinPrintModal(payload) {
         ${TRIMESTERS.map((trimester) => {
           const available = termAvailable(trimester.id);
           return `<label class="flex min-h-[54px] items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition has-[:checked]:border-school-green has-[:checked]:bg-green-50 ${available ? "cursor-pointer" : "cursor-not-allowed bg-slate-50 opacity-55"}">
-            <input type="checkbox" data-bulletin-print-term="${trimester.id}" class="h-4 w-4 shrink-0 rounded accent-[#087B2B]" ${trimester.id === defaultTermId ? "checked" : ""} ${available ? "" : "disabled"}>
+            <input type="checkbox" data-bulletin-print-term="${trimester.id}" class="h-4 w-4 shrink-0 rounded accent-school-green" ${trimester.id === defaultTermId ? "checked" : ""} ${available ? "" : "disabled"}>
             <span class="min-w-0"><strong class="block text-sm font-semibold text-slate-800">${escapeHtml(trimester.label)}</strong><small class="mt-0.5 block text-[11px] leading-4 text-slate-500">${available ? "Incluir este trimestre en la hoja." : "Actualiza el boletín de este trimestre para poder imprimirlo."}</small></span>
           </label>`;
         }).join("")}

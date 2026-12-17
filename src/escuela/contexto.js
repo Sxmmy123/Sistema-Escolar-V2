@@ -1,14 +1,15 @@
+import {colores,predeterminado,colorHex,colorLegible,textoSobreColor,colorEnOscuro} from "./color.js";
+export {colores};
 const KEY = "colegio.v2";
 export const ID_VALIDO = /^[a-z0-9][a-z0-9_-]{0,62}$/;
-export const colores = {Azul:"#1d4ed8",Violeta:"#6941b9",Frambuesa:"#a83764",Terracota:"#a44913",Pizarra:"#364665",Turquesa:"#0f766e",Verde:"#166534"};
-export const paleta = Object.values(colores);
+export const paleta = [predeterminado,...Object.values(colores).filter(c=>c!==predeterminado)];
 export function normalizarColegio(input = {}) {
   const {id, nombre, color, escudo, multigrado, horasPrimaria, horasInicial, director, distrito, turno} = input;
   const texto = value => typeof value === "string" ? value.trim() : "";
   return {
     id: typeof id === "string" && ID_VALIDO.test(id) ? id : "",
     nombre: texto(nombre) || "Sistema Escolar",
-    color: typeof color==="string" && /^#[a-fA-F0-9]{6}$/.test(color || "") ? color : paleta[0],
+    color: colorHex(color) ? color : predeterminado,
     escudo: typeof escudo==="string" && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(escudo || "") ? escudo : "",
     director: texto(director), distrito: texto(distrito), turno: texto(turno),
     multigrado: multigrado === true,
@@ -23,13 +24,25 @@ export function colegioActual() { return actual; }
 export function canales(color) {
   return color.slice(1).match(/../g).map(x=>parseInt(x,16)).join(" ");
 }
+export function variablesColor(hex) {
+  const original = colorHex(hex) ? hex : predeterminado;
+  const tinta = colorLegible(original);
+  return {
+    "--school-original":original,
+    "--school-on-original":textoSobreColor(original),
+    "--school-primary":tinta,
+    "--school-rgb":canales(tinta),
+    "--school-light-ink":colorEnOscuro(original)
+  };
+}
 export function seleccionarColegio(colegio) {
   actual = normalizarColegio(colegio || {});
   try { if (actual.id) sessionStorage.setItem(KEY,JSON.stringify(actual)); else sessionStorage.removeItem(KEY); } catch { /* solo memoria */ }
   if (typeof document !== "undefined" && document.documentElement?.style) {
     const c=actual.id ? actual.color : "#2855d9";
-    document.documentElement.style.setProperty("--school-primary",c);
-    document.documentElement.style.setProperty("--school-rgb",canales(c));
+    for(const [clave,valor] of Object.entries(variablesColor(c))) {
+      document.documentElement.style.setProperty(clave,valor);
+    }
     document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);
     const logo=logoColegio();
     document.querySelector('link[rel="icon"]')?.setAttribute("href",actual.id?logo:"./images/icon-192.png");
@@ -49,6 +62,6 @@ export function logoColegio() {
   if (actual.escudo) return actual.escudo;
   if (!actual.id) return (import.meta.env?.BASE_URL || "./")+"images/icon.svg";
   // El distintivo genérico también toma el color institucional.
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="17" fill="${actual.color}"/><path fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="m11 26 21-10 21 10-21 10zM19 31v10c6 6 20 6 26 0V31M53 26v13"/></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="17" fill="${actual.color}"/><path fill="none" stroke="${textoSobreColor(actual.color)}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="m11 26 21-10 21 10-21 10zM19 31v10c6 6 20 6 26 0V31M53 26v13"/></svg>`;
   return "data:image/svg+xml,"+encodeURIComponent(svg);
 }

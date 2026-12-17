@@ -1,26 +1,27 @@
 /* El escudo, el color y el tema se resuelven al entrar en cada colegio. */
 @media screen {
   #app {
+    --identidad:var(--school-original,var(--school-primary));
     --school-deep:color-mix(in srgb,var(--school-primary) 88%,#142035);
-    --school-soft:color-mix(in srgb,var(--school-primary) 8%,white);
+    --school-soft:color-mix(in srgb,var(--identidad) 9%,#f8fafe);
     --academic-ink:#18253b;
     --academic-muted:#52627b;
     --academic-surface:#fff;
     --academic-line:color-mix(in srgb,var(--school-primary) 6%,#e9edf2);
-    --academic-page:color-mix(in srgb,var(--school-primary) 4%,#fbfcfe);
+    --academic-page:color-mix(in srgb,var(--identidad) 5%,#fbfcfe);
     --academic-shadow:0 1px 2px #18253b06;
     --academic-tone:var(--school-deep);
     font-family:"Plus Jakarta Sans",system-ui,sans-serif;
   }
   :root[data-theme="dark"] #app {
-    --school-soft:color-mix(in srgb,var(--school-primary) 25%,var(--theme-surface));
+    --school-soft:color-mix(in srgb,var(--identidad) 16%,var(--theme-surface));
     --academic-ink:var(--theme-ink);
     --academic-muted:var(--theme-muted);
     --academic-surface:var(--theme-surface);
     --academic-line:var(--theme-border);
     --academic-page:var(--theme-canvas);
     --academic-shadow:none;
-    --academic-tone:color-mix(in srgb,var(--school-primary) 28%,white);
+    --academic-tone:var(--school-light-ink,color-mix(in srgb,var(--school-primary) 28%,white));
   }
   #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) {
     background:var(--academic-page);
@@ -35,7 +36,7 @@
   #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) > header {
     background-color:color-mix(in srgb,var(--academic-surface) 95%,transparent);
     border-color:var(--academic-line);
-    box-shadow:inset 0 3px var(--school-primary),0 1px 6px #14396305;
+    box-shadow:inset 0 3px var(--identidad),0 1px 6px #14396305;
     color:var(--academic-muted);
   }
   #app .academic-page-title {
@@ -96,7 +97,7 @@
     background:var(--school-soft);
     border-color:transparent;
     font-weight:700;
-    box-shadow:inset 3px 0 var(--school-primary);
+    box-shadow:inset 3px 0 var(--identidad);
   }
   #app :is(.teacher-sidebar-link,.student-sidebar-link) > span:first-child {background:transparent;color:inherit}
   #app :is(.admin-shell,.director-shell) > aside nav [aria-disabled=true] {opacity:.7}
@@ -135,6 +136,18 @@
     padding-block:4px;
   }
   #app :is(.teacher-welcome,.student-welcome) > * {min-width:0;overflow-wrap:anywhere}
+  /* Las acciones sólidas pueden mostrar el tono exacto, incluso si es un pastel. */
+  #app :is(button,a).bg-school-green.text-white {
+    color:var(--school-on-original,white);
+    background-color:var(--identidad);
+    border-color:color-mix(in srgb,var(--identidad) 78%,var(--academic-ink));
+    outline:1px solid color-mix(in srgb,var(--academic-ink) 14%,transparent);
+    outline-offset:-1px;
+  }
+  #app :is(button,a).bg-school-green.text-white:focus-visible {
+    outline:2px solid var(--academic-tone);
+    outline-offset:2px;
+  }
   #app .school-banner h1 {
     display:flex;
     align-items:center;
@@ -418,7 +431,7 @@
 }
 .grade-tabs,.grade-list{display:none}
 .grade-scroll{max-height:74dvh;overscroll-behavior-x:contain;scrollbar-width:thin}
-.grade-scroll tbody tr:hover{outline:1px solid var(--school-primary);outline-offset:-1px}
+.grade-scroll tbody tr:hover{outline:1px solid var(--academic-tone);outline-offset:-1px}
 .grade-scroll tbody tr:hover td{filter:brightness(.97)}
 .grade-scroll tbody tr td.sticky{background-color:var(--theme-surface,#fff)}
 @media screen and (max-width:720px){

@@ -92,10 +92,6 @@
 :where(.management) .editor .logo-row {margin:16px 0 12px;gap:14px;flex-wrap:wrap}
 :where(.management) .editor .upload {min-height:44px;padding:8px 14px;color:var(--brand);border:1px solid #dae2f4;border-radius:10px;cursor:pointer}
 :where(.management) .editor .upload:hover {background:rgb(var(--school-rgb) / .05)}
-:where(.management) .editor .color-label {margin-top:25px;border-top:1px solid var(--line);padding-top:24px}
-:where(.management) .editor .swatches {display:flex;flex-wrap:wrap;gap:15px;margin:18px 4px 4px}
-:where(.management) .editor .swatches button {width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:white}
-:where(.management) .editor .swatches button[aria-pressed=true] {box-shadow:0 0 0 3px white,0 0 0 5px var(--tinta)}
 :where(.management) .editor .recreos,:where(.management) .editor .recreos label,:where(.management) .editor .recreos [role="group"] {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 :where(.management) .editor .recreos {margin:0 0 14px;justify-content:space-between}
 :where(.management) .editor .recreos label {font-size:13px;color:var(--muted)}
@@ -178,8 +174,6 @@
   :where(.management) .editor .tabs button {font-size:13px}
   :where(.management) .editor .hours {padding:7px 0;grid-template-columns:1fr minmax(0,1.6fr) minmax(0,1.6fr);gap:5px;font-size:13px}
   .management .editor .hours input[type=time] {padding:3px;width:100%;font-size:14px;min-height:42px}
-  :where(.management) .editor .swatches {gap:11px}
-  :where(.management) .editor .swatches button {height:34px;width:34px}
   .management input:not([type=checkbox],[type=file]),.management .control input:not([type=checkbox],[type=file]),.management select {font-size:16px}
 }
 @media(max-width:730px) and (min-height:540px) {

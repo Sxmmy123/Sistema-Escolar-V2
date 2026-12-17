@@ -49,8 +49,9 @@ const fixture = `
   if (render) {
     // Renderizar la vista sin montar el enrutador, las suscripciones ni la sesión.
     // Esta función pertenece únicamente a la página local de pruebas.
-    window.elegirIdentidadDePrueba = (indice, tema) => {
-      seleccionarColegio(perfiles[indice]);
+    window.elegirIdentidadDePrueba = (indice, tema, color) => {
+      const perfil=perfiles[indice];
+      seleccionarColegio(color?{...perfil,color}:perfil);
       applyTheme(tema);
     };
     window.elegirIdentidadDePrueba(0, "light");
@@ -236,6 +237,15 @@ async function comprobar(browser, nombre, viewport) {
       await page.waitForFunction(fondo => getComputedStyle(document.querySelector("#app main").parentElement)
         .backgroundColor !== fondo, clara);
       await comprobarDistribucion(rol + "-oscuro");
+      await page.evaluate(() => window.elegirIdentidadDePrueba(0, "light", "#ffe772"));
+      const tonos=await panel.evaluate(el=>{
+        const estilos=getComputedStyle(el);
+        return ["--school-original","--school-on-original","--school-primary"].map(k=>estilos.getPropertyValue(k).trim());
+      });
+      assert.equal(tonos[0],"#ffe772");
+      assert.equal(tonos[1],"#000000");
+      assert.notEqual(tonos[2],tonos[0],"El texto sobre blanco necesita una variante oscura");
+      if(rol==="docente"&&nombre==="movil")await captura("docente-amarillo");
       await page.evaluate(() => window.elegirIdentidadDePrueba(0, "dark"));
       await comprobarIdentidad(rol, "#6941b9", escudoVioleta);
       assert.equal(await panel.innerText(), contenido, "El cambio de identidad alteró el panel de " + rol);
@@ -294,9 +304,33 @@ async function comprobar(browser, nombre, viewport) {
     }
     await captura("editor");
     await page.getByRole("button", { name: "Identidad", exact: true }).click();
-    await page.getByRole("button", { name: "Violeta", exact: true }).click();
+    const paleta=page.getByRole("group",{name:"Paleta institucional"});
+    assert.equal(await paleta.locator("button").count(),48);
+    const hex=page.getByLabel("Código hexadecimal",{exact:true});
+    const libre=page.getByLabel("Elegir color personalizado",{exact:true});
+    const violeta=paleta.getByRole("button",{name:"Violeta",exact:true});
+    await violeta.evaluate(el=>el.scrollIntoView({block:"center"}));
+    await violeta.click();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await hex.inputValue(),"a83764");
+    await page.keyboard.press("ArrowLeft");
     assert.equal(await colorDe("form.editor"), "#6941b9");
-    await page.getByRole("button", { name: "Azul", exact: true }).click();
+    await hex.fill("#FFE772");
+    assert.equal(await libre.inputValue(),"#ffe772");
+    assert.equal(await guardar.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 231, 114)");
+    assert.equal(await guardar.evaluate(el=>getComputedStyle(el).color),"rgb(0, 0, 0)");
+    await captura("color-personal");
+    await hex.fill("ZZ12");
+    await guardar.click();
+    await page.locator("#error-color").waitFor();
+    assert.equal(await hex.getAttribute("aria-invalid"),"true");
+    assert.equal(await libre.inputValue(),"#ffe772");
+    await libre.fill("#486157");
+    assert.equal(await hex.inputValue(),"486157");
+    assert.equal(await colorDe("form.editor"),"#486157");
+    const azul=paleta.getByRole("button",{name:"Azul",exact:true});
+    await azul.evaluate(el=>el.scrollIntoView({block:"center"}));
+    await azul.click();
     assert.equal(await colorDe("form.editor"), "#1d4ed8");
     await captura("identidad");
     await page.getByRole("button", { name: /Horarios/i }).click();

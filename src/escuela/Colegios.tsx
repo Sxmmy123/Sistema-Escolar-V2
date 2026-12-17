@@ -4,14 +4,19 @@ import {useState, useRef, useEffect, useMemo, type FormEvent, type CSSProperties
 import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RefreshCw,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
 import { Button } from "../components/ui/button";
 import {gestionDelCalendario} from "../services/fechaEscolar.js";
-import {canales,colores} from "./contexto.js";
+import {variablesColor} from "./contexto.js";
+import {colorHex} from "./color.js";
+import {SelectorColor} from "./SelectorColor";
 import {abrir,colegios,guardar,gestiones} from "./datos";
 import {mensaje} from "./mensajes";
 import {borrador,codigo,escudoPNG,horasBase,niveles,filasNivel,cambiarRecreos,revisar,type Colegio} from "./modelo";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 
 const anio=String(gestionDelCalendario());
-const style=(c:Colegio)=>({"--tinta":c.color,"--school-primary":c.color,"--brand":c.color,"--school-rgb":canales(c.color)} as CSSProperties);
+function style(c:Colegio) {
+  const tonos=variablesColor(c.color);
+  return {...tonos,"--tinta":tonos["--school-primary"],"--brand":tonos["--school-primary"]} as CSSProperties;
+}
 function Escudo({c}:{c:Colegio}) {
   return <div className="crest" style={style(c)}>{c.escudo?<img alt={"Escudo de "+c.nombre} src={c.escudo}/>:<School size={25}/>}</div>;
 }
@@ -31,10 +36,13 @@ const secciones=[
   {id:"horarios",texto:"Horarios",Icono:Clock3}
 ] as const;
 type Seccion=typeof secciones[number]["id"];
-type FormProps={inicial?:Colegio;vistaPrevia?:(colegio:Colegio)=>void;volver:()=>void;listo:(c:Colegio)=>void;bloquear?:(valor:boolean)=>void};
+type Previa=Colegio & {colorIncompleto?:boolean};
+type FormProps={inicial?:Colegio;vistaPrevia?:(colegio:Previa)=>void;volver:()=>void;listo:(c:Colegio)=>void;bloquear?:(valor:boolean)=>void};
 export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
   const [c,setC]=useState(()=>borrador(inicial));
-  useEffect(()=>{vistaPrevia?.(c)},[vistaPrevia,c]);
+  // Un código a medio escribir no cambia los colores ni se envía a Firestore.
+  const [parcial,setParcial]=useState<string>();
+  useEffect(()=>{vistaPrevia?.(parcial===undefined?c:{...c,colorIncompleto:true})},[vistaPrevia,c,parcial]);
   const [seccion,ir]=useState<Seccion>("datos");
   const [bloque,setBloque]=useState<keyof typeof niveles>("horasPrimaria");
   const [manual,setManual]=useState(false);
@@ -56,6 +64,11 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
     setError("");indicar(undefined);
     setC(prev=>({...prev,...values}));
   };
+  function elegirColor(color:string) {
+    if(!colorHex(color)){setParcial(color);return}
+    setParcial(undefined);
+    actualizar({color:color.toLowerCase()===c.color.toLowerCase()?c.color:color.toLowerCase()});
+  }
   function elegirRecreo(despues:number) {
     try {actualizar(cambiarRecreos(c,despues))}
     catch(e){setError(e instanceof Error?e.message:"Revisa las horas de Primaria.")}
@@ -69,10 +82,10 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
   async function enviar(ev:FormEvent) {
     ev.preventDefault();
     if(busy||img)return;
-    const fallo=revisar(c);
+    const fallo=revisar(parcial===undefined?c:{...c,color:parcial});
     if(fallo){
       if(fallo.nivel)setBloque(fallo.nivel);
-      ir(fallo.nivel?"horarios":"datos");
+      ir(fallo.nivel?"horarios":fallo.campo==="color"?"identidad":"datos");
       if(!inicial&&fallo.campo==="codigo")setManual(true);
       indicar(fallo);setError("");
       enfocar(fallo.campo);
@@ -127,8 +140,8 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
           if(file){setImg(true);setError("");try{actualizar({escudo:await escudoPNG(file)})}catch(err){setError(mensaje(err))}finally{setImg(false)}}
         }}/></label>{c.escudo&&<Button type="button" variant="ghost" disabled={img} onClick={()=>actualizar({escudo:""})}>Quitar</Button>}</div>
         <small>PNG, JPG o WebP de hasta 6 MB. El escudo conserva sus proporciones al imprimir.</small>
-        <h3 className="color-label">Color institucional</h3>
-        <div className="swatches" role="group" aria-label="Paleta institucional">{Object.entries(colores).map(([nombre,color])=><button type="button" key={color} style={{backgroundColor:color}} aria-pressed={c.color===color} aria-label={nombre} title={nombre} onClick={()=>actualizar({color})}>{color===c.color&&<Check size={19}/>}</button>)}</div>
+        <SelectorColor color={c.color} parcial={parcial} elegir={elegirColor}
+          error={invalido("color")?correccion?.mensaje:undefined}/>
       </section>
       <section id="seccion-horarios" hidden={seccion!=="horarios"}>
         <div className="tabs" role="group" aria-label="Nivel del horario">
@@ -165,13 +178,13 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
     </fieldset>
     <aside className="summary panel">
       <div className="school-preview">
-        <div className="preview-label">Vista previa</div>
+        <div className="preview-label">Vista previa<span className="preview-color">{c.color.toUpperCase()}</span></div>
         <div className="sample"><Escudo c={c}/><div><strong>{c.nombre||"Nombre del colegio"}</strong><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")||"Distrito y turno"}</span></div></div>
         <p className="summary-info"><UsersRound size={16}/>{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</p>
       </div>
       <div className="editor-actions">
         {error&&<p className="problem" role="alert">{error}</p>}
-        <Button disabled={busy||img} className="w-full">{busy?"Guardando…":inicial?"Guardar cambios":"Guardar y elegir gestión"}{busy?<LoaderCircle size={17} className="animate-spin"/>:<ArrowRight size={17}/>}</Button>
+        <Button type="submit" disabled={busy||img} className="w-full">{busy?"Guardando…":inicial?"Guardar cambios":"Guardar y elegir gestión"}{busy?<LoaderCircle size={17} className="animate-spin"/>:<ArrowRight size={17}/>}</Button>
         <Button disabled={busy} type="button" className="w-full" variant="ghost" onClick={volver}>Cancelar</Button>
       </div>
     </aside>
@@ -212,7 +225,7 @@ export function Colegios({salir}:{salir:()=>void}) {
   const destino=useRef<"volver"|"salir">("volver");
   const [cuentaPendiente,cambiarPendiente]=useState(false);
   const [guardado,setGuardado]=useState("");
-  const [previa,previsualizar]=useState<Colegio>();
+  const [previa,previsualizar]=useState<Previa>();
   const [edit,setEdit]=useState<Colegio|null>();
   const [local,setLocal]=useState<Colegio>();
   const [bloqueado,bloquear]=useState(false);
@@ -228,7 +241,7 @@ export function Colegios({salir}:{salir:()=>void}) {
   const portada=!local&&!activo&&edit===undefined;
   const seleccionado=local||activo||(edit!==undefined?previa||edit:undefined);
   const base=useMemo(()=>borrador(edit||undefined),[edit]);
-  const pendiente=cuentaPendiente||!!(previa&&borradorModificado(previa,base));
+  const pendiente=cuentaPendiente||!!(previa&&(previa.colorIncompleto||borradorModificado(previa,base)));
   useEffect(()=>{
     if(!pendiente)return;
     function advertir(e:BeforeUnloadEvent) {e.preventDefault();e.returnValue=true}

@@ -6,7 +6,8 @@ import ts from "typescript";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { seleccionarColegio, colegioActual, textoColegio } from "../src/escuela/contexto.js";
+import { colores, colorLegible, luminancia, textoSobreColor } from "../src/escuela/color.js";
+import { seleccionarColegio, colegioActual, textoColegio, variablesColor, normalizarColegio, logoColegio } from "../src/escuela/contexto.js";
 import { periodsForCourse, PRIMARY_PERIODS, INITIAL_PERIODS } from "../src/data/catalog.js";
 import { firestore } from "../src/firebase/client.js";
 import { collection, doc } from "../src/firebase/scope.js";
@@ -32,6 +33,43 @@ const {AccesoPortal}=await import("../src/escuela/AccesoPortal.tsx");
 const {destinoCuenta,correoDeAcceso}=await import("../src/escuela/acceso.ts");
 hooks.deregister();
 const colegio={...borrador(),id:"rio",nombre:"Río & Sol", distrito:"Villa Sol"};
+test("la identidad conserva las 7 opciones anteriores y admite tonos libres sin cambiar los demás colegios",()=>{
+  assert.equal(new Set(Object.values(colores)).size,48);
+  for(const tono of ["#1d4ed8","#6941b9","#a83764","#a44913","#364665","#0f766e","#166534"])
+    assert.ok(Object.values(colores).includes(tono));
+  assert.equal(borrador().color,"#1d4ed8");
+  for(const color of ["#FCe850","#ffffff","#000000","#35fbce","#123456"]){
+    const perfil={...colegio,color};
+    assert.equal(revisar(perfil),undefined);
+    assert.equal(normalizarColegio(perfil).color,color);
+    assert.equal(borrador(perfil).color,color);
+    assert.equal(variablesColor(color)["--school-original"],color);
+  }
+  assert.equal(colegio.color,"#1d4ed8");
+  for(const color of ["rojo","#abc","#12abgg","#ff00ff00","123abc","","#111111;display:none"]){
+    assert.equal(revisar({...colegio,color})?.campo,"color");
+    assert.equal(normalizarColegio({color}).color,colores.Azul);
+  }
+});
+
+test("escudos, botones y texto de la paleta mantienen contraste incluso con colores extremos",()=>{
+  const contraste=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  const muestras=[...Object.values(colores),"#777777","#767676","#ffff00","#f3f9cf","#11ffff"];
+  for(let n=0;n<256;n++)muestras.push("#"+n.toString(16).padStart(2,"0").repeat(3));
+  for(const tono of muestras){
+    assert.ok(contraste(luminancia(tono),luminancia(textoSobreColor(tono)))>=4.5,tono);
+    assert.ok(contraste(luminancia(colorLegible(tono)),1)>=4.5,tono);
+    assert.ok(contraste(luminancia(variablesColor(tono)["--school-light-ink"]),luminancia("#1e293b"))>=4.5,tono);
+  }
+  const anterior=colegioActual();
+  try {
+    seleccionarColegio({...colegio,color:"#ffe799"});
+    assert.match(decodeURIComponent(logoColegio()),/fill="#ffe799".*stroke="#000000"/);
+    seleccionarColegio({...colegio,color:"#071743"});
+    assert.match(decodeURIComponent(logoColegio()),/fill="#071743".*stroke="#ffffff"/);
+  }finally{seleccionarColegio(anterior)}
+});
+
 test("la entrada pide solo usuario y contraseña y conserva la recuperación",()=>{
   const page=renderToStaticMarkup(h(AccesoPortal,{error:"",ingresar:async()=>{}}));
   assert.equal((page.match(/<input\b/g)||[]).length,2);

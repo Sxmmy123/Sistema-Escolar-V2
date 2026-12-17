@@ -63,9 +63,9 @@ export async function mostrarGrafica(contenedor, puntos) {
     chart = echarts.init(panel, null, { renderer: "svg" });
     const pintar = () => {
       const estilo = getComputedStyle(panel);
-      const marca = estilo.getPropertyValue("--school-primary").trim() || "#2855d9";
       const oscuro = document.documentElement.classList.contains("dark") ||
         document.documentElement.dataset.theme === "dark";
+      const marca = estilo.getPropertyValue(oscuro ? "--school-light-ink" : "--school-primary").trim() || (oscuro ? "#c3d4ff" : "#2855d9");
       const animar = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       chart.setOption(opcionesAsistencia(puntos, marca, panel.clientWidth < 365, oscuro, animar));
     };

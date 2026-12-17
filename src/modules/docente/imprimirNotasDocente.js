@@ -256,13 +256,13 @@ export function printDocument(payload, subjects) {
           .thin-header { height: 9px; background: #f8f8f8; }
           .col-header { font-size: calc(8px + var(--print-font-increase)); font-weight: 700; background: #fff; }
           .student-name { --print-font-increase: 1pt; text-align: left; white-space: nowrap; font-size: calc(8.4px + var(--print-font-increase)); font-weight: 400; }
-          .low-note { color: #d91f26; }
+          .low-note { color: ${marca.tonos.alerta}; }
           .score { background: ${marca.tonos.fila}; }
           .total-score { background: ${marca.tonos.suave}; }
           .final-ok { background: ${marca.tonos.medio}; color: #111; }
-          .final-low { background: #fde7e7; color: #d91f26; }
+          .final-low { background: #fde7e7; color: ${marca.tonos.alerta}; }
           .status-ok { background: ${marca.tonos.fila}; color: ${marca.tonos.texto}; font-size: 7.3pt; }
-          .status-low { background: ${marca.tonos.fila}; color: #d91f26; font-size: 7.3pt; font-weight: 700; }
+          .status-low { background: ${marca.tonos.fila}; color: ${marca.tonos.alerta}; font-size: 7.3pt; font-weight: 700; }
           .grade-scale-note { margin: 6px 0 0; font-size: 7.3pt; flex-shrink: 0; }
           .signatures { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 34px; padding: 24px 34px 0; text-align: center; font-size: calc(7.5px + var(--print-font-increase)); break-inside: avoid; flex-shrink: 0; }
           .signatures span { display: block; border-top: 1px solid #111; margin: 0 auto 2px; width: 145px; }

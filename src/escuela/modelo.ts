@@ -1,5 +1,5 @@
 import { PRIMARY_PERIODS, INITIAL_PERIODS, aplicarHoras, periodosPrimaria } from "../data/catalog.js";
-import { paleta } from "./contexto.js";
+import { colorHex, predeterminado } from "./color.js";
 
 export type Hora = {inicio:string; fin:string};
 export type Colegio = {
@@ -26,7 +26,7 @@ export function cambiarRecreos(c:Colegio, despues:number) {
   return {recreoDespues:despues,horasPrimaria:periodosPrimaria(despues,actual).map(extraerHoras)};
 }
 export function borrador(base?: Colegio):Colegio {
-  return {id:"",nombre:"",distrito:"",director:"",turno:"",color:paleta[0],multigrado:false,escudo:"",...base,
+  return {id:"",nombre:"",distrito:"",director:"",turno:"",color:predeterminado,multigrado:false,escudo:"",...base,
     horasPrimaria:base?.horasPrimaria.length?base.horasPrimaria:horasBase("horasPrimaria",base?.recreoDespues),
     horasInicial:base?.horasInicial.length?base.horasInicial:horasBase("horasInicial")};
 }
@@ -37,6 +37,8 @@ export function revisar(c:Colegio):Correccion|undefined {
     return {campo:"nombre",mensaje:"Escribe el nombre del colegio."};
   if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(c.id))
     return {campo:"codigo",mensaje:"Usa letras, números y guiones en el código."};
+  if(!colorHex(c.color))
+    return {campo:"color",mensaje:"Escribe 6 caracteres del 0 al 9 o de la A a la F."};
   if(c.recreoDespues!==undefined&&!posicionValida(c.recreoDespues))
     return {nivel:"horasPrimaria",campo:"recreos",mensaje:"Elige uno o dos recreos para Primaria."};
   const hora=/^(?:[01]\d|2[0-3]):[0-5]\d$/;

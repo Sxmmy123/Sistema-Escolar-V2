@@ -171,10 +171,10 @@ function trendChart(points = []) {
             <text x="${left - 9}" y="${y + 4}" text-anchor="end" fill="var(--academic-muted)" font-size="11">${value}%</text>
           `;
         }).join("")}
-        ${segments.map((segment) => `<polyline points="${segment.map((point) => `${point.x},${point.y}`).join(" ")}" fill="none" stroke="var(--school-primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`).join("")}
+        ${segments.map((segment) => `<polyline points="${segment.map((point) => `${point.x},${point.y}`).join(" ")}" fill="none" stroke="var(--academic-tone)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`).join("")}
         ${positions.map((point) => `
           ${point.y == null ? "" : `
-            <circle cx="${point.x}" cy="${point.y}" r="5" fill="var(--academic-surface)" stroke="var(--school-primary)" stroke-width="3">
+            <circle cx="${point.x}" cy="${point.y}" r="5" fill="var(--academic-surface)" stroke="var(--academic-tone)" stroke-width="3">
               <title>${point.label}: ${point.percent}% (${point.total} registros)</title>
             </circle>
             <text x="${point.x}" y="${Math.max(13, point.y - 10)}" text-anchor="middle" fill="var(--academic-ink)" font-size="11" font-weight="600">${point.percent}%</text>

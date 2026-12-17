@@ -21,6 +21,7 @@ import "./fonts/tipografia.css";
 import "./escuela/portal.css";
 import "./escuela/ingreso.css";
 import "./escuela/colegios.css";
+import "./escuela/selector-color.css";
 import "./escuela/academico.css";
 
 registerServiceWorker();

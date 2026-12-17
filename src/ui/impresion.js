@@ -1,4 +1,5 @@
 import { colegioActual } from "../escuela/contexto.js";
+import { colorHex, colorLegible, textoSobreColor } from "../escuela/color.js";
 
 // Cada ventana de impresión es autónoma. Nunca solicita una imagen remota ni
 // toma estilos del tema de otra sesión.
@@ -9,22 +10,17 @@ function texto(valor) {
 
 export function identidadImpresion(colegio = colegioActual()) {
   const nombre = String(colegio?.nombre || "").trim() || "Unidad educativa";
-  const color = typeof colegio?.color === "string" && /^#[a-f0-9]{6}$/i.test(colegio.color) ? colegio.color : "#17577b";
-  // Elegir el texto con mayor contraste también en paletas claras.
-  const canales = color.slice(1).match(/../g).map(hex => parseInt(hex, 16));
-  const [r, g, b] = canales.map((canal) => {
-    const v = canal / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  const tinta = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
-  // Las tablas se imprimen en ventanas sin el CSS de la aplicación.
-  // Mezclar sobre blanco permite distinguir grupos sin oscurecer las notas.
+  const color = colorHex(colegio?.color) ? colegio.color : "#17577b";
+  // La franja de título conserva el color elegido, incluso en tonos pastel.
+  const tinta = textoSobreColor(color) === "#000000" ? "#000" : "#fff";
+  // En las tablas la base debe distinguirse del papel, incluso al elegir blanco.
+  const canales = colorLegible(color).slice(1).match(/../g).map(hex => parseInt(hex, 16));
   const matiz = (peso, base = 255) => "#" + canales.map(canal =>
     Math.round(canal * peso + base * (1 - peso)).toString(16).padStart(2, "0")
   ).join("");
   const tonos = {
     fila: matiz(.045), suave: matiz(.09), medio: matiz(.16), fuerte: matiz(.24),
-    texto: matiz(.45, 0)
+    texto: matiz(.45, 0), alerta: "#ad1621"
   };
   const escudo = String(colegio?.escudo || "");
   const imagen = /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+={0,2}$/i.test(escudo)
