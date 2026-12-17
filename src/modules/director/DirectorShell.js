@@ -2,10 +2,6 @@ import { logoColegio, textoColegio } from "../../escuela/contexto.js";
 import { icon } from "../../ui/dom.js";
 import { themeToggle } from "../../ui/theme.js";
 
-function publicAsset(path) {
-  return `${import.meta.env?.BASE_URL || "./"}${path}`;
-}
-
 const SCHOOL_LOGO = logoColegio();
 
 export const directorNav = [
@@ -31,49 +27,46 @@ function todayHeader() {
 function directorNavLink([label, href, iconName], activeRoute) {
   const active = href === `#${activeRoute}` || (activeRoute === "/director/asistencias" && href === "#/director/asistencia");
   return `
-    <a href="${href}" ${active ? 'aria-current="page"' : ""} class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition ${active ? "bg-school-green text-white shadow-md" : "text-white/80 hover:bg-white/10 hover:text-white"}">
+    <a href="${href}" ${active ? 'aria-current="page"' : ""} class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition">
       ${icon(iconName, "h-4 w-4")}
       <span>${label}</span>
     </a>
   `;
 }
 
-function directorSidebar(activeRoute) {
+function directorSidebar(activeRoute, mobile = false) {
   return `
     <div class="flex h-full min-h-0 flex-col overflow-hidden">
       <div class="flex shrink-0 items-center gap-3">
-        <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-white/20">
+        <div class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white">
           <img src="${SCHOOL_LOGO}" alt="Escudo del colegio" class="h-full w-full object-contain p-1.5" />
         </div>
-        <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase leading-tight">Unidad educativa</p>
-          <p class="truncate text-base font-semibold uppercase leading-tight">${textoColegio()}</p>
+        <div class="min-w-0 flex-1">
+          <p class="academic-caption text-xs">Unidad educativa</p>
+          <p class="truncate text-sm font-semibold">${textoColegio()}</p>
         </div>
+        ${mobile ? `<button type="button" data-action="close-menu" class="grid shrink-0 place-items-center academic-close" aria-label="Cerrar menú">${icon("x", "h-4 w-4")}</button>` : ""}
       </div>
-      <div class="my-4 h-px shrink-0 bg-white/10"></div>
+      <div class="academic-rule"></div>
       <nav aria-label="Navegación de dirección" class="min-h-0 flex-1 overflow-y-auto pr-1">
-        <p class="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Gestión académica</p>
+        <p class="mb-1 px-3 text-xs font-semibold">Gestión académica</p>
         <div class="grid gap-1">
           ${directorNav.slice(0, 4).map((item) => directorNavLink(item, activeRoute)).join("")}
         </div>
-        <p class="mb-1 mt-4 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Seguimiento</p>
+        <p class="mb-1 mt-4 px-3 text-xs font-semibold">Seguimiento</p>
         <div class="grid gap-1">
           ${directorNav.slice(4, 8).map((item) => directorNavLink(item, activeRoute)).join("")}
         </div>
-        <p class="mb-1 mt-4 px-3 text-[10px] font-semibold uppercase tracking-[.12em] text-white/45">Administración</p>
+        <p class="mb-1 mt-4 px-3 text-xs font-semibold">Administración</p>
         <div class="grid gap-1">
           ${directorNav.slice(8).map((item) => directorNavLink(item, activeRoute)).join("")}
         </div>
       </nav>
-      <div class="mt-3 shrink-0 border-t border-white/10 pt-3">
-        <div class="mb-2 flex items-center gap-3">
-          <div class="grid h-12 w-12 place-items-center rounded-full bg-white/15">${icon("user-round", "h-6 w-6")}</div>
-          <div class="min-w-0">
-            <p class="truncate font-semibold">Director</p>
-            <p class="text-xs text-white/60">Dirección académica</p>
-          </div>
+      <div class="academic-user">
+        <div class="flex items-center gap-2 px-2 mb-3">
+          ${icon("user-round", "h-4 w-4")} <span class="text-xs font-semibold">Director</span>
         </div>
-        <div class="sidebar-toolbar sidebar-toolbar-on-brand">
+        <div class="sidebar-toolbar">
         ${themeToggle()}
         <button class="sidebar-session-button" data-action="logout">
           ${icon("log-out", "h-4 w-4")} Cerrar sesión
@@ -90,12 +83,12 @@ export function DirectorShell(activeRoute, content, options = {}) {
   const subtitle = options.subtitle || "Resumen general de " + textoColegio();
   return `
     <div class="director-shell min-h-screen bg-slate-50 text-slate-900 lg:pl-72">
-      <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh w-72 overflow-hidden bg-[#153d24] p-6 text-white lg:block">
+      <aside class="fixed inset-y-0 left-0 z-40 hidden h-dvh max-h-dvh w-72 overflow-hidden p-4 lg:block">
         ${directorSidebar(activeRoute)}
       </aside>
       <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur">
         <div class="flex items-center gap-4 px-4 py-3 lg:px-8">
-          <button class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menú">${icon("menu", "h-5 w-5")}</button>
+          <button class="grid h-10 w-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden" data-action="open-menu" aria-label="Abrir menú" aria-expanded="false">${icon("menu", "h-5 w-5")}</button>
           <div class="min-w-0 flex-1">
             <h1 class="academic-page-title truncate text-lg font-semibold text-slate-950 sm:text-xl">${title}</h1>
             <p class="truncate text-xs text-slate-500 sm:text-sm">${subtitle}</p>
@@ -122,7 +115,7 @@ export function DirectorShell(activeRoute, content, options = {}) {
               </footer>
             </section>
           </div>
-          <div class="hidden items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 md:flex">
+          <div class="hidden items-center gap-2 pl-2 md:flex">
             ${icon("calendar-days", "h-5 w-5 text-school-green")}
             <div class="text-right">
               <p class="text-xs font-semibold text-slate-900">${date.full}</p>
@@ -131,8 +124,8 @@ export function DirectorShell(activeRoute, content, options = {}) {
           </div>
         </div>
       </header>
-      <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-72 -translate-x-full overflow-hidden bg-[#153d24] p-5 text-white shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar>
-        ${directorSidebar(activeRoute)}
+      <aside class="fixed inset-y-0 left-0 z-50 h-dvh max-h-dvh w-72 -translate-x-full overflow-hidden p-4 shadow-2xl transition-transform duration-300 lg:hidden" data-sidebar aria-hidden="true">
+        ${directorSidebar(activeRoute, true)}
       </aside>
       <div class="fixed inset-0 z-40 hidden bg-slate-950/40 lg:hidden" data-sidebar-backdrop></div>
       <main class="px-4 py-5 lg:px-8">${content}</main>
@@ -156,11 +149,11 @@ export function directorStat(label, value, detail, iconName, tone = "bg-school-g
   return `
     <article class="academic-stat min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
       <div class="flex items-center gap-2 sm:gap-3">
-        <div class="grid h-9 w-9 shrink-0 place-items-center rounded-lg sm:h-11 sm:w-11 ${tone}">${icon(iconName, "h-4 w-4 sm:h-5 sm:w-5")}</div>
+        <div class="academic-symbol grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tone}">${icon(iconName, "h-4 w-4 sm:h-5 sm:w-5")}</div>
         <div class="min-w-0">
-          <p class="truncate text-[9px] font-semibold uppercase text-slate-500 sm:text-[11px]">${label}</p>
+          <p class="truncate text-xs font-semibold text-slate-500">${label}</p>
           <p class="text-xl font-semibold text-slate-950 sm:mt-0.5 sm:text-2xl">${value}</p>
-          <p class="truncate text-[10px] text-slate-500 sm:text-xs">${detail}</p>
+          <p class="truncate text-xs text-slate-500">${detail}</p>
         </div>
       </div>
     </article>

@@ -19,18 +19,31 @@ export function borrador(base?: Colegio):Colegio {
     horasInicial:base?.horasInicial.length?base.horasInicial:horasBase("horasInicial")};
 }
 export const codigo=(s:string)=>s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,48).replace(/^-|-$/g,"");
-export function validar(c:Colegio) {
-  if(!c.nombre.trim() || c.nombre.trim().length>180) throw Error("Escribe el nombre del colegio.");
-  if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(c.id)) throw Error("Usa letras, números y guiones en el código.");
-  for (const tipo of ["horasPrimaria","horasInicial"] as const) {
-    const rows=c[tipo], name=tipo==="horasPrimaria"?"Primaria":"Inicial y Preinicial";
-    if(rows.length!==niveles[tipo].length) throw Error("Faltan periodos en "+name);
-    const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
-    rows.forEach(({inicio,fin},i)=>{
-      if(!time.test(inicio)||!time.test(fin)||inicio>=fin||(i>0 && inicio<rows[i-1].fin))
-        throw Error(name+" · Revisa el horario de la fila "+(i+1)+". Los periodos deben ir en orden y sin cruces.");
-    });
+type Correccion = { campo:string; mensaje:string; nivel?:keyof typeof niveles };
+export function revisar(c:Colegio):Correccion|undefined {
+  if(!c.nombre.trim() || c.nombre.trim().length>180)
+    return {campo:"nombre",mensaje:"Escribe el nombre del colegio."};
+  if(!/^[a-z0-9][a-z0-9-]{0,62}$/.test(c.id))
+    return {campo:"codigo",mensaje:"Usa letras, números y guiones en el código."};
+  const hora=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  for (const nivel of ["horasPrimaria","horasInicial"] as const) {
+    const filas=c[nivel], grupo=nivel==="horasPrimaria"?"Primaria":"Inicial y Preinicial";
+    if(filas.length!==niveles[nivel].length)
+      return {nivel,campo:"restaurar",mensaje:"Faltan periodos en "+grupo+". Restaura las horas de este nivel."};
+    for(const [i,{inicio,fin}] of filas.entries()){
+      const item=niveles[nivel][i];
+      const nombre=grupo+" · "+(item.recreo?"Recreo de la fila "+(i+1):"Clase "+item.label);
+      if(!hora.test(inicio)) return {nivel,campo:"inicio-"+i,mensaje:nombre+". Completa la hora de inicio."};
+      if(!hora.test(fin)||inicio>=fin)
+        return {nivel,campo:"fin-"+i,mensaje:nombre+". La hora de fin debe ser posterior al inicio."};
+      if(i>0 && inicio<filas[i-1].fin)
+        return {nivel,campo:"inicio-"+i,mensaje:nombre+". El periodo anterior termina a las "+filas[i-1].fin+"."};
+    }
   }
+}
+export function validar(c:Colegio) {
+  const error=revisar(c);
+  if(error) throw Error(error.mensaje);
 }
 export async function escudoPNG(file:File) {
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>6000000)
@@ -48,4 +61,3 @@ export async function escudoPNG(file:File) {
     throw Error("El escudo es demasiado complejo. Prueba con una imagen más pequeña.");
   } finally {img.close()}
 }
-

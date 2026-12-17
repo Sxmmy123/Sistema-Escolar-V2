@@ -5,25 +5,13 @@ import { gestionAdministrativaDisponible } from "../../services/registroEscolar.
 import { renderGestionEscolar } from "./GestionEscolarAdmin.js";
 import { renderGuiaRegistroAdmin } from "./InicioRegistroAdmin.js";
 
-function metricCard(label, count, iconName, tone) {
+function acceso(titulo, destino, icono, contador) {
   return `
-    <article class="admin-metric">
-      <span class="admin-symbol ${tone}">${icon(iconName, "h-5 w-5")}</span>
-      <div>
-        <p>${label}</p>
-        <strong data-admin-count="${count}">…</strong>
-      </div>
-    </article>
-  `;
-}
-
-function actionCard(title, description, href, iconName, accent) {
-  return `
-    <a href="${href}" class="admin-action">
-      <span class="admin-symbol ${accent}">${icon(iconName, "h-5 w-5")}</span>
-      <span>
-        <strong>${title}</strong>
-        <span>${description}</span>
+    <a href="#/admin/${destino}" class="${contador ? "admin-metric" : "admin-action"}">
+      <span class="admin-symbol">${icon(icono)}</span>
+      <span class="admin-link-caption">
+        <span>${titulo}</span>
+        ${contador ? `<strong data-admin-count="${contador}">…</strong>` : ""}
       </span>
       ${icon("chevron-right", "h-4 w-4")}
     </a>
@@ -35,27 +23,17 @@ export function AdminDashboard() {
   return AdminShell("/admin", `
     <section data-admin-gestion>${renderGestionEscolar()}</section>
     ${preparada ? `
-    <section class="admin-stats" aria-label="Resumen del colegio">
-      ${metricCard("Alumnos", "students", "users", "bg-blue-50 text-blue-700")}
-      ${metricCard("Docentes", "teachers", "presentation", "bg-violet-50 text-violet-700")}
-      ${metricCard("Horarios", "schedules", "calendar-check", "bg-amber-50 text-amber-700")}
-    </section>
-
-    <section class="admin-shortcuts">
-      <h2>Administrar el colegio</h2>
-      <div class="admin-actions">
-        ${actionCard("Alumnos", "Matricula estudiantes y elige quiénes tendrán acceso.", "#/admin/alumnos", "users", "bg-blue-50 text-blue-700")}
-        ${actionCard("Docentes", "Crea cuentas y asigna cursos y materias.", "#/admin/docentes", "presentation", "bg-violet-50 text-violet-700")}
-        ${actionCard("Horarios", "Organiza las clases de cada curso.", "#/admin/horarios", "calendar-days", "bg-amber-50 text-amber-700")}
-        ${actionCard("Director", "Configura la cuenta de dirección.", "#/admin/director", "user-cog", "bg-green-50 text-green-700")}
-        ${actionCard("Carga de datos", "Importa asistencias y notas anteriores.", "#/admin/carga-historica", "database-zap", "bg-rose-50 text-rose-700")}
-        ${actionCard("Auditoría", "Revisa los cambios realizados y quién los hizo.", "#/admin/auditoria", "activity", "bg-slate-100 text-slate-700")}
-      </div>
-    </section>
+    <nav class="admin-stats" aria-label="Resumen del colegio">
+      ${acceso("Alumnos", "alumnos", "users", "students")}
+      ${acceso("Docentes", "docentes", "presentation", "teachers")}
+      ${acceso("Horarios", "horarios", "calendar-days", "schedules")}
+    </nav>
+    <nav class="admin-actions" aria-label="Más opciones de administración">
+      ${acceso("Director", "director", "user-cog")}
+      ${acceso("Carga de datos", "carga-historica", "database-zap")}
+      ${acceso("Auditoría", "auditoria", "activity")}
+    </nav>
     ${renderGuiaRegistroAdmin(configuracionActual().gestionActivaId)}
     ` : ""}
-  `, {
-    title: "Panel administrativo",
-    subtitle: "Usuarios, cursos, horarios y control general del sistema"
-  });
+  `, {title:"Panel administrativo", subtitle:""});
 }

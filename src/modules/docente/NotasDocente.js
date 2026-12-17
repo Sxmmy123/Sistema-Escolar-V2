@@ -399,9 +399,9 @@ function renderNotesContent(context, course, activeTrimesterId, notesSnapshot, {
 
       <div class="grade-layout ${teacherState.notesEditMode ? "grade-edit" : ""}">
         ${teacherState.notesEditMode?"":`
-        <div class="grade-tabs" aria-label="Vista de calificaciones">
-          <button type="button" data-grade-mode="resumen" aria-pressed="true">Resumen</button>
-          <button type="button" data-grade-mode="planilla" aria-pressed="false">Planilla completa</button>
+        <div class="grade-tabs" role="group" aria-label="Vista de calificaciones">
+          <button type="button" data-grade-mode="resumen" aria-pressed="true">${icon("list", "h-4 w-4")} Resumen</button>
+          <button type="button" data-grade-mode="planilla" aria-pressed="false">${icon("table-2", "h-4 w-4")} Planilla completa</button>
         </div>
         <div class="grade-list">
          ${filasNotas.map(({student,calc,autoGradeRecord},i)=>`

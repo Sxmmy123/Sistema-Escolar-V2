@@ -24,7 +24,7 @@ const hooks = registerHooks({
     return {format:"module",shortCircuit:true,source};
   }
 });
-const {borrador,validar,codigo}=await import("../src/escuela/modelo.ts");
+const {borrador,validar,codigo,revisar}=await import("../src/escuela/modelo.ts");
 const {Editor,Colegios}=await import("../src/escuela/Colegios.tsx");
 const {AdminLocal}=await import("../src/escuela/AdminLocal.tsx");
 const {AccesoPortal}=await import("../src/escuela/AccesoPortal.tsx");
@@ -97,6 +97,18 @@ test("los códigos aceptan nombres bolivianos y los horarios rechazan cruces y b
     const c=structuredClone(colegio);c.horasPrimaria[1].inicio=inicio;assert.throws(()=>validar(c));
   }
   const c=structuredClone(colegio);c.horasInicial.pop();assert.throws(()=>validar(c));
+});
+test("la ayuda indica el nivel y la hora que se debe corregir",()=>{
+  const c=structuredClone(colegio);
+  assert.equal(revisar(c),undefined);
+  assert.equal(revisar({...c,nombre:" "}).campo,"nombre");
+  assert.equal(revisar({...c,id:""}).campo,"codigo");
+  c.horasInicial[1].inicio=c.horasInicial[0].inicio;
+  assert.equal(revisar(c).nivel,"horasInicial");
+  assert.equal(revisar(c).campo,"inicio-1");
+  c.horasPrimaria[0].fin=c.horasPrimaria[0].inicio;
+  assert.equal(revisar(c).nivel,"horasPrimaria");
+  assert.equal(revisar(c).campo,"fin-0");
 });
 test("las rutas, claves y correos internos varían por colegio, aun si el carnet se repite",()=>{
   seleccionarColegio(null);

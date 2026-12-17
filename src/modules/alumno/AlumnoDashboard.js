@@ -100,56 +100,45 @@ function materialRow(activity) {
 }
 
 
-function shellHeader() {
+function shellHeader({ selectTerm = false } = {}) {
   return `
-    <section class="student-welcome rounded-xl border border-green-100 bg-white px-3.5 py-3 shadow-sm sm:px-4 sm:py-3.5">
+    <section class="student-welcome">
       <div class="flex min-w-0 items-center gap-3">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-green-50 text-school-green">${icon("user-round", "h-5 w-5")}</span>
         <div class="min-w-0 flex-1">
-          <p class="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-semibold text-school-green" data-student-trimester>Trimestre</p>
+          <p class="${selectTerm ? "sr-only" : "inline-flex rounded-md px-2 py-1 text-xs font-semibold"}" data-student-trimester>Trimestre</p>
           <h1 class="mt-0.5 break-words text-base font-semibold leading-5 text-slate-950 sm:text-lg sm:leading-6" data-student-name>Seguimiento escolar</h1>
           <p class="mt-0.5 truncate text-[11px] font-medium text-slate-500 sm:text-xs" data-student-course>Cargando datos del alumno...</p>
         </div>
       </div>
+      ${selectTerm ? `
+        <div class="student-terms" role="group" aria-label="Seleccionar trimestre">
+          ${STUDENT_TRIMESTERS.map((item) => `<button type="button" data-student-select-term="${item.id}" aria-pressed="false" disabled class="rounded-md px-3 py-2 text-xs text-slate-600">${item.label}</button>`).join("")}
+        </div>
+        <p class="w-full text-sm text-red-700" data-student-term-error role="status" hidden></p>
+      ` : ""}
     </section>
   `;
 }
 
 function panelView() {
   return `
-    ${shellHeader()}
-    <section class="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3" aria-label="Trimestre del alumno">
-      <h2 class="text-sm font-semibold text-slate-800">Trimestre</h2>
-      <div class="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="Seleccionar trimestre">
-        ${STUDENT_TRIMESTERS.map((item) => `<button type="button" data-student-select-term="${item.id}" aria-pressed="false" disabled class="rounded-md px-3 py-2 text-xs text-slate-600">${item.label}</button>`).join("")}
-      </div>
-      <p class="w-full text-sm text-red-700" data-student-term-error role="status" hidden></p>
-    </section>
+    ${shellHeader({ selectTerm: true })}
     <section class="student-attendance-alert relative mt-4 hidden overflow-hidden rounded-2xl px-4 py-4 sm:px-5 sm:py-5" data-student-attendance-warning role="alert" aria-live="assertive"></section>
-    <section class="mt-4 overflow-hidden rounded-2xl border border-school-gold/60 bg-amber-50/60 shadow-soft">
-      <div class="flex items-center justify-between gap-3 border-b border-amber-200/80 px-3.5 py-3 sm:px-4">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-school-gold text-school-bark">${icon("backpack", "h-5 w-5")}</span>
-          <div class="min-w-0">
-            <p class="text-[9px] font-semibold uppercase tracking-[.14em] text-amber-800">Prioridad</p>
-            <h2 class="truncate text-base font-semibold text-slate-950 sm:text-lg">Materiales por traer</h2>
-          </div>
-        </div>
-        <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-200" data-student-material-count>...</span>
+    <section class="mt-4 rounded-xl border bg-white">
+      <div class="student-section-title">
+        ${icon("backpack", "h-5 w-5 shrink-0")}
+        <h2>Materiales por traer</h2>
+        <span class="dashboard-count" data-student-material-count>…</span>
       </div>
       <div class="grid gap-2 p-3 sm:grid-cols-2 sm:p-4" data-student-materials><p class="text-sm font-medium text-slate-500">Cargando...</p></div>
     </section>
 
-    <section class="mt-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-3 sm:px-4">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-green-50 text-school-green">${icon("clipboard-check", "h-4 w-4")}</span>
-          <div class="min-w-0">
-            <p class="text-[9px] font-medium uppercase tracking-[.12em] text-school-green">Despues</p>
-            <h2 class="truncate text-sm font-semibold text-slate-950 sm:text-base">Actividades Hacer y Saber</h2>
-          </div>
-        </div>
-        <span class="rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-semibold text-school-green" data-student-programmed-count>...</span>
+    <section class="mt-3 rounded-xl border bg-white">
+      <div class="student-section-title">
+        ${icon("clipboard-check", "h-5 w-5 shrink-0")}
+        <h2>Actividades Hacer y Saber</h2>
+        <span class="dashboard-count" data-student-programmed-count>…</span>
       </div>
       <div class="grid gap-2 p-3 sm:grid-cols-2 sm:p-4" data-student-programmed><p class="text-sm font-medium text-slate-500">Cargando...</p></div>
     </section>
@@ -157,13 +146,13 @@ function panelView() {
     <section class="mt-3 grid gap-2 sm:grid-cols-2">
       <button type="button" data-open-attendance-calendar class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-slate-600 transition hover:border-school-green/40 hover:bg-green-50/40">
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-school-green">${icon("calendar-check-2", "h-4 w-4")}</span>
-        <span class="min-w-0 flex-1"><span class="block text-[10px] font-medium uppercase text-slate-400">Asistencia</span><span class="block text-sm font-semibold text-slate-800">Ver calendario registrado</span></span>
+        <span class="min-w-0 flex-1 text-sm font-semibold text-slate-800">Calendario de asistencia</span>
         <span class="text-sm font-semibold text-school-green" data-student-attendance-percent>...</span>
       </button>
       <details class="group rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-600">
         <summary class="flex cursor-pointer list-none items-center gap-3">
           <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">${icon("clipboard-x", "h-4 w-4")}</span>
-          <span class="min-w-0 flex-1"><span class="block text-[10px] font-medium uppercase text-slate-400">Seguimiento</span><span class="block text-sm font-semibold text-slate-800">Actividades no presentadas</span></span>
+          <span class="min-w-0 flex-1 text-sm font-semibold text-slate-800">Actividades no presentadas</span>
           <span class="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600" data-student-missing-count>...</span>
           ${icon("chevron-down", "h-4 w-4 transition group-open:rotate-180")}
         </summary>
@@ -189,7 +178,7 @@ function fillCommon(data, route = "/alumno") {
   const trimester = document.querySelector("[data-student-trimester]");
   if (name) name.textContent = data.student.nombre || data.profile.nombre || "Alumno";
   if (course) course.textContent = `${data.course?.nombre || "Curso sin asignar"} - Usuario: ${data.profile.usuario || data.student.ci || "-"}`;
-  if (trimester) trimester.textContent = route === "/alumno/boleta" ? `Gestion ${data.gestionId}` : data.trimesterLabel || "Alumno";
+  if (trimester) trimester.textContent = route === "/alumno/boleta" ? `Gestión ${data.gestionId}` : data.trimesterLabel || "Alumno";
 }
 
 function fillPanel(data) {
@@ -228,7 +217,7 @@ function fillPanel(data) {
   if (materials) {
     materials.innerHTML = data.materials.length
       ? data.materials.map(materialRow).join("")
-      : `<p class="col-span-full rounded-xl border border-dashed border-amber-200 bg-white/70 px-3 py-3 text-center text-xs font-medium text-amber-900">No hay materiales pendientes por traer.</p>`;
+      : `<p class="col-span-full rounded-xl bg-slate-50 px-3 py-3 text-center text-xs font-medium text-slate-500">No hay materiales pendientes por traer.</p>`;
     materials.querySelectorAll("[data-print-student-material]").forEach((button) => {
       button.addEventListener("click", () => {
         const activity = data.materials.find((item) => item.id === button.dataset.printStudentMaterial);

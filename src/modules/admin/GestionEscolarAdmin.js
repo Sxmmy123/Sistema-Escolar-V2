@@ -21,7 +21,7 @@ export function renderGestionEscolar(configuracion = configuracionActual(), regi
   if (!estado.preparada || !estado.habilitada) {
     return `
       <div class="school-setup">
-        <p class="school-section-name">Configuración inicial</p>
+        <p class="school-section-name">${icon("calendar-plus")} Configuración inicial</p>
         <h2 class="mt-2 text-xl font-semibold text-slate-900">${estado.preparada ? "Habilitar año escolar" : "Bienvenido al sistema"}</h2>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Confirma el año escolar para que los docentes puedan registrar asistencia, actividades y notas.</p>
         <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
@@ -45,8 +45,7 @@ export function renderGestionEscolar(configuracion = configuracionActual(), regi
   return `
     <div class="mb-5">
       <div class="school-banner">
-        <p class="school-section-name">Unidad educativa</p>
-        <h1>${textoColegio()}</h1>
+        <h1>${icon("school", "shrink-0 h-6 w-6")}<span>${textoColegio()}</span></h1>
         ${selector}
       </div>
       ${estado.nuevoAno ? `<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-school-green bg-green-50 px-4 py-3">

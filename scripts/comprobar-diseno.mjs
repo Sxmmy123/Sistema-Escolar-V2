@@ -20,16 +20,35 @@ const fixture = `
   import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
   import { Colegios } from "./escuela/Colegios";
   import { borrador } from "./escuela/modelo";
+  import { seleccionarColegio } from "./escuela/contexto.js";
+  import { establecerConfiguracion, VERSION_MODELO } from "./services/rutasFirestore.js";
+  import { cursosConHorario } from "./data/catalog.js";
+  import { AdminDashboard } from "./modules/admin/AdminDashboard.js";
+  import { createIcons, icons } from "./ui/icons.js";
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } });
   const perfiles = [
     { id: "rio", nombre: "Río del Sol", distrito: "Caranavi", turno: "Mañana", color: "#1d4ed8" },
     { id: "cerro", nombre: "Cerro Azul", distrito: "Coroico", turno: "Tarde", color: "#0f766e", multigrado: true },
     { id: "valle", nombre: "Unidad Educativa Los Jardines del Valle", distrito: "La Paz", turno: "Mañana", color: "#6941b9" }
   ];
-  client.setQueryData(["colegios"], location.search === "?vacio" ? [] :
-    perfiles.map(perfil => ({ ...borrador(), ...perfil })));
-  createRoot(document.getElementById("portal")).render(
-    h(QueryClientProvider, { client }, h(Colegios, { salir: () => {} })));
+  if (location.search === "?admin") {
+    // Renderizar la vista sin montar el enrutador, las suscripciones ni la sesión.
+    seleccionarColegio(perfiles[0]);
+    establecerConfiguracion({ versionModelo: VERSION_MODELO, gestionHabilitada: true });
+    const app = document.getElementById("app");
+    app.innerHTML = AdminDashboard();
+    const cifras = { students: "186", teachers: "12", schedules: "6/" + cursosConHorario().length };
+    for (const nodo of app.querySelectorAll("[data-admin-count]")) {
+      nodo.textContent = cifras[nodo.dataset.adminCount];
+    }
+    app.querySelectorAll("[data-colegios]").forEach(boton => { boton.hidden = false; });
+    createIcons({ icons });
+  } else {
+    client.setQueryData(["colegios"], location.search === "?vacio" ? [] :
+      perfiles.map(perfil => ({ ...borrador(), ...perfil })));
+    createRoot(document.getElementById("portal")).render(
+      h(QueryClientProvider, { client }, h(Colegios, { salir: () => {} })));
+  }
 `;
 const input = normalizePath(fileURLToPath(new URL("../src/entrada.tsx", import.meta.url)));
 const result = await build({
@@ -99,7 +118,35 @@ async function comprobar(browser, nombre, viewport) {
     await page.getByRole("button", { name: "Nuevo colegio", exact: true }).click();
     await page.getByRole("heading", { name: "Nuevo colegio", exact: true }).waitFor();
     await page.getByLabel(/Nombre (de la unidad educativa|del colegio)/i).fill("Escuela del Bosque");
+    await page.getByText("Código interno · escuela-del-bosque", {exact:true}).waitFor();
     await captura("editor");
+    await page.getByRole("button", { name: "Identidad", exact: true }).click();
+    await page.getByRole("button", { name: "Azul", exact: true }).click();
+    await captura("identidad");
+    await page.getByRole("button", { name: /Horarios/i }).click();
+    const periodos = page.locator('input[type="time"]:visible');
+    await periodos.first().waitFor();
+    assert.equal(await periodos.count(), 16, "Faltan horas de inicio o fin en Primaria.");
+    await captura("horarios");
+    await periodos.nth(2).fill(await periodos.first().inputValue());
+    await page.getByRole("button", { name: "Datos", exact: true }).click();
+    await page.getByRole("button", { name: "Guardar y elegir gestión", exact: true }).click();
+    await page.getByRole("alert").waitFor();
+    await page.locator('input[name="inicio-1"][aria-invalid="true"]:focus').waitFor();
+    await captura("correccion");
+
+    await page.goto(base + "?admin");
+    const panel = page.locator("#app main");
+    await panel.waitFor();
+    assert.ok((await panel.innerText()).includes("Río del Sol"));
+    assert.equal(await panel.locator('[data-admin-count="students"]').innerText(), "186");
+    assert.equal(await panel.locator('[data-admin-count="teachers"]').innerText(), "12");
+    assert.equal(await panel.locator('[data-admin-count="schedules"]').innerText(), "6/8");
+    for (const ruta of ["alumnos", "docentes", "horarios"]) {
+      assert.ok(await panel.locator('a[href="#/admin/' + ruta + '"] svg:visible').count() > 0,
+        "Falta un acceso con icono a " + ruta);
+    }
+    await captura("admin");
     console.log("Diseño en " + nombre + " verificado sin conexiones externas.");
   } finally { await context.close(); }
 }

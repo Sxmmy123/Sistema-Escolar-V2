@@ -97,7 +97,7 @@ function renderDashboardTrimester(context) {
   const shortLabels = ["1ro", "2do", "3er"];
   setText("[data-teacher-active-trimester]", selectedTrimester().label);
   holder.innerHTML = TRIMESTERS.map((trimester, index) => `
-    <button type="button" data-dashboard-trimester="${trimester.id}" ${puedeRegistrarTrimestre(context, trimester.id) ? "" : 'disabled title="Consulta este trimestre en Boletin"'} class="shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold transition disabled:opacity-40 sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs sm:font-black ${trimester.id === teacherState.trimesterId ? "border-school-green bg-school-green text-white shadow-soft" : "border-slate-200 bg-white text-slate-600 hover:border-school-green/40"}"><span class="sm:hidden">${shortLabels[index]}</span><span class="hidden sm:inline">${escapeHtml(trimester.label)}</span></button>
+    <button type="button" data-dashboard-trimester="${trimester.id}" aria-pressed="${trimester.id === teacherState.trimesterId}" ${puedeRegistrarTrimestre(context, trimester.id) ? "" : 'disabled title="Consulta este trimestre en Boletín"'} class="shrink-0 rounded-lg border px-2 py-1 text-[10px] font-bold transition disabled:opacity-40 sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs sm:font-black ${trimester.id === teacherState.trimesterId ? "border-school-green bg-school-green text-white shadow-soft" : "border-slate-200 bg-white text-slate-600 hover:border-school-green/40"}"><span class="sm:hidden">${shortLabels[index]}</span><span class="hidden sm:inline">${escapeHtml(trimester.label)}</span></button>
   `).join("");
   holder.querySelectorAll("[data-dashboard-trimester]").forEach((button) => {
     button.addEventListener("click", () => openTrimesterConfirm(button.dataset.dashboardTrimester));
@@ -137,7 +137,7 @@ export async function renderDashboard(context) {
   setText("[data-teacher-header-courses]", context.courses.length
     ? context.courses.map((course) => course.corto || course.nombre).join(", ")
     : "Sin cursos asignados");
-  setText("[data-teacher-status]", context.courses.length ? "Datos cargados" : "Falta asignacion");
+  setText("[data-teacher-status]", context.courses.length ? "" : "Pendiente de asignación");
   setText('[data-teacher-count="courses"]', String(context.courses.length));
   setText('[data-teacher-count="subjects"]', String(context.subjectIds.length));
   setHtml("[data-teacher-courses]", teacherCoursesCards(context));

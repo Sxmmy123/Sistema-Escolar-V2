@@ -1,13 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<rect width="512" height="512" fill="white"/>
-<g fill="none" transform="translate(74 97) scale(3.5)">  <defs>
-    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#FFCF43"/><stop offset="1" stop-color="#FF9421"/></linearGradient>
-    <linearGradient id="page" x2=".8" y2=".9"><stop stop-color="#3585FC"/><stop offset="1" stop-color="#1944C9"/></linearGradient>
-    <linearGradient id="sky" x2=".7" y2="1"><stop stop-color="#52C9F8"/><stop offset="1" stop-color="#108EE9"/></linearGradient>
-  </defs>
-  <path d="M52 5v7M30 11l4 6M74 11l-4 6M14 26l7 3M90 26l-7 3" stroke="#FFB129" stroke-width="5.6" stroke-linecap="round"/>
-  <path d="M32 38a20 20 0 0 1 40 0Q61 42 52 51 43 42 32 38Z" fill="url(#sun)"/>
-  <path d="M4 48q0-4 4-3 25 3 44 29 19-26 44-29 4-1 4 3v21q0 3-3 3-24-1-42 11-3 2-6 0Q31 71 7 72q-3 0-3-3Z" fill="#1739AC"/>
-  <path d="M12 37q0-3 4-2 20 4 34 20v22Q36 64 15 63q-3 0-3-3Z" fill="url(#page)" stroke="white" stroke-width="3.2" stroke-linejoin="round"/>
-  <path d="M92 37q0-3-4-2-20 4-34 20v22Q68 64 89 63q3 0 3-3Z" fill="url(#sky)" stroke="white" stroke-width="3.2" stroke-linejoin="round"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="17" fill="#2855D9"/>
+  <g stroke="white" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m11 26 21-10 21 10-21 10z"/>
+    <path d="M19 31v10c6 6 20 6 26 0V31M53 26v13"/>
+  </g>
 </svg>

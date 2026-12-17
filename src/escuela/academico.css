@@ -3,12 +3,12 @@
   #app {
     --school-deep:color-mix(in srgb,var(--school-primary) 46%,#142849);
     --school-soft:color-mix(in srgb,var(--school-primary) 8%,white);
-    --academic-ink:#172f54;
-    --academic-muted:#536783;
+    --academic-ink:#18253b;
+    --academic-muted:#52627b;
     --academic-surface:#fff;
     --academic-line:#dfe6ef;
     --academic-page:#f6f8fb;
-    --academic-shadow:0 2px 4px #233a5605, 0 5px 16px #233a5605;
+    --academic-shadow:0 1px 2px #18253b06;
     --academic-tone:var(--school-deep);
     font-family:"Plus Jakarta Sans",system-ui,sans-serif;
   }
@@ -28,7 +28,7 @@
   }
   #app :is(main,section,article) {min-width:0}
   #app :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
-    outline:3px solid #e3a029;
+    outline:2px solid var(--academic-tone);
     outline-offset:2px;
   }
   #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) > header {
@@ -49,183 +49,187 @@
     min-height:40px;
     min-width:40px;
   }
-  #app :is(.admin-shell,.director-shell) > aside {
-    background:linear-gradient(160deg,var(--school-deep),color-mix(in srgb,var(--school-primary) 18%,#0e213e) 78%);
-    color:white;
+  #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) > aside {
+    background:var(--academic-surface);
+    border-right:1px solid var(--academic-line);
+    color:var(--academic-ink);
+    --sidebar-tool-ink:var(--academic-muted);
+    --sidebar-tool-border:var(--academic-line);
+    --sidebar-tool-bg:var(--academic-surface);
+    --sidebar-tool-hover:var(--school-soft);
+    --sidebar-tool-active:var(--academic-tone);
   }
+  #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) > aside:not([data-sidebar]) {box-shadow:none}
+  #app .academic-caption {color:var(--academic-muted);margin-bottom:2px}
+  #app .academic-rule {border-top:1px solid var(--academic-line);margin:18px 0}
+  #app .academic-user {padding-top:14px;border-top:1px solid var(--academic-line);color:var(--academic-muted)}
   #app :is(.admin-shell,.director-shell) > aside nav,
   #app .teacher-sidebar-scroll {scrollbar-width:thin;scrollbar-color:#8194ab70 transparent}
-  #app :is(.admin-shell,.director-shell) > aside nav p,
+  #app .director-shell > aside nav p,
   #app .teacher-sidebar-section-label {
-    font-size:.64rem;
-    font-weight:700;
-    letter-spacing:.13em;
+    font-size:.72rem;
+    font-weight:600;
+    text-transform:none;
+    letter-spacing:normal;
+    color:var(--academic-muted);
     margin-bottom:.4rem;
   }
-  #app :is(.admin-shell,.director-shell) > aside nav p {color:#ffffffb0}
   #app :is(.admin-shell,.director-shell) > aside nav :is(a,[aria-disabled=true]),
   #app :is(.teacher-sidebar-link,.student-sidebar-link) {
     min-height:42px;
-    border-radius:11px;
+    border-radius:10px;
     font-size:.84rem;
-    font-weight:600;
+    font-weight:550;
+    color:var(--academic-muted);
   }
-  #app :is(.admin-shell,.director-shell) > aside nav a {color:#ffffffe0}
-  #app :is(.admin-shell,.director-shell) > aside nav a:hover {color:white;background:#ffffff17}
-  #app :is(.admin-shell,.director-shell) > aside nav [aria-current=page] {
-    color:var(--school-deep);
-    background:#fff;
-    font-weight:750;
-    box-shadow:0 3px 12px #12203720;
+  #app :is(.admin-shell,.director-shell) > aside nav a svg,
+  #app :is(.teacher-sidebar-icon,.student-sidebar-link > span:first-child) svg {width:18px;height:18px}
+  #app :is(.admin-shell,.director-shell) > aside nav a:hover,
+  #app :is(.teacher-sidebar-link,.student-sidebar-link,.academic-close,[data-colegios]):hover {
+    color:var(--academic-ink);
+    background:var(--academic-page);
   }
-  #app :is(.admin-shell,.director-shell) > aside nav [aria-current=page] > span {color:inherit}
-  #app :is(.admin-shell,.director-shell) > aside nav [aria-disabled=true] {color:#ffffff9c}
+  #app :is(.admin-shell,.director-shell) > aside nav [aria-current=page],
+  #app :is(.teacher-sidebar-link,.student-sidebar-link).is-active {
+    color:var(--academic-tone);
+    background:var(--school-soft);
+    border-color:transparent;
+    font-weight:700;
+    box-shadow:none;
+  }
+  #app :is(.teacher-sidebar-link,.student-sidebar-link) > span:first-child {background:transparent;color:inherit}
+  #app :is(.admin-shell,.director-shell) > aside nav [aria-disabled=true] {opacity:.7}
   #app [data-colegios]:not([hidden]) {
     display:flex;
     align-items:center;
     gap:10px;
-    border:1px solid #ffffff29;
-    border-radius:11px;
+    border:1px solid var(--academic-line);
+    border-radius:10px;
+    color:var(--academic-tone);
     font-size:.81rem;
   }
-  #app :is(.teacher-shell,.student-shell) > aside {
-    background:var(--academic-surface);
-    border-color:var(--academic-line);
-    box-shadow:3px 0 16px #17325505;
-  }
-  #app :is(.teacher-sidebar-link,.student-sidebar-link).is-active {
-    background:var(--school-soft);
-    border-color:transparent;
-    color:var(--academic-tone);
-    font-weight:750;
-    box-shadow:inset 3px 0 var(--school-primary);
-  }
-  #app :is(.teacher-sidebar-icon,.student-sidebar-link > span:first-child) svg {width:18px;height:18px}
   #app :is(.teacher-sidebar-home,[href="#/alumno"]) > span:last-child > span:first-child {font-size:.85rem}
-  #app .teacher-sidebar-account {border-radius:14px;border-color:var(--academic-line);box-shadow:none}
+  #app .teacher-sidebar-account {border-radius:12px;border-color:var(--academic-line);box-shadow:none}
   #app :is(.sidebar-tool-button,.sidebar-session-button) {border-radius:10px;font-weight:600}
-  #app :is(.admin-shell,.director-shell) > aside .sidebar-toolbar-on-brand {
-    --sidebar-tool-ink:#ffffffe6;
-    --sidebar-tool-border:#ffffff2b;
-    --sidebar-tool-hover:#ffffff21;
-  }
 
-  /* Cabecera, totales y accesos del panel administrativo. */
-  #app .school-banner {
-    position:relative;
-    isolation:isolate;
-    background:linear-gradient(110deg,var(--school-deep),var(--school-primary));
-    color:#fff;
-    overflow:hidden;
-    border-radius:22px;
-    padding:clamp(22px,2.4vw,34px);
-    padding-right:clamp(230px,30%,360px);
-  }
-  #app .school-banner::after {
-    content:"";
-    position:absolute;
-    inset:0 2.5% 0 auto;
-    width:clamp(205px,27%,325px);
-    background:url("../modules/admin/materiales.svg") right center / contain no-repeat;
-    z-index:-1;
-    pointer-events:none;
-  }
-  #app .school-section-name {
+  /* La gestión y el trimestre se eligen junto al nombre del panel. */
+  #app :is(.school-banner,.teacher-welcome,.student-welcome) {
     display:flex;
+    flex-wrap:wrap;
     align-items:center;
-    gap:.55rem;
-    font-size:.69rem;
-    line-height:1.4;
-    font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:.13em;
-  }
-  #app .school-section-name::before {
-    content:"";
-    width:20px;
-    height:3px;
-    background:#ffd062;
-    border-radius:4px;
+    justify-content:space-between;
+    gap:12px;
+    padding-block:4px;
   }
   #app .school-banner h1 {
-    margin:.42rem 0 1rem;
-    font-size:clamp(1.5rem,2.35vw,2.1rem);
-    line-height:1.2;
-    font-weight:800;
-    letter-spacing:-.04em;
+    display:flex;
+    align-items:center;
+    min-width:0;
+    gap:10px;
+    font-size:clamp(1.2rem,2vw,1.55rem);
+    line-height:1.3;
+    font-weight:700;
+    letter-spacing:-.035em;
     overflow-wrap:anywhere;
     text-wrap:balance;
   }
-  #app .school-year {display:inline-flex;gap:.6rem;align-items:center;flex-wrap:wrap;font-size:.83rem;font-weight:650}
-  #app span.school-year {
-    border:1px solid #ffffff2b;
-    background:#ffffff14;
-    border-radius:10px;
-    padding:7px 12px;
+  #app .school-banner h1 svg {color:var(--academic-tone)}
+  #app :is(.school-section-name,.school-year) {
+    display:inline-flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:.5rem;
+    color:var(--academic-muted);
+    font-size:.83rem;
+    font-weight:600;
   }
-  #app :is(.school-setup,.admin-metric,.admin-action,.academic-card,.academic-stat) {
+  #app :is(.school-setup,.admin-metric,.teacher-shortcut,.academic-card,.academic-stat) {
     min-width:0;
     border:1px solid var(--academic-line);
-    border-radius:17px;
+    border-radius:14px;
     background:var(--academic-surface);
     box-shadow:var(--academic-shadow);
   }
-  #app .school-setup {padding:clamp(18px,3vw,38px)}
+  #app .school-setup {padding:clamp(18px,3vw,32px)}
   #app .school-setup .school-section-name {color:var(--academic-tone)}
-  #app :is(.admin-stats,.admin-actions) {
+
+  /* Cada cifra es un enlace directo al módulo correspondiente. */
+  #app :is(.admin-stats,.admin-actions,.teacher-shortcuts) {
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:clamp(12px,1.3vw,20px);
+    gap:clamp(10px,1.25vw,18px);
   }
-  #app .admin-metric,
-  #app .admin-action {
+  #app .teacher-shortcuts {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #app :is(.admin-metric,.admin-action,.teacher-shortcut) {
     display:flex;
     align-items:center;
-    gap:15px;
-    padding:clamp(16px,1.5vw,24px);
+    gap:12px;
+    padding:clamp(14px,1.6vw,22px);
+    font-size:.84rem;
+    color:var(--academic-muted);
+    font-weight:600;
+    overflow-wrap:anywhere;
+    transition:background-color .15s,border-color .15s;
+  }
+  #app :is(.admin-symbol,.academic-symbol.bg-school-green,.academic-symbol.bg-school-gold,.dashboard-count) {
+    background:var(--school-soft);
+    color:var(--academic-tone);
   }
   #app .admin-symbol {
     display:grid;
     place-items:center;
-    flex:0 0 auto;
-    width:42px;
-    height:42px;
-    border-radius:13px;
+    flex:none;
+    width:40px;
+    height:40px;
+    border-radius:12px;
   }
-  #app .admin-metric p {color:var(--academic-muted);font-size:.83rem;font-weight:600}
-  #app .admin-metric strong {
-    display:block;
-    margin-top:3px;
-    font-weight:800;
-    font-size:clamp(1.42rem,2vw,1.85rem);
-    line-height:1.12;
-    letter-spacing:-.035em;
-    font-variant-numeric:tabular-nums;
-    overflow-wrap:anywhere;
-  }
-  #app .admin-shortcuts h2 {
-    font-size:clamp(1.13rem,1.8vw,1.32rem);
-    font-weight:750;
-    letter-spacing:-.035em;
-    margin:clamp(22px,2.3vw,34px) 0 14px;
-  }
-  #app .admin-action {align-items:flex-start;gap:12px;transition:border-color .18s,box-shadow .18s}
-  #app .admin-action strong {font-size:.95rem;letter-spacing:-.025em;font-weight:750}
-  #app .admin-action span span {
+  #app :is(.admin-metric,.teacher-shortcut) strong {
     display:block;
     margin-top:4px;
+    color:var(--academic-ink);
+    font-weight:750;
+    font-size:clamp(1.36rem,1.8vw,1.7rem);
+    line-height:1.15;
+    letter-spacing:-.035em;
+    font-variant-numeric:tabular-nums;
+  }
+  #app :is(.admin-action,.admin-metric,.teacher-shortcut) > svg:last-child {
+    margin-left:auto;
+    flex:none;
     color:var(--academic-muted);
-    font-size:.81rem;
-    line-height:1.55;
   }
-  #app .admin-action > svg {flex-shrink:0;margin:5px 0 0 auto;color:var(--academic-muted)}
-  #app .admin-action:hover {
+  #app :is(.admin-metric,.teacher-shortcut):hover {
     border-color:color-mix(in srgb,var(--school-primary) 48%,var(--academic-line));
-    box-shadow:0 4px 18px rgb(var(--school-rgb) / .09);
+    color:var(--academic-tone);
   }
-  #app .admin-action:hover :is(strong,svg:last-child) {color:var(--academic-tone)}
+  #app .admin-actions {
+    gap:0;
+    margin-top:16px;
+    background:var(--academic-surface);
+    border:1px solid var(--academic-line);
+    border-radius:14px;
+  }
+  #app .admin-action {color:var(--academic-ink);padding:16px 20px;border-radius:13px}
+  #app .admin-action .admin-symbol {width:auto;height:auto;background:transparent}
+  #app .admin-action:hover {background:var(--school-soft);color:var(--academic-tone)}
+  #app .teacher-shortcut {padding:14px;gap:10px;font-size:.8rem}
+  #app .teacher-shortcut > svg:first-child {color:var(--academic-tone)}
+  #app .teacher-day-link {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:40px;
+    gap:8px;
+    font-size:.82rem;
+    font-weight:650;
+    color:var(--academic-tone);
+    border-radius:10px;
+  }
+  #app .teacher-day-link:hover {background:var(--school-soft)}
+  #app .dashboard-count {border-radius:7px;padding:2px 7px;font-size:.76rem;font-weight:650}
+  #app [data-teacher-status]:empty {display:none}
 
-  /* El alto del horario y los controles se adapta al contenido de cada curso. */
+  /* El alto del horario y los controles se adaptan al contenido de cada curso. */
   #app :is(.teacher-module-surface, .teacher-overview > section.bg-white,
            .teacher-overview section > .bg-white.border, .student-shell main > section.bg-white,
            [data-admin-page] section.bg-white.border, [data-admin-page] article.bg-white.border,
@@ -242,7 +246,7 @@
     letter-spacing:-.025em;
     font-size:.97rem;
   }
-  #app .academic-stat :is([data-teacher-count],.text-xl) {
+  #app .academic-stat .text-xl {
     letter-spacing:-.03em;
     font-weight:800;
     font-variant-numeric:tabular-nums;
@@ -256,14 +260,28 @@
     letter-spacing:-.036em;
   }
   #app .teacher-shell .teacher-module-context-item svg {color:var(--academic-tone)}
-  #app .student-shell main > .student-welcome,
-  #app .teacher-overview > .teacher-welcome {
-    background:linear-gradient(100deg,var(--academic-surface) 14%,var(--school-soft));
-    border-color:color-mix(in srgb,var(--school-primary) 18%,var(--academic-line));
+  #app .student-terms {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:4px;
+    padding:4px;
+    background:var(--academic-surface);
+    border:1px solid var(--academic-line);
+    border-radius:12px;
+    max-width:100%;
   }
-  #app .teacher-dashboard-accent {background:linear-gradient(90deg,transparent,var(--school-soft))}
-  #app .teacher-dashboard-watermark {max-width:7rem;opacity:.1}
-  #app .student-welcome {padding:clamp(14px,2vw,26px)}
+  #app .student-terms button {min-height:40px;border-radius:8px;font-weight:600}
+  #app .student-terms button[aria-pressed=true] {background:var(--school-soft);color:var(--academic-tone);box-shadow:none}
+  #app .student-section-title {
+    display:flex;
+    align-items:center;
+    padding:14px 16px;
+    gap:10px;
+    border-bottom:1px solid var(--academic-line);
+  }
+  #app .student-section-title h2 {font-size:.95rem;font-weight:700;line-height:1.4}
+  #app .student-section-title svg {color:var(--academic-tone)}
+  #app .student-section-title .dashboard-count {margin-left:auto}
   #app .student-welcome [data-student-course] {white-space:normal;overflow-wrap:anywhere}
   #app .student-welcome [data-student-trimester] {margin-bottom:3px}
   #app .student-welcome :is([data-student-trimester],span.bg-green-50) {
@@ -290,7 +308,12 @@
   #app .grade-scroll:focus-visible {outline-offset:3px}
   #app .grade-scroll {border-radius:14px;border-color:var(--academic-line);box-shadow:var(--academic-shadow)}
   #app .grade-scroll thead tr:first-child,
-  #app .grade-scroll thead tr:first-child th.sticky {background:var(--school-deep)}
+  #app .grade-scroll thead tr:first-child th.sticky {
+    background:var(--school-soft);
+    color:var(--academic-tone);
+  }
+  #app .grade-scroll thead [data-add-ser-criterion] {color:var(--academic-tone);background:var(--academic-surface)}
+  #app .grade-scroll thead [data-add-ser-criterion]:hover {outline:1px solid currentColor}
   #app .grade-scroll thead tr:first-child th {font-weight:700;padding-block:10px}
   #app .grade-scroll tbody td {height:37px}
   #app .grade-scroll tbody td.sticky {background:var(--academic-surface)}
@@ -299,7 +322,7 @@
   #app .grade-scroll tbody :is(input,button):focus-visible {outline-offset:-2px}
 }
 @media screen and (max-width:1199px) {
-  #app .admin-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app .teacher-shortcuts {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media screen and (min-width:1024px) {
   /* Evita recortes de materias y avisos al ampliar el texto o usar pantallas bajas. */
@@ -310,44 +333,35 @@
   }
   #app .teacher-overview {
     height:auto;
-    grid-template-rows:auto auto auto minmax(15rem,1fr) auto;
+    grid-template-rows:auto auto minmax(15rem,1fr);
     overflow:visible;
   }
   #app .teacher-overview [data-teacher-today],
   #app .teacher-overview [data-teacher-tomorrow] {max-height:clamp(17rem,42dvh,30rem)}
-  #app .teacher-welcome {padding:18px}
-  #app .teacher-overview .academic-stat {padding:14px}
 }
 @media screen and (max-width:719px) {
-  #app .admin-stats {gap:8px}
-  #app .admin-metric {padding:13px 4px;flex-direction:column;gap:8px;text-align:center;border-radius:14px}
-  #app .admin-metric p {font-size:.73rem}
-  #app .admin-metric .admin-symbol {width:34px;height:34px;border-radius:10px}
-  #app .school-banner {padding:20px;border-radius:17px}
-  #app .school-banner::after {width:124px;inset:auto 0 0 auto;height:60px}
-  #app .school-banner:has(select)::after {display:none}
-  #app .school-banner h1 {font-size:1.36rem}
+  #app :is(.admin-stats,.teacher-shortcuts) {gap:8px}
+  #app .admin-metric {padding:13px 4px;flex-direction:column;gap:6px;text-align:center;border-radius:12px;font-size:.76rem}
+  #app .admin-metric .admin-symbol {width:32px;height:32px;border-radius:10px}
+  #app :is(.admin-metric,.teacher-shortcut) > svg:last-child {display:none}
+  #app .admin-actions {grid-template-columns:minmax(0,1fr);margin-top:12px}
+  #app .admin-action {padding:14px 16px}
+  #app .admin-action + .admin-action {border-top:1px solid var(--academic-line);border-top-left-radius:0;border-top-right-radius:0}
+  #app .teacher-shortcut {font-size:.75rem;gap:8px;padding:12px}
+  #app .teacher-shortcuts .teacher-shortcut strong {font-size:1.22rem}
+  #app .teacher-overview .teacher-module-title {overflow-wrap:anywhere}
   #app .school-setup label {flex-wrap:wrap}
   #app :is([data-dashboard-trimester],[data-course-tabs] button) {min-height:42px;min-width:42px}
-  #app .teacher-overview .academic-stat p.truncate {white-space:normal;overflow-wrap:anywhere;font-size:.68rem}
   #app .director-shell .academic-stat > div {flex-direction:column;align-items:flex-start}
   #app .director-shell .academic-stat p.truncate {white-space:normal;overflow-wrap:anywhere}
-  #app .director-shell .academic-stat p.uppercase {text-transform:none;font-size:.75rem}
+  #app .student-terms {width:100%}
+  #app .student-terms button {padding-inline:4px}
   #app .teacher-overview section > .bg-white.border {min-width:0}
 }
-@media screen and (max-width:620px) {
-  #app .admin-actions {grid-template-columns:minmax(0,1fr);gap:10px}
-  #app .admin-action {align-items:center;padding:14px}
-  #app .admin-action > svg {margin-top:0}
+@media screen and (max-width:420px) {
+  #app .teacher-days {grid-template-columns:minmax(0,1fr)}
+  #app .teacher-days > aside {grid-column:auto}
 }
-@media screen and (max-width:375px) {
-  #app .school-banner::after {width:92px;height:46px}
-  #app .teacher-overview .academic-stat > div {flex-direction:column;align-items:flex-start}
-  #app .teacher-overview > section:has([data-teacher-today]) {grid-template-columns:minmax(0,1fr)}
-  #app .teacher-overview > section:has([data-teacher-today]) > aside {grid-column:auto}
-}
-
-
 .grade-tabs,.grade-list{display:none}
 .grade-scroll{max-height:74dvh;overscroll-behavior-x:contain;scrollbar-width:thin}
 .grade-scroll tbody tr:hover{outline:1px solid var(--school-primary);outline-offset:-1px}
@@ -357,8 +371,8 @@
  #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px}
  #app :is(.admin-shell,.director-shell,.teacher-shell,.student-shell) > aside{max-width:91vw}
  #app .grade-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--theme-surface,#fff);border-radius:12px;padding:5px;box-shadow:0 1px 6px #1024340c}
- #app .grade-tabs button{min-height:42px;border-radius:9px;font-size:13px;font-weight:600}
- #app .grade-tabs button[aria-pressed=true]{background:var(--school-primary);color:white}
+ #app .grade-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:9px;font-size:13px;font-weight:600}
+ #app .grade-tabs button[aria-pressed=true]{background:var(--school-soft);color:var(--academic-tone)}
  .grade-layout:not(.grade-edit):not([data-modo=planilla]) .grade-scroll{display:none}
  .grade-layout:not([data-modo=planilla]) .grade-list{display:grid;gap:8px;margin-top:10px}
  .grade-item{border-radius:13px;background:var(--theme-surface,#fff);border:1px solid var(--theme-line,#dde6ec);overflow:hidden}
