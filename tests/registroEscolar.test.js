@@ -51,8 +51,8 @@ test("una carga historica rechaza fechas de otro ano antes de hacer consultas o 
   await assert.rejects(importHistoricalGrades({ course: { id: "cuarto_a" }, materiaId: "matematica", trimestreId: "t2", activities: [{ fecha: "2027-01-01" }], rows: [{}] }), /no pertenece/);
 });
 
-test("el administrador puede habilitar una gestion cuyo documento anual falta", () => {
-  const html = renderGestionEscolar({ ...habilitada, gestionHabilitada: false }, ["2026"], ahora);
+test("el administrador general puede habilitar una gestion cuyo documento anual falta", () => {
+  const html = renderGestionEscolar({ ...habilitada, gestionHabilitada: false }, ["2026"], ahora, true);
   assert.match(html, /Habilitar año escolar/);
   assert.match(html, /data-iniciar-gestion="2026"/);
   assert.doesNotMatch(html, /type="number"/);

@@ -238,7 +238,9 @@ service cloud.firestore {
 
       match /configuracion/{id} {
         allow read: if schoolMember() && (id == "sistema" || fullAccess());
-        allow create, update, delete: if isAdmin();
+        allow create, delete: if isMainAdmin() || (id != "sistema" && isAdmin());
+        allow update: if isMainAdmin() || (isAdmin() && (id != "sistema" ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["gestionActivaId", "versionModelo"])));
         allow update: if isDirector() && id == "sistema" &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(["limiteFaltasDirector", "actualizadoPorUid", "actualizadoPor", "updatedAt"]) &&
           request.resource.data.limiteFaltasDirector is number && request.resource.data.limiteFaltasDirector >= 0 &&
@@ -306,7 +308,7 @@ service cloud.firestore {
 
       match /gestiones/{gestion} {
         allow read: if fullAccess();
-        allow write: if isAdmin() && validYear(gestion);
+        allow write: if isMainAdmin() && validYear(gestion);
         match /matriculas/{id} {
           allow get: if isAdmin() || isDirector() || ownStudent(id) || teacherCourse(gestion, resource.data.cursoId);
           allow list: if isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) || ownStudent(resource.data.alumnoId);

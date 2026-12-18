@@ -25,7 +25,8 @@ test("antes de confirmar el ano no hay enlaces de registro ni contadores que car
     establecerConfiguracion(config);
     const html = AdminDashboard();
     assert.match(html, /aria-disabled="true"/);
-    assert.match(html, /data-confirmar-ano/);
+    assert.match(html, /administrador general/);
+    assert.doesNotMatch(html, /data-confirmar-ano|data-iniciar-gestion|data-seleccionar-gestion/);
     assert.doesNotMatch(html, /href="#\/admin\/(alumnos|docentes|horarios|director|auditoria|carga-historica)"/);
     assert.doesNotMatch(html, /data-admin-count|data-admin-guide/);
   }

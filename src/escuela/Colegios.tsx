@@ -308,7 +308,7 @@ export function Colegios({salir}:{salir:()=>void}) {
         </div>
         {portada&&hayColegios&&nuevo}
         {(portada||edit===null)&&<p className="current-year"><CalendarDays size={16}/>
-          <span>Gestión {gestionDelCalendario()}{portada&&hayColegios&&" · Puedes cambiar de año en Administración."}</span>
+          <span>Gestión {gestionDelCalendario()}{portada&&hayColegios&&" · Para elegir otra gestión, ve a Panel → Cambiar año."}</span>
         </p>}
       </div>
       {local?<AdminLocal c={local} volver={()=>solicitarSalida("volver")} bloquear={bloquear} cambiarPendiente={cambiarPendiente}/>:

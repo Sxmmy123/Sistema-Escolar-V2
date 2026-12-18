@@ -34,6 +34,7 @@ const fixture = `
   import { scheduleList } from "./modules/docente/UtilidadesDocente.js";
   import { TRIMESTERS } from "./services/teacherData.js";
   import { AdminDashboard } from "./modules/admin/AdminDashboard.js";
+  import { renderGestionEscolar } from "./modules/admin/GestionEscolarAdmin.js";
   import { DirectorDashboard } from "./modules/director/DirectorDashboard.js";
   import { DocenteDashboard } from "./modules/docente/DocenteDashboard.js";
   import { AlumnoDashboard } from "./modules/alumno/AlumnoDashboard.js";
@@ -59,6 +60,14 @@ const fixture = `
     establecerConfiguracion({ versionModelo: VERSION_MODELO, gestionHabilitada: true });
     const app = document.getElementById("app");
     app.innerHTML = render();
+    if(location.search === "?admin"){
+      window.muestraGestion = (general,anios) => {
+        const datos = {versionModelo:VERSION_MODELO,gestionHabilitada:true,gestionActivaId:"2026"};
+        app.querySelector("[data-admin-gestion]").innerHTML = renderGestionEscolar(datos,anios,new Date("2026-10-01T12:00:00Z"),general);
+        createIcons({icons});
+      };
+      window.muestraGestion(true, ["2025","2026"]);
+    }
     const ejemplo = {
       "director-dashboard-term":"Trimestre 1", "director-dashboard-updated":"Actualizado a las 08:15",
       "teacher-welcome":"Bienvenida, Andrea Fernández Vargas",
@@ -383,6 +392,19 @@ async function comprobar(browser, nombre, viewport) {
       assert.ok(await panel.locator('a[href="#/admin/' + ruta + '"] svg:visible').count() > 0,
         "Falta un acceso con icono a " + ruta);
     }
+    const cambiar = panel.locator(".year-picker summary");
+    await cambiar.click();
+    const selector = panel.locator("[data-seleccionar-gestion]");
+    assert.equal(await selector.inputValue(),"2026");
+    assert.deepEqual(await selector.locator("option").allTextContents(),["2026","2025"]);
+    await captura("cambiar-anio");
+    await page.evaluate(()=>window.muestraGestion(true,["2026"]));
+    await cambiar.click();
+    await panel.getByText("Este colegio no tiene otros años registrados.").waitFor();
+    await page.evaluate(()=>window.muestraGestion(false,["2025","2026"]));
+    assert.equal(await panel.locator(".year-picker,[data-iniciar-gestion],[data-seleccionar-gestion]").count(),0);
+    await panel.getByText("Gestión 2026",{exact:true}).first().waitFor();
+    await page.evaluate(()=>window.muestraGestion(true,["2025","2026"]));
     await comprobarPanel("admin");
     for(const rol of ["director","docente","alumno"]) {
       await page.goto(base + "?" + rol);

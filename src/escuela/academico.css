@@ -161,6 +161,31 @@
     text-wrap:balance;
   }
   #app .school-banner h1 svg {color:var(--academic-tone)}
+  #app .year-picker {max-width:100%;font-size:.875rem}
+  #app .year-picker summary {
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+    list-style:none;cursor:pointer;border-radius:10px;
+  }
+  #app .year-picker summary::-webkit-details-marker {display:none}
+  #app .year-picker summary:focus-visible {outline:2px solid var(--academic-tone);outline-offset:3px}
+  #app .year-action {
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 12px;
+    color:var(--academic-tone);background:var(--school-soft);border-radius:10px;font-weight:650;
+  }
+  #app .year-picker[open] .year-action svg {transform:rotate(180deg)}
+  #app .year-choices {
+    padding:12px 14px;margin-top:8px;max-width:19rem;line-height:1.5;
+    border:1px solid var(--academic-line);border-radius:12px;
+    color:var(--academic-muted);background:var(--academic-surface);
+  }
+  #app .year-choices label {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    flex-wrap:wrap;margin-bottom:6px;font-weight:600;color:var(--academic-ink);
+  }
+  #app .year-choices select {
+    font:inherit;min-height:42px;padding:6px 12px;border:1px solid var(--academic-line);
+    background:var(--academic-surface);color:var(--academic-ink);border-radius:8px;
+  }
   #app :is(.school-section-name,.school-year) {
     display:inline-flex;
     align-items:center;

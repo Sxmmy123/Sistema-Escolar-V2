@@ -1,3 +1,4 @@
+import { doc as documentoGlobal, getDocFromServer } from "firebase/firestore";
 import { colegioActual } from "../escuela/contexto.js";
 import { collection, doc, getDoc, getDocs, serverTimestamp, writeBatch } from "../firebase/scope.js";
 import { auth, firestore } from "../firebase/client.js";
@@ -45,6 +46,9 @@ export async function prepararGestion(gestionId, clients = { auth, firestore }) 
     if (clients.auth.currentUser?.uid !== uid) throw new Error("La sesion cambio. Vuelve a ingresar.");
     return establecerConfiguracion({ ...datos, gestionHabilitada: true });
   }
+  // El año pertenece al colegio entero. Verificar el permiso de plataforma antes de cambiarlo.
+  const plataforma = await getDocFromServer(documentoGlobal(db, "plataforma", uid));
+  if (plataforma.data()?.activo !== true) throw new Error("Solo el administrador general puede cambiar el año escolar.");
   if (!perfil.exists()) batch.set(doc(db, "usuarios", uid), {
     nombre: clients.auth.currentUser.displayName || "Administrador", rol: "admin", activo: true,
     authEmail: clients.auth.currentUser.email, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
