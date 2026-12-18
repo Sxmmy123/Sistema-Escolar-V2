@@ -7,12 +7,13 @@ import { collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer,
 import { createStudentAuthAccess, setStudentAccessActive } from "../src/services/studentAccess.js";
 import { getStudentContext, getStudentDashboardData, observarPanelAlumno } from "../src/services/studentData.js";
 import { crearGuardadoConPeriodo, periodosCurso } from "../src/services/periodosCurso.js";
-import { coleccionGestion, documentoGestion, documentoSeguimiento, establecerConfiguracion, observarConfiguracion } from "../src/services/rutasFirestore.js";
+import { leerResumenAnual } from "../src/escuela/archivo.js";
+import { cargarConfiguracion, coleccionGestion, documentoGestion, documentoSeguimiento, establecerConfiguracion, observarConfiguracion } from "../src/services/rutasFirestore.js";
 import { importStudents, importHistoricalAttendance, importHistoricalGrades } from "../src/services/adminData.js";
 import { registrarTablaAlumnos } from "../src/services/registroAlumnos.js";
 import { newStudentRow, pasteStudentCells } from "../src/services/tablaAlumnos.js";
 import { createSystemUser, setTeacherActive } from "../src/services/users.js";
-import { listarGestiones, prepararGestion } from "../src/services/configuracionSistema.js";
+import { prepararGestion } from "../src/services/configuracionSistema.js";
 import { actualizarActividadProtegida, eliminarActividadProtegida } from "../src/services/proteccionActividad.js";
 import { finalizeActivityReview, saveGrade } from "../src/services/teacherData.js";
 import { usernameToAuthEmail } from "../src/services/users.js";
@@ -85,6 +86,19 @@ const col = (actor, group) => anual.has(group) ? coleccionGestion(actor.firestor
 const ref = (actor, group, id) => doc(col(actor, group), id);
 const get = (actor, group, id) => getDocFromServer(ref(actor, group, id));
 const denied = (operation) => assert.rejects(operation, (error) => error.code === "permission-denied");
+const yearRef = (actor, year) => ref(actor, "gestiones", year);
+// El SDK de administración simula datos heredados que las reglas ya no permiten crear.
+const serverYear = (year) => serverRoot.doc(`colegios/${colegioId}/gestiones/${year}`);
+async function sinDocumentoAnual(comprobar) {
+  const actual = serverYear(THIS_YEAR);
+  const respaldo = (await actual.get()).data();
+  await actual.delete();
+  try {
+    await comprobar();
+  } finally {
+    await actual.set(respaldo);
+  }
+}
 // Otras pruebas ejercitan modulos ya habilitados; el cambio obligatorio se prueba aparte.
 const habilitarFixture = uid => updateDoc(ref(admin, "usuarios", uid), { passwordChangeRequired: false });
 const activity = (changes = {}) => ({ cursoId: "cuarto_a", materiaId: "matematica", trimestreId: "t2", creadoPorUid: "docente-a", maximo: 100, titulo: "Ejercicios", fecha: `${THIS_YEAR}-09-22`, tipo: "tarea", activo: true, estadoRevision: "sin_iniciar", ...changes });
@@ -180,6 +194,10 @@ test("solo la plataforma administra el directorio y cada colegio consulta sus pr
   await denied(setDoc(doc(admin.firestore, "plataforma", "admin-prueba"), { activo: true }));
   await denied(getDocFromServer(doc(admin.firestore, "plataforma", superUid)));
   await denied(getDocFromServer(school(anonymous)));
+  const habilitarValle = writeBatch(bootstrapAdmin.firestore);
+  habilitarValle.set(secondRef(bootstrapAdmin, "configuracion", "sistema"), { gestionActivaId: THIS_YEAR, versionModelo: 2 });
+  habilitarValle.set(secondRef(bootstrapAdmin, "gestiones", THIS_YEAR), { ano: Number(THIS_YEAR), createdBy: superUid });
+  await habilitarValle.commit();
   await setDoc(secondRef(otherAdmin, "gestiones", THIS_YEAR, "horarios", "inicial"), { clases: {} });
   await denied(setDoc(ref(admin, "horarios", "inicial"), { clases: {} }));
 });
@@ -1394,9 +1412,9 @@ test("sin habilitacion anual y con matricula retirada no se registran nuevas obs
   await updateDoc(ref(admin, "matriculas", "alumno-inicial"), { estado: "retirado" });
   await denied(setDoc(ref(initialTeacher, "registros_inicial", "retirado"), initialRecord()));
   await updateDoc(ref(admin, "matriculas", "alumno-inicial"), { estado: "activo" });
-  await deleteDoc(doc(bootstrapAdmin.firestore, "colegios", colegioId, "gestiones", THIS_YEAR));
-  await denied(setDoc(ref(initialTeacher, "registros_inicial", "sin-gestion"), initialRecord()));
-  await setDoc(doc(bootstrapAdmin.firestore, "colegios", colegioId, "gestiones", THIS_YEAR), { ano: Number(THIS_YEAR), createdBy: "admin-prueba" });
+  await sinDocumentoAnual(async () => {
+    await denied(setDoc(ref(initialTeacher, "registros_inicial", "sin-gestion"), initialRecord()));
+  });
 });
 
 test("crear un docente cualitativo guarda el nivel y no requiere materias de Primaria", async () => {
@@ -1508,24 +1526,18 @@ test("las reglas de Inicial separan tambien los trimestres del relevo", async ()
   await denied(updateDoc(ref(b, "registros_inicial", "relevo-observacion"), { trimestreId: "t2", docenteUid: "inicial-relevo-b", updatedAt: serverTimestamp() }));
 });
 
-test("gestiones separadas pueden tener los mismos IDs sin mezclar datos ni permisos", async () => {
-  const nextYearRef = documentoGestion(admin.firestore, "actividades", "tarea-a", NEXT_YEAR);
-  await setDoc(nextYearRef, activity({ titulo: "Actividad del siguiente ano" }));
-  assert.equal((await get(admin, "actividades", "tarea-a")).data().titulo, "Ejercicios");
-  await denied(getDocFromServer(documentoGestion(teacher.firestore, "actividades", "tarea-a", NEXT_YEAR)));
-  await denied(getDocFromServer(documentoGestion(student.firestore, "actividades", "tarea-a", NEXT_YEAR)));
-});
-
-test("no se crean gestiones futuras ni anos anteriores que no esten registrados", async () => {
-  const clients = { auth: { currentUser: { uid: superUid, email: adminMail } }, firestore: bootstrapAdmin.firestore, now: () => new Date(`${THIS_YEAR}-10-06T16:00:00Z`) };
-  await assert.rejects(prepararGestion(NEXT_YEAR, clients), /gestiones futuras/);
-  await assert.rejects(prepararGestion(LAST_YEAR, clients), /anteriores que ya estan registradas/);
+test("no se pueden iniciar ni crear gestiones anteriores o futuras", async () => {
+  const clients = { auth: { currentUser: { uid: superUid, email: adminMail } }, firestore: bootstrapAdmin.firestore };
+  await assert.rejects(prepararGestion(NEXT_YEAR, clients), /gestiones futuras/i);
+  await assert.rejects(prepararGestion(LAST_YEAR, clients), /historial/i);
+  for (const year of [LAST_YEAR, NEXT_YEAR]) {
+    await denied(setDoc(yearRef(bootstrapAdmin, year), { ano: Number(year), createdBy: superUid }));
+    assert.equal((await serverYear(year).get()).exists, false);
+  }
   assert.equal((await get(admin, "configuracion", "sistema")).data().gestionActivaId, THIS_YEAR);
-  assert.equal((await getDocFromServer(doc(admin.firestore, "colegios", colegioId, "gestiones", LAST_YEAR))).exists(), false);
-  assert.equal((await getDocFromServer(doc(admin.firestore, "colegios", colegioId, "gestiones", NEXT_YEAR))).exists(), false);
 });
 
-test("iniciar gestion es explicito e idempotente, conserva catalogos y no copia registros academicos", async () => {
+test("preparar la gestion actual es idempotente y conserva catalogos y matriculas", async () => {
   const clients = { auth: { currentUser: { uid: superUid, email: adminMail } }, firestore: bootstrapAdmin.firestore, now: () => new Date(`${THIS_YEAR}-10-06T16:00:00Z`) };
   await prepararGestion(THIS_YEAR, clients);
   const primera = (await get(admin, "configuracion", "sistema")).data().updatedAt.toMillis();
@@ -1533,15 +1545,9 @@ test("iniciar gestion es explicito e idempotente, conserva catalogos y no copia 
   assert.equal((await get(admin, "configuracion", "sistema")).data().updatedAt.toMillis(), primera);
   const catalogo = doc(admin.firestore, "colegios", colegioId, "catalogos", "escolar", "cursos", "cuarto_a");
   await updateDoc(catalogo, { nombre: "Cuarto A personalizado" });
-  const siguienteAno = { ...clients, now: () => new Date(`${NEXT_YEAR}-01-10T16:00:00Z`) };
-  await prepararGestion(NEXT_YEAR, siguienteAno);
+  await prepararGestion(THIS_YEAR, clients);
   assert.equal((await getDocFromServer(catalogo)).data().nombre, "Cuarto A personalizado");
-  assert.equal((await getDocs(col(admin, "matriculas"))).size, 0);
-  assert.equal((await get(admin, "configuracion", "sistema")).data().gestionActivaId, NEXT_YEAR);
-  await denied(updateDoc(documentoGestion(teacher.firestore, "actividades", "tarea-a", THIS_YEAR), { titulo: "Cambio en gestion cerrada" }));
-  assert.deepEqual(await listarGestiones(siguienteAno), [NEXT_YEAR, THIS_YEAR]);
-  assert.deepEqual(await listarGestiones(clients), [THIS_YEAR]);
-  await prepararGestion(THIS_YEAR, siguienteAno);
+  assert.equal((await get(admin, "configuracion", "sistema")).data().gestionActivaId, THIS_YEAR);
   assert.equal((await get(admin, "matriculas", "alumno-a")).data().cursoId, "cuarto_a");
 });
 
@@ -1577,18 +1583,16 @@ test("el indice publico no acepta campos privados y los avisos mantienen su hist
   await denied(getDocFromServer(doc(teacher.firestore, "colegios", colegioId, "alumnos", "alumno-a", "avisos", "advertencia-1")));
 });
 
-test("solo el administrador general puede crear o cambiar una gestión", async () => {
+test("ningún usuario puede eliminar la gestión ni cambiar su año", async () => {
   const sistema = ref(admin, "configuracion", "sistema");
   const ciclo = doc(admin.firestore, "colegios", colegioId, "gestiones", THIS_YEAR);
   await denied(deleteDoc(sistema));
   await denied(setDoc(sistema, { limiteFaltasDirector: 5 }));
   await denied(updateDoc(sistema, { versionModelo: 1 }));
   await denied(deleteDoc(ciclo));
-  await denied(setDoc(doc(admin.firestore, "colegios", colegioId, "gestiones", LAST_YEAR), { ano: Number(LAST_YEAR) }));
-  await assert.rejects(prepararGestion(NEXT_YEAR, {
-    auth: { currentUser: { uid: "admin-prueba" } }, firestore: admin.firestore,
-    now: () => new Date(`${NEXT_YEAR}-03-01T12:00:00Z`)
-  }), /administrador general/);
+  await denied(deleteDoc(ref(bootstrapAdmin, "configuracion", "sistema")));
+  await denied(deleteDoc(yearRef(bootstrapAdmin, THIS_YEAR)));
+  await denied(updateDoc(yearRef(bootstrapAdmin, THIS_YEAR), { ano: Number(LAST_YEAR) }));
   await updateDoc(sistema, { revisionAlumnos: (await getDocFromServer(sistema)).data().revisionAlumnos ?? 0, updatedAt: serverTimestamp() });
   assert.equal((await getDocFromServer(sistema)).data().gestionActivaId, THIS_YEAR);
   for (const actor of [admin, teacher, director, student]) {
@@ -1598,10 +1602,7 @@ test("solo el administrador general puede crear o cambiar una gestión", async (
 });
 
 test("sin documento anual el docente consulta datos existentes pero no puede registrar nada academico", async () => {
-  const anual = doc(bootstrapAdmin.firestore, "colegios", colegioId, "gestiones", THIS_YEAR);
-  const respaldo = (await getDocFromServer(anual)).data();
-  await deleteDoc(anual);
-  try {
+  await sinDocumentoAnual(async () => {
     assert.equal((await get(teacher, "asistencias", "asistencia-a")).exists(), true);
     assert.equal((await get(teacher, "calificaciones", "nota-a")).exists(), true);
     await denied(setDoc(ref(teacher, "asistencias", "sin-ano"), attendance()));
@@ -1609,21 +1610,125 @@ test("sin documento anual el docente consulta datos existentes pero no puede reg
     await denied(updateDoc(ref(teacher, "actividades", "tarea-a"), { titulo: "No permitido" }));
     await denied(guardarNota(teacher, "sin-ano", grade()));
     await denied(updateDoc(ref(teacher, "usuarios", "docente-a"), { [`preferencias.trimestresPorGestion.${THIS_YEAR}`]: "t1" }));
-  } finally {
-    await setDoc(anual, respaldo);
-  }
+  });
 });
 
-test("una gestion antigua o futura no permite nuevas escrituras del docente aunque este seleccionada", async () => {
-  try {
-    for (const year of [LAST_YEAR, NEXT_YEAR]) {
-      await setDoc(doc(bootstrapAdmin.firestore, "colegios", colegioId, "gestiones", year), { ano: Number(year) });
-      await setDoc(documentoGestion(admin.firestore, "asignaciones", "docente-a", year), { cursos: { cuarto_a: { materias: ["matematica"] } } });
-      await updateDoc(ref(bootstrapAdmin, "configuracion", "sistema"), { gestionActivaId: year });
-      await denied(setDoc(documentoGestion(teacher.firestore, "actividades", "no-permitida", year), activity({ fecha: `${year}-10-12` })));
+test("solo el administrador general puede listar gestiones y consultar la anterior sin reactivarla", async () => {
+  const clients = { auth: { currentUser: { uid: superUid, email: adminMail } }, firestore: bootstrapAdmin.firestore };
+  for (const year of [LAST_YEAR, NEXT_YEAR]) {
+    const fixture = serverYear(year);
+    const tarea = activity({ titulo: `Actividad de ${year}`, fecha: `${year}-10-12` });
+    const registros = {
+      "actividades/tarea-a": tarea,
+      "asignaciones/docente-a": { cursos: { cuarto_a: { materias: ["matematica"] } } },
+      "matriculas/alumno-a": { alumnoId: "alumno-a", cursoId: "cuarto_a", estado: "activo", numeroAgregacion: 1 },
+      "horarios/cuarto_a": { clases: {} },
+      "asistencias/asistencia-a": attendance({ fecha: tarea.fecha }),
+      "calificaciones/nota-a": grade({ fechaEntrega: tarea.fecha }),
+      "cursos/cuarto_a/trimestres/t2": { actividadId: "tarea-a", actividadFecha: tarea.fecha },
+      "comunicados/reunion": { destinatariosRol: ["docente"], activo: true },
+      "actividades_inicial/actividad": { cursoId: "inicial", docenteUid: "docente-inicial" },
+      "registros_inicial/registro": { cursoId: "inicial", docenteUid: "docente-inicial" }
+    };
+    const datos = serverRoot.batch();
+    datos.set(fixture, { ano: Number(year) });
+    for (const [path, data] of Object.entries(registros)) datos.set(serverRoot.doc(`${fixture.path}/${path}`), data);
+    await datos.commit();
+
+    const general = yearRef(bootstrapAdmin, year);
+    if (year === LAST_YEAR) {
+      await assert.rejects(prepararGestion(year, clients), /historial/i);
+      assert.equal((await getDocFromServer(general)).data().ano, Number(year));
+      const gestiones = await getDocs(col(bootstrapAdmin, "gestiones"));
+      assert.ok(gestiones.docs.some((item) => item.id === LAST_YEAR));
+      const tareas = await getDocs(collection(general, "actividades"));
+      assert.equal(tareas.docs[0].data().titulo, tarea.titulo);
+      const resumen = await leerResumenAnual(bootstrapAdmin.firestore, colegioId, year, () => {});
+      assert.equal(resumen.matriculados, 1);
+      assert.equal(resumen.docentes, 1);
+      assert.equal(resumen.pendientes, 1);
+      assert.equal(resumen.promedio, null);
+      assert.equal(resumen.colegioId, colegioId);
+      await denied(leerResumenAnual(admin.firestore, colegioId, year, () => {}));
+    } else {
+      await denied(getDocFromServer(general));
+      await denied(getDocs(collection(general, "actividades")));
     }
+    for (const actor of [admin, teacher, director, student, anonymous]) {
+      const ciclo = yearRef(actor, year);
+      await denied(getDocs(col(actor, "gestiones")));
+      await denied(getDocFromServer(ciclo));
+      await denied(getDocFromServer(doc(ciclo, "actividades", "tarea-a")));
+      await denied(getDocs(collection(ciclo, "actividades")));
+    }
+    for (const actor of [bootstrapAdmin, admin, teacher, director, student]) {
+      const ciclo = yearRef(actor, year);
+      await denied(updateDoc(ref(actor, "configuracion", "sistema"), { gestionActivaId: year }));
+      await denied(updateDoc(ciclo, { ano: Number(THIS_YEAR) }));
+      await denied(deleteDoc(ciclo));
+      await denied(setDoc(doc(ciclo, "actividades", "nueva"), tarea));
+      await denied(updateDoc(doc(ciclo, "actividades", "tarea-a"), { titulo: "Cambio" }));
+    }
+    for (const path of Object.keys(registros)) {
+      const registro = doc(general, path);
+      if (year === LAST_YEAR) assert.equal((await getDocFromServer(registro)).exists(), true);
+      else await denied(getDocFromServer(registro));
+      await denied(getDocFromServer(doc(yearRef(admin, year), path)));
+      await denied(deleteDoc(registro));
+    }
+
+    // Una configuración antigua tampoco debe abrir escrituras durante el cambio de año.
+    const sistema = serverRoot.doc(`colegios/${colegioId}/configuracion/sistema`);
+    await sistema.update({ gestionActivaId: year });
+    try {
+      for (const actor of [bootstrapAdmin, admin, teacher]) {
+        await denied(setDoc(doc(yearRef(actor, year), "actividades", "nueva"), tarea));
+      }
+    } finally {
+      await sistema.update({ gestionActivaId: THIS_YEAR });
+    }
+  }
+  assert.equal((await get(admin, "actividades", "tarea-a")).data().titulo, "Ejercicios");
+  assert.equal((await get(admin, "configuracion", "sistema")).data().gestionActivaId, THIS_YEAR);
+});
+
+test("el primer ingreso válido avanza la gestión de forma atómica y no altera el archivo", async () => {
+  const sistema = serverRoot.doc(`colegios/${colegioId}/configuracion/sistema`);
+  const original = (await sistema.get()).data();
+  const pasada = serverYear(LAST_YEAR);
+  const archivada = (await pasada.get()).data();
+  const actual = serverYear(THIS_YEAR);
+  try {
+    await sinDocumentoAnual(async () => {
+      await sistema.update({ gestionActivaId: LAST_YEAR, modoDemostracion: false });
+      await denied(updateDoc(ref(teacher, "configuracion", "sistema"), { gestionActivaId: THIS_YEAR, updatedAt: serverTimestamp() }));
+      await denied(setDoc(yearRef(teacher, THIS_YEAR), { ano: Number(THIS_YEAR), createdBy: "docente-a", createdAt: serverTimestamp() }));
+      const intento = writeBatch(teacher.firestore);
+      intento.set(yearRef(teacher, THIS_YEAR), { ano: Number(THIS_YEAR), createdBy: "docente-a", createdAt: serverTimestamp() });
+      intento.update(ref(teacher, "configuracion", "sistema"), { gestionActivaId: THIS_YEAR, updatedAt: serverTimestamp(), limiteFaltasDirector: 9 });
+      await denied(intento.commit());
+      await cargarConfiguracion(teacher.firestore, { uid: "docente-a", passwordChangeRequired: true });
+      assert.equal((await actual.get()).exists, false);
+      const resultados = await Promise.all([
+        cargarConfiguracion(teacher.firestore, { uid: "docente-a" }),
+        cargarConfiguracion(director.firestore, { uid: "director-a" })
+      ]);
+      for (const data of resultados) {
+        assert.equal(data.gestionActivaId, THIS_YEAR);
+        assert.equal(data.gestionHabilitada, true);
+      }
+      const cabecera = (await actual.get()).data();
+      assert.equal(cabecera.ano, Number(THIS_YEAR));
+      assert.ok(["docente-a", "director-a"].includes(cabecera.createdBy));
+      assert.equal((await sistema.get()).data().limiteFaltasDirector, original.limiteFaltasDirector);
+      assert.deepEqual((await pasada.get()).data(), archivada);
+      await sistema.update({ gestionActivaId: LAST_YEAR });
+      await cargarConfiguracion(teacher.firestore, { uid: "docente-a" });
+      assert.deepEqual((await actual.get()).data(), cabecera);
+    });
   } finally {
-    await updateDoc(ref(bootstrapAdmin, "configuracion", "sistema"), { gestionActivaId: THIS_YEAR });
+    await sistema.set(original);
+    establecerConfiguracion({ ...original, gestionHabilitada: true });
   }
 });
 
@@ -1635,7 +1740,7 @@ test("las reglas rechazan fechas de otros anos en actividad, asistencia y entreg
   await setDoc(ref(teacher, "asistencias", "fecha-correcta"), attendance({ fecha: `${THIS_YEAR}-10-12` }));
 });
 
-test("otra sesion recibe cambios de gestion y habilitacion con solo los dos documentos de configuracion", async () => {
+test("otra sesión recibe la pérdida y recuperación de la habilitación anual sin cambiar de gestión", async () => {
   const recibidos = [];
   let esperar = null;
   const stop = observarConfiguracion(teacher.firestore, (data) => {
@@ -1654,14 +1759,14 @@ test("otra sesion recibe cambios de gestion y habilitacion con solo los dos docu
   });
   try {
     await hasta((data) => data.gestionActivaId === THIS_YEAR && data.gestionHabilitada);
-    await updateDoc(doc(bootstrapAdmin.firestore, "colegios", colegioId, "gestiones", THIS_YEAR), { ano: Number(LAST_YEAR) });
+    await serverYear(THIS_YEAR).update({ ano: Number(LAST_YEAR) });
     await hasta((data) => data.gestionActivaId === THIS_YEAR && !data.gestionHabilitada);
-    await updateDoc(ref(bootstrapAdmin, "configuracion", "sistema"), { gestionActivaId: NEXT_YEAR });
-    await hasta((data) => data.gestionActivaId === NEXT_YEAR && data.gestionHabilitada);
+    recibidos.length = 0;
+    await serverYear(THIS_YEAR).update({ ano: Number(THIS_YEAR) });
+    await hasta((data) => data.gestionActivaId === THIS_YEAR && data.gestionHabilitada);
   } finally {
     stop();
-    await updateDoc(doc(bootstrapAdmin.firestore, "colegios", colegioId, "gestiones", THIS_YEAR), { ano: Number(THIS_YEAR) });
-    await updateDoc(ref(bootstrapAdmin, "configuracion", "sistema"), { gestionActivaId: THIS_YEAR });
+    await serverYear(THIS_YEAR).update({ ano: Number(THIS_YEAR) });
   }
 });
 

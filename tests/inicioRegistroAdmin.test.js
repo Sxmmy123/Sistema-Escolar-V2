@@ -5,7 +5,8 @@ import { establecerConfiguracion } from "../src/services/rutasFirestore.js";
 import { AdminDashboard } from "../src/modules/admin/AdminDashboard.js";
 import { PASOS_REGISTRO, programarGuiaRegistro, tieneGuiaRegistro, completarGuiaRegistro, renderGuiaRegistroAdmin, bindGuiaRegistroAdmin } from "../src/modules/admin/InicioRegistroAdmin.js";
 
-const configurada = { gestionActivaId: "2026", versionModelo: 2, gestionHabilitada: true };
+import { gestionDelCalendario } from "../src/services/fechaEscolar.js";
+const configurada = { gestionActivaId: gestionDelCalendario(), versionModelo: 2, gestionHabilitada: true };
 
 function memoria() {
   const items = new Map();
@@ -17,7 +18,7 @@ test("el registro administrativo requiere un modelo preparado y documento anual 
   assert.equal(gestionAdministrativaDisponible({ ...configurada, versionModelo: 0 }), false);
   assert.equal(gestionAdministrativaDisponible({ ...configurada, gestionHabilitada: false }), false);
   assert.equal(gestionAdministrativaDisponible(configurada), true);
-  assert.equal(gestionAdministrativaDisponible({ ...configurada, gestionActivaId: "2025" }), true);
+  assert.equal(gestionAdministrativaDisponible({ ...configurada, gestionActivaId: String(Number(gestionDelCalendario()) - 1) }), false);
 });
 
 test("antes de confirmar el ano no hay enlaces de registro ni contadores que cargar", () => {

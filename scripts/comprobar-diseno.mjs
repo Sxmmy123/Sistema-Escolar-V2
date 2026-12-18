@@ -34,7 +34,7 @@ const fixture = `
   import { scheduleList } from "./modules/docente/UtilidadesDocente.js";
   import { TRIMESTERS } from "./services/teacherData.js";
   import { AdminDashboard } from "./modules/admin/AdminDashboard.js";
-  import { renderGestionEscolar } from "./modules/admin/GestionEscolarAdmin.js";
+  import { resumenHistorico } from "./services/resumenHistorico.js";
   import { DirectorDashboard } from "./modules/director/DirectorDashboard.js";
   import { DocenteDashboard } from "./modules/docente/DocenteDashboard.js";
   import { AlumnoDashboard } from "./modules/alumno/AlumnoDashboard.js";
@@ -60,14 +60,6 @@ const fixture = `
     establecerConfiguracion({ versionModelo: VERSION_MODELO, gestionHabilitada: true });
     const app = document.getElementById("app");
     app.innerHTML = render();
-    if(location.search === "?admin"){
-      window.muestraGestion = (general,anios) => {
-        const datos = {versionModelo:VERSION_MODELO,gestionHabilitada:true,gestionActivaId:"2026"};
-        app.querySelector("[data-admin-gestion]").innerHTML = renderGestionEscolar(datos,anios,new Date("2026-10-01T12:00:00Z"),general);
-        createIcons({icons});
-      };
-      window.muestraGestion(true, ["2025","2026"]);
-    }
     const ejemplo = {
       "director-dashboard-term":"Trimestre 1", "director-dashboard-updated":"Actualizado a las 08:15",
       "teacher-welcome":"Bienvenida, Andrea Fernández Vargas",
@@ -118,6 +110,11 @@ const fixture = `
   } else {
     const items=location.search === "?vacio" ? [] : perfiles.map(perfil => ({...borrador(),...perfil}));
     client.setQueryData(["colegios"],{pages:[{items,siguiente:null}],pageParams:[null]});
+    client.setQueryData(["archivo","rio"],["2025"]);
+    client.setQueryData(["archivo","cerro"],[]);
+    client.setQueryData(["archivo","rio","2025"],{...resumenHistorico({anio:"2025",
+      matriculas:[{alumnoId:"uno", cursoId:"cuarto_a", estado:"activo", nombre:"Ejemplo académico"}],
+      asignaciones:[{id:"docente",cursos:{cuarto_a:{}}}]}),colegioId:"rio"});
     createRoot(document.getElementById("portal")).render(
       h(QueryClientProvider, { client }, h(Colegios, { salir: () => {} })));
   }
@@ -289,6 +286,28 @@ async function comprobar(browser, nombre, viewport) {
     await page.getByText("Río del Sol", { exact: true }).waitFor();
     await page.getByText(nombreExtenso, { exact: true }).waitFor();
     await captura("colegios");
+    await page.getByRole("button",{name:"Historial de Río del Sol",exact:true}).click();
+    await page.getByText("Solo lectura",{exact:true}).waitFor();
+    const archivo=page.getByLabel("Consultar gestión");
+    assert.equal(await archivo.inputValue(),"");
+    await archivo.selectOption("2025");
+    await page.getByRole("heading",{name:"Resumen de 2025"}).waitFor();
+    await page.getByText("Boletines individuales",{exact:true}).click();
+    await page.getByText("Ejemplo académico",{exact:true}).waitFor();
+    await captura("historial");
+    for (const [accion,tipo] of [[/^Resumen PDF$/,"resumen"],[/^Boletines PDF de/,"boletines"],[/^Boletín de Ejemplo/,"boletin"]]) {
+      const pendiente=page.waitForEvent("download");
+      await page.getByRole("button",{name:accion}).click();
+      const pdf=await pendiente;
+      assert.ok(pdf.suggestedFilename().startsWith(tipo+"-rio-2025"));
+      assert.equal((await readFile(await pdf.path())).subarray(0,8).toString(),"%PDF-1.4");
+    }
+    await page.getByRole("button",{name:"Mis colegios",exact:true}).click();
+    await page.getByRole("button",{name:"Historial de "+nombreExtenso,exact:true}).click();
+    await page.getByText("Aún no hay gestiones anteriores",{exact:true}).waitFor();
+    await captura("sin-historial");
+    await page.getByRole("button",{name:"Mis colegios",exact:true}).click();
+    await titulo.waitFor();
     await page.getByRole("button", { name: "Lista", exact: true }).click();
     await captura("lista");
     const buscador = page.getByRole("searchbox");
@@ -392,19 +411,8 @@ async function comprobar(browser, nombre, viewport) {
       assert.ok(await panel.locator('a[href="#/admin/' + ruta + '"] svg:visible').count() > 0,
         "Falta un acceso con icono a " + ruta);
     }
-    const cambiar = panel.locator(".year-picker summary");
-    await cambiar.click();
-    const selector = panel.locator("[data-seleccionar-gestion]");
-    assert.equal(await selector.inputValue(),"2026");
-    assert.deepEqual(await selector.locator("option").allTextContents(),["2026","2025"]);
-    await captura("cambiar-anio");
-    await page.evaluate(()=>window.muestraGestion(true,["2026"]));
-    await cambiar.click();
-    await panel.getByText("Este colegio no tiene otros años registrados.").waitFor();
-    await page.evaluate(()=>window.muestraGestion(false,["2025","2026"]));
     assert.equal(await panel.locator(".year-picker,[data-iniciar-gestion],[data-seleccionar-gestion]").count(),0);
-    await panel.getByText("Gestión 2026",{exact:true}).first().waitFor();
-    await page.evaluate(()=>window.muestraGestion(true,["2025","2026"]));
+    assert.match(await panel.locator("[data-admin-gestion] .school-year").innerText(),/Gestión 20[0-9]{2}/);
     await comprobarPanel("admin");
     for(const rol of ["director","docente","alumno"]) {
       await page.goto(base + "?" + rol);

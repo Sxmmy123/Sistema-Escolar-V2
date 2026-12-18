@@ -1,7 +1,8 @@
 import { Marca, IconosEscolares } from "./Marca";
+import { Historial } from "./Historial";
 import { AdminLocal } from "./AdminLocal";
 import {useState, useRef, useEffect, useMemo, type FormEvent, type CSSProperties} from "react";
-import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronLeft,ChevronRight,Clock3,Copy,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RefreshCw,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
+import {ArrowLeft,ArrowRight,Building2,CalendarDays,Check,ChevronLeft,ChevronRight,Clock3,Copy,History,ImageUp,LayoutGrid,List,LoaderCircle,LogOut,MapPin,Palette,Pencil,Plus,RefreshCw,RotateCcw,School,Search,ShieldCheck,UserRoundPlus,UsersRound,X} from "lucide-react";
 import { Button } from "../components/ui/button";
 import {gestionDelCalendario} from "../services/fechaEscolar.js";
 import {variablesColor} from "./contexto.js";
@@ -201,6 +202,7 @@ export function Colegios({salir}:{salir:()=>void}) {
   const [guardado,setGuardado]=useState("");
   const [previa,previsualizar]=useState<Previa>();
   const [edit,setEdit]=useState<Colegio|null>();
+  const [historial,setHistorial]=useState<Colegio>();
   const [local,setLocal]=useState<Colegio>();
   const [bloqueado,bloquear]=useState(false);
   const enApertura=useRef(false);
@@ -214,7 +216,7 @@ export function Colegios({salir}:{salir:()=>void}) {
     setFilas(comoLista);
     try {localStorage.setItem("escolar.vistaColegios",comoLista?"lista":"tarjetas")} catch { /* solo en memoria */ }
   }
-  const portada=!local&&edit===undefined;
+  const portada=!local&&!historial&&edit===undefined;
   const {buscar,setBuscar,termino,lista,total,pagina,inicio,ir,hayColegios,quedan,totalConocido,
     buscando,error,isPending,isFetching,reintentar}=useCatalogo(portada);
   // Al editar se carga el perfil completo, incluido el horario externo de un recreo.
@@ -222,7 +224,7 @@ export function Colegios({salir}:{salir:()=>void}) {
     queryKey:["detalle-colegio",edit?.id],enabled:!!edit,
     queryFn:()=>completarColegio(edit!.id),gcTime:0,staleTime:Infinity
   });
-  const seleccionado=local||(edit!==undefined?previa||detalle.data||edit:undefined);
+  const seleccionado=historial||local||(edit!==undefined?previa||detalle.data||edit:undefined);
   const base=useMemo(()=>borrador(detalle.data),[detalle.data]);
   const pendiente=cuentaPendiente||!!(previa&&(previa.colorIncompleto||borradorModificado(previa,base)));
   useEffect(()=>{
@@ -253,7 +255,7 @@ export function Colegios({salir}:{salir:()=>void}) {
   }
   function mostrar(accion:()=>void) {setGuardado("");setFalloApertura(undefined);accion();window.scrollTo(0,0)}
   function volver(){
-    setLocal(undefined);previsualizar(undefined);setEdit(undefined);
+    setHistorial(undefined);setLocal(undefined);previsualizar(undefined);setEdit(undefined);
     cambiarPendiente(false);window.scrollTo(0,0);
   }
   function solicitarSalida(accion:"volver"|"salir"){
@@ -304,14 +306,15 @@ export function Colegios({salir}:{salir:()=>void}) {
       {!portada&&<button className="link back" disabled={bloqueado} onClick={()=>solicitarSalida("volver")}><ArrowLeft size={17}/>Mis colegios</button>}
       <div className="title-row">
         <div>
-          <h1>{local?"Nuevo administrador":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
+          <h1>{historial?"Historial de gestiones":local?"Nuevo administrador":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
         </div>
         {portada&&hayColegios&&nuevo}
         {(portada||edit===null)&&<p className="current-year"><CalendarDays size={16}/>
-          <span>Gestión {gestionDelCalendario()}{portada&&hayColegios&&" · Para elegir otra gestión, ve a Panel → Cambiar año."}</span>
+          <span>Gestión {gestionDelCalendario()}{portada&&hayColegios&&" · Abre un colegio para registrar datos o consulta su historial."}</span>
         </p>}
       </div>
-      {local?<AdminLocal c={local} volver={()=>solicitarSalida("volver")} bloquear={bloquear} cambiarPendiente={cambiarPendiente}/>:
+      {historial?<Historial key={historial.id} colegio={historial}/>:
+      local?<AdminLocal c={local} volver={()=>solicitarSalida("volver")} bloquear={bloquear} cambiarPendiente={cambiarPendiente}/>:
       edit&&detalle.error?<div className="problem" role="alert">{mensaje(detalle.error)} <button className="link"
         disabled={detalle.isFetching} onClick={()=>detalle.refetch()}>Reintentar</button></div>:
       edit&&!detalle.data?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>Cargando colegio…</p>:
@@ -358,7 +361,7 @@ export function Colegios({salir}:{salir:()=>void}) {
         :!hayColegios?<section className="empty panel">
           <IconosEscolares/>
           <h2>Registra tu primer colegio</h2>
-          <p className="muted">Escribe el nombre del colegio y elige la gestión. Puedes personalizar el escudo y los horarios después.</p>
+          <p className="muted">Escribe el nombre del colegio para comenzar en la gestión actual. Puedes personalizar el escudo y los horarios después.</p>
           {nuevo}
         </section>
         :!lista.length?<section className="empty panel"><Search size={28}/><h2>Sin coincidencias</h2>
@@ -371,6 +374,9 @@ export function Colegios({salir}:{salir:()=>void}) {
             <p><UsersRound size={15}/>{c.multigrado?"Inicial y Preinicial multigrado":"Cursos separados"}</p>
           </div>
           <div className="school-actions">
+            <button className="small-action history-school" aria-label={"Historial de "+c.nombre} title="Historial de gestiones" onClick={()=>mostrar(()=>setHistorial(c))}>
+              <History size={18}/><span>Historial</span>
+            </button>
             <button className="small-action" aria-label={"Editar "+c.nombre} title="Editar colegio" onClick={()=>mostrar(()=>setEdit(c))}>
               <Pencil size={17}/><span>Editar</span>
             </button>

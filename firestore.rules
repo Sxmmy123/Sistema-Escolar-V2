@@ -103,6 +103,17 @@ service cloud.firestore {
       function isDirector() { return hasRole("director"); }
       function activeYear() { return get(/databases/$(database)/documents/colegios/$(colegioId)/configuracion/sistema).data.gestionActivaId; }
       function validYear(year) { return year is string && year.matches("20[0-9]{2}"); }
+      function currentYear() {
+        return string((request.time - duration.value(4, "h")).year());
+      }
+      function validCurrentSystem() {
+        return request.resource.data.gestionActivaId == currentYear() && request.resource.data.versionModelo == 2;
+      }
+      function rollingYear() {
+        let previous = get(/databases/$(database)/documents/colegios/$(colegioId)/configuracion/sistema).data;
+        return fullAccess() && previous != null && previous.versionModelo == 2 &&
+          validYear(previous.gestionActivaId) && previous.gestionActivaId < currentYear();
+      }
       function writableYear(year) {
         let system = get(/databases/$(database)/documents/colegios/$(colegioId)/configuracion/sistema).data;
         let annual = get(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(year)).data;
@@ -238,9 +249,14 @@ service cloud.firestore {
 
       match /configuracion/{id} {
         allow read: if schoolMember() && (id == "sistema" || fullAccess());
-        allow create, delete: if isMainAdmin() || (id != "sistema" && isAdmin());
-        allow update: if isMainAdmin() || (isAdmin() && (id != "sistema" ||
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["gestionActivaId", "versionModelo"])));
+        allow create: if (id != "sistema" && isAdmin()) || (id == "sistema" && isMainAdmin() && validCurrentSystem());
+        allow delete: if id != "sistema" && isAdmin();
+        allow update: if (isAdmin() && (id != "sistema" ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["gestionActivaId", "versionModelo"]))) ||
+          (id == "sistema" && validCurrentSystem() && (isMainAdmin() ||
+            (rollingYear() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["gestionActivaId", "updatedAt"]) &&
+             request.resource.data.updatedAt == request.time &&
+             getAfter(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(request.resource.data.gestionActivaId)).data.ano == int(currentYear()))));
         allow update: if isDirector() && id == "sistema" &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(["limiteFaltasDirector", "actualizadoPorUid", "actualizadoPor", "updatedAt"]) &&
           request.resource.data.limiteFaltasDirector is number && request.resource.data.limiteFaltasDirector >= 0 &&
@@ -262,16 +278,16 @@ service cloud.firestore {
           function validTracking() {
             let data = request.resource.data;
             return data.keys().hasOnly(["gestionId", "alumnoId", "trimestreId", "avisosVistos", "ultimaFaltaAtendida", "updatedAt"]) &&
-              validYear(data.gestionId) && validTerm(data.trimestreId) && data.alumnoId is string &&
+              data.gestionId == currentYear() && validTerm(data.trimestreId) && data.alumnoId is string &&
               id == data.gestionId + "_" + data.trimestreId + "_" + data.alumnoId && teacherStudent(data.gestionId, data.alumnoId) &&
               data.get("avisosVistos", []) is list && data.get("avisosVistos", []).size() <= 2000 &&
               (!("ultimaFaltaAtendida" in data) || (data.ultimaFaltaAtendida is string && data.ultimaFaltaAtendida.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")));
           }
-          allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+          allow read: if isMainAdmin() || (resource.data.gestionId == currentYear() && (isAdmin() || (signedIn() && request.auth.uid == uid)));
           allow create: if ownTeacher() && validTracking();
           allow update: if ownTeacher() && validTracking() && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(["avisosVistos", "ultimaFaltaAtendida", "updatedAt"]);
-          allow delete: if isAdmin();
+          allow delete: if resource.data.gestionId == currentYear() && isAdmin();
         }
       }
       match /indice_accesos/{username} {
@@ -293,38 +309,47 @@ service cloud.firestore {
         allow list: if isAdmin() || isDirector();
         allow create, update, delete: if isAdmin();
         match /avisos/{aviso} {
-          allow read: if isAdmin() || isDirector() || ownStudent(id);
+          allow read: if isMainAdmin() || (resource.data.gestionId == currentYear() && (isAdmin() || isDirector() || ownStudent(id)));
           allow create: if (isAdmin() || isDirector()) &&
-            request.resource.data.alumnoId == id && validYear(request.resource.data.gestionId) && validTerm(request.resource.data.trimestreId) &&
+            request.resource.data.alumnoId == id && request.resource.data.gestionId == currentYear() && validTerm(request.resource.data.trimestreId) &&
             member(request.resource.data.gestionId, id, request.resource.data.cursoId) && request.resource.data.creadaPorUid == request.auth.uid &&
             request.resource.data.activa == true && request.resource.data.mensaje is string &&
             request.resource.data.mensaje.size() > 0 && request.resource.data.mensaje.size() <= 500;
-          allow update: if (isAdmin() || isDirector()) && request.resource.data.diff(resource.data).affectedKeys()
+          allow update: if resource.data.gestionId == currentYear() && (isAdmin() || isDirector()) && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(["activa", "cerradoPorUid", "cerradoAt", "updatedAt"]) && request.resource.data.activa == false &&
             request.resource.data.cerradoPorUid == request.auth.uid;
-          allow delete: if isAdmin();
+          allow delete: if resource.data.gestionId == currentYear() && isAdmin();
         }
       }
 
       match /gestiones/{gestion} {
-        allow read: if fullAccess();
-        allow write: if isMainAdmin() && validYear(gestion);
+        function canReadYear() {
+          return gestion == currentYear() || (isMainAdmin() && validYear(gestion) && gestion < currentYear());
+        }
+        allow get: if canReadYear() && fullAccess();
+        allow list: if isMainAdmin();
+        allow create: if gestion == currentYear() && request.resource.data.ano == int(gestion) &&
+          (isMainAdmin() || (rollingYear() &&
+            request.resource.data.keys().hasOnly(["ano", "createdAt", "createdBy"]) &&
+            request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time &&
+            getAfter(/databases/$(database)/documents/colegios/$(colegioId)/configuracion/sistema).data.gestionActivaId == gestion));
+        allow update: if isMainAdmin() && gestion == currentYear() && request.resource.data.ano == int(gestion);
         match /matriculas/{id} {
-          allow get: if isAdmin() || isDirector() || ownStudent(id) || teacherCourse(gestion, resource.data.cursoId);
-          allow list: if isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) || ownStudent(resource.data.alumnoId);
-          allow create, update: if isAdmin() && request.resource.data.alumnoId == id && request.resource.data.estado in ["activo", "retirado"] &&
-            request.resource.data.cursoId is string && request.resource.data.numeroAgregacion is number && request.resource.data.numeroAgregacion > 0;
-          allow delete: if isAdmin();
+          allow get: if canReadYear() && (isAdmin() || isDirector() || ownStudent(id) || teacherCourse(gestion, resource.data.cursoId));
+          allow list: if canReadYear() && (isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) || ownStudent(resource.data.alumnoId));
+          allow create, update: if gestion == currentYear() && (isAdmin() && request.resource.data.alumnoId == id && request.resource.data.estado in ["activo", "retirado"] &&
+            request.resource.data.cursoId is string && request.resource.data.numeroAgregacion is number && request.resource.data.numeroAgregacion > 0);
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         match /asignaciones/{uid} {
-          allow read: if isAdmin() || isDirector() || (isDocente() && request.auth.uid == uid);
-          allow create, update: if isAdmin() && validTeacherAssignments(request.resource.data);
-          allow delete: if isAdmin();
+          allow read: if canReadYear() && (isAdmin() || isDirector() || (isDocente() && request.auth.uid == uid));
+          allow create, update: if gestion == currentYear() && (isAdmin() && validTeacherAssignments(request.resource.data));
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         match /horarios/{curso} {
-          allow read: if fullAccess();
-          allow create, update: if isAdmin() && (curso != "inicial" || !multigrado());
-          allow delete: if isAdmin();
+          allow read: if canReadYear() && (fullAccess());
+          allow create, update: if gestion == currentYear() && (isAdmin() && (curso != "inicial" || !multigrado()));
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         match /cursos/{curso}/trimestres/{trimestre} {
           function activitySignal() {
@@ -350,14 +375,14 @@ service cloud.firestore {
               request.resource.data.keys().hasOnly(["actividadId", "actividadFecha", "asistenciaId", "asistenciaFecha", "updatedAt"]) &&
               request.resource.data.updatedAt == request.time;
           }
-          allow read: if readCourse(gestion, curso);
-          allow create: if validSignal() &&
+          allow read: if canReadYear() && (readCourse(gestion, curso));
+          allow create: if gestion == currentYear() && (validSignal() &&
             ((request.resource.data.keys().hasOnly(["actividadId", "actividadFecha", "updatedAt"]) && activitySignal()) ||
-             (request.resource.data.keys().hasOnly(["asistenciaId", "asistenciaFecha", "updatedAt"]) && attendanceSignal()));
-          allow update: if validSignal() && request.resource.data.keys().hasAll(resource.data.keys()) &&
+             (request.resource.data.keys().hasOnly(["asistenciaId", "asistenciaFecha", "updatedAt"]) && attendanceSignal())));
+          allow update: if gestion == currentYear() && (validSignal() && request.resource.data.keys().hasAll(resource.data.keys()) &&
             ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(["actividadId", "actividadFecha", "updatedAt"]) && activitySignal()) ||
-             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["asistenciaId", "asistenciaFecha", "updatedAt"]) && attendanceSignal()));
-          allow delete: if isAdmin();
+             (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["asistenciaId", "asistenciaFecha", "updatedAt"]) && attendanceSignal())));
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         function initialSubject(value) {
           return value in ["matematica", "lenguaje", "ciencias_naturales", "ciencias_sociales", "educacion_fisica", "religion", "musica", "artes_plasticas", "tecnica_tecnologica"];
@@ -382,15 +407,15 @@ service cloud.firestore {
               (data.estado == "pendiente" || data.prioritaria == false) && initialCriteria(data.criterios) && data.tieneRegistros is bool &&
               (data.tieneRegistros == false || data.criterios.size() == 3) && data.createdAt is timestamp && data.updatedAt == request.time;
           }
-          allow get: if isDocente() && id.matches(request.auth.uid + "_.*") && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/actividades_inicial/$(id));
-          allow read: if isAdmin() || isDirector() || (teacherCourse(gestion, resource.data.cursoId) && resource.data.docenteUid == request.auth.uid);
-          allow create: if validActivity(request.resource.data) && request.resource.data.createdAt == request.time && request.resource.data.estado == "pendiente" && request.resource.data.tieneRegistros == false;
-          allow update: if validActivity(request.resource.data) && resource.data.docenteUid == request.auth.uid &&
+          allow get: if canReadYear() && (isDocente() && id.matches(request.auth.uid + "_.*") && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/actividades_inicial/$(id)));
+          allow read: if canReadYear() && (isAdmin() || isDirector() || (teacherCourse(gestion, resource.data.cursoId) && resource.data.docenteUid == request.auth.uid));
+          allow create: if gestion == currentYear() && (validActivity(request.resource.data) && request.resource.data.createdAt == request.time && request.resource.data.estado == "pendiente" && request.resource.data.tieneRegistros == false);
+          allow update: if gestion == currentYear() && (validActivity(request.resource.data) && resource.data.docenteUid == request.auth.uid &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(["prioritaria", "orden", "estado", "criterios", "tieneRegistros", "updatedAt"]) &&
             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["criterios"]) ||
               (resource.data.estado != "eliminada" && request.resource.data.estado != "eliminada" && request.resource.data.criterios.size() == 3)) &&
-            (resource.data.tieneRegistros == false || request.resource.data.tieneRegistros == true);
-          allow delete: if isAdmin();
+            (resource.data.tieneRegistros == false || request.resource.data.tieneRegistros == true));
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         match /registros_inicial/{id} {
           function validInitialSubject(value) {
@@ -432,36 +457,36 @@ service cloud.firestore {
                 (data.tipo == "semanal" && data.estado == "" && data.descripcion.size() > 0))) ||
                 (data.tipo in ["observacion", "bitacora", "informe"] && validInitialFollowup(data)) || (data.tipo == "actividad" && validActivityObservation(data)));
           }
-          allow get: if isDocente() && id.matches(request.auth.uid + "_.*") && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/registros_inicial/$(id));
-          allow read: if isAdmin() || isDirector() || (teacherCourse(gestion, resource.data.cursoId) && resource.data.docenteUid == request.auth.uid);
-          allow create: if validInitialRecord(request.resource.data) &&
-            (request.resource.data.tipo in ["diario", "semanal"] || request.resource.data.createdAt == request.time);
-          allow update: if validInitialRecord(request.resource.data) && resource.data.docenteUid == request.auth.uid &&
+          allow get: if canReadYear() && (isDocente() && id.matches(request.auth.uid + "_.*") && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/registros_inicial/$(id)));
+          allow read: if canReadYear() && (isAdmin() || isDirector() || (teacherCourse(gestion, resource.data.cursoId) && resource.data.docenteUid == request.auth.uid));
+          allow create: if gestion == currentYear() && (validInitialRecord(request.resource.data) &&
+            (request.resource.data.tipo in ["diario", "semanal"] || request.resource.data.createdAt == request.time));
+          allow update: if gestion == currentYear() && (validInitialRecord(request.resource.data) && resource.data.docenteUid == request.auth.uid &&
             request.resource.data.cursoId == resource.data.cursoId && request.resource.data.alumnoId == resource.data.alumnoId &&
             request.resource.data.tipo == resource.data.tipo && request.resource.data.trimestreId == resource.data.trimestreId &&
             ((resource.data.tipo in ["diario", "semanal"] && request.resource.data.fecha == resource.data.fecha) ||
               (resource.data.tipo == "bitacora" && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["descripcion", "updatedAt"])) ||
-              (resource.data.tipo in ["informe", "actividad"] && request.resource.data.createdAt == resource.data.createdAt));
-          allow delete: if isAdmin();
+              (resource.data.tipo in ["informe", "actividad"] && request.resource.data.createdAt == resource.data.createdAt)));
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         match /actividades/{id} {
-          allow get: if isAdmin() || (isDocente() && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/actividades/$(id)));
-          allow read: if readCourse(gestion, resource.data.cursoId);
-          allow create: if isAdmin() || (writableYear(gestion) && teacherSubject(gestion, request.resource.data.cursoId, request.resource.data.materiaId) &&
+          allow get: if canReadYear() && (isAdmin() || (isDocente() && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/actividades/$(id))));
+          allow read: if canReadYear() && (readCourse(gestion, resource.data.cursoId));
+          allow create: if gestion == currentYear() && (isAdmin() || (writableYear(gestion) && teacherSubject(gestion, request.resource.data.cursoId, request.resource.data.materiaId) &&
             teacherTerm(gestion, request.resource.data.trimestreId) &&
-            request.resource.data.creadoPorUid == request.auth.uid && validTerm(request.resource.data.trimestreId) && validActivityDate(gestion, request.resource.data));
-          allow update: if isAdmin() || (writableYear(gestion) && teacherSubject(gestion, resource.data.cursoId, resource.data.materiaId) &&
+            request.resource.data.creadoPorUid == request.auth.uid && validTerm(request.resource.data.trimestreId) && validActivityDate(gestion, request.resource.data)));
+          allow update: if gestion == currentYear() && (isAdmin() || (writableYear(gestion) && teacherSubject(gestion, resource.data.cursoId, resource.data.materiaId) &&
             teacherTerm(gestion, resource.data.trimestreId) &&
             ((sharedAuto(id, resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["tieneCalificaciones", "updatedAt"]) && request.resource.data.tieneCalificaciones == true) ||
             (teacherTerm(gestion, request.resource.data.trimestreId) && teacherOwnRecord(gestion, resource.data.get("creadoPorUid", request.auth.uid)) &&
             teacherSubject(gestion, request.resource.data.cursoId, request.resource.data.materiaId) &&
-            request.resource.data.get("creadoPorUid", "") == resource.data.get("creadoPorUid", "") && validTerm(request.resource.data.trimestreId) && validActivityDate(gestion, request.resource.data) && preservesGradedActivity())));
-          allow delete: if isAdmin() || (writableYear(gestion) && teacherSubject(gestion, resource.data.cursoId, resource.data.materiaId) &&
+            request.resource.data.get("creadoPorUid", "") == resource.data.get("creadoPorUid", "") && validTerm(request.resource.data.trimestreId) && validActivityDate(gestion, request.resource.data) && preservesGradedActivity()))));
+          allow delete: if gestion == currentYear() && (isAdmin() || (writableYear(gestion) && teacherSubject(gestion, resource.data.cursoId, resource.data.materiaId) &&
             teacherTerm(gestion, resource.data.trimestreId) && teacherOwnRecord(gestion, resource.data.get("creadoPorUid", request.auth.uid)) &&
-            resource.data.get("tieneCalificaciones", false) == false);
+            resource.data.get("tieneCalificaciones", false) == false));
         }
         match /asistencias/{id} {
-          allow get: if isDocente() && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/asistencias/$(id));
+          allow get: if canReadYear() && (isDocente() && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/asistencias/$(id)));
           function validAttendance() {
             let data = request.resource.data;
             return writableYear(gestion) && teacherCourse(gestion, data.cursoId) && activeMember(gestion, data.alumnoId, data.cursoId) &&
@@ -469,26 +494,26 @@ service cloud.firestore {
               data.registradoPorUid == request.auth.uid && data.estado in ["presente", "falta", "atraso", "permiso", "licencia"] &&
               validTerm(data.trimestreId) && dateInYear(gestion, data.fecha);
           }
-          allow read: if isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) || ownEnrolledStudent(gestion, resource.data.alumnoId);
-          allow create: if isAdmin() || validAttendance();
-          allow update: if isAdmin() || (validAttendance() && request.resource.data.cursoId == resource.data.cursoId &&
+          allow read: if canReadYear() && (isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) || ownEnrolledStudent(gestion, resource.data.alumnoId));
+          allow create: if gestion == currentYear() && (isAdmin() || validAttendance());
+          allow update: if gestion == currentYear() && (isAdmin() || (validAttendance() && request.resource.data.cursoId == resource.data.cursoId &&
             teacherTerm(gestion, resource.data.trimestreId) && request.resource.data.trimestreId == resource.data.trimestreId &&
             teacherOwnRecord(gestion, resource.data.get("registradoPorUid", request.auth.uid)) &&
-            request.resource.data.alumnoId == resource.data.alumnoId && request.resource.data.fecha == resource.data.fecha);
-          allow delete: if isAdmin();
+            request.resource.data.alumnoId == resource.data.alumnoId && request.resource.data.fecha == resource.data.fecha));
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
         match /calificaciones/{id} {
-          allow get: if isDocente() && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/calificaciones/$(id));
-          allow read: if isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) ||
-            (isDocente() && teacherCourse(gestion, activity(gestion, resource.data.actividadId).cursoId)) || ownEnrolledStudent(gestion, resource.data.alumnoId);
-          allow create: if primaryCourse(request.resource.data.cursoId) && (isAdmin() || validGrade(gestion, request.resource.data));
-          allow update: if primaryCourse(request.resource.data.cursoId) && (isAdmin() || (request.resource.data.actividadId == resource.data.actividadId &&
+          allow get: if canReadYear() && (isDocente() && !exists(/databases/$(database)/documents/colegios/$(colegioId)/gestiones/$(gestion)/calificaciones/$(id)));
+          allow read: if canReadYear() && (isAdmin() || isDirector() || teacherCourse(gestion, resource.data.cursoId) ||
+            (isDocente() && teacherCourse(gestion, activity(gestion, resource.data.actividadId).cursoId)) || ownEnrolledStudent(gestion, resource.data.alumnoId));
+          allow create: if gestion == currentYear() && (primaryCourse(request.resource.data.cursoId) && (isAdmin() || validGrade(gestion, request.resource.data)));
+          allow update: if gestion == currentYear() && (primaryCourse(request.resource.data.cursoId) && (isAdmin() || (request.resource.data.actividadId == resource.data.actividadId &&
             request.resource.data.trimestreId == resource.data.trimestreId &&
             (sharedAuto(resource.data.actividadId, activity(gestion, resource.data.actividadId)) || teacherOwnRecord(gestion, resource.data.get("calificadoPorUid", request.auth.uid))) &&
-            request.resource.data.alumnoId == resource.data.alumnoId && validGrade(gestion, request.resource.data)));
-          allow delete: if isAdmin() || (writableYear(gestion) && teacherTerm(gestion, resource.data.trimestreId) &&
+            request.resource.data.alumnoId == resource.data.alumnoId && validGrade(gestion, request.resource.data))));
+          allow delete: if gestion == currentYear() && (isAdmin() || (writableYear(gestion) && teacherTerm(gestion, resource.data.trimestreId) &&
             teacherOwnRecord(gestion, resource.data.get("calificadoPorUid", request.auth.uid)) &&
-            teacherSubject(gestion, activity(gestion, resource.data.actividadId).cursoId, activity(gestion, resource.data.actividadId).materiaId));
+            teacherSubject(gestion, activity(gestion, resource.data.actividadId).cursoId, activity(gestion, resource.data.actividadId).materiaId)));
         }
         match /comunicados/{id} {
           function validAudience(data) {
@@ -499,19 +524,19 @@ service cloud.firestore {
                get(/databases/$(database)/documents/colegios/$(colegioId)/usuarios/$(data.destinatarioUid)).data.rol == "docente" &&
                get(/databases/$(database)/documents/colegios/$(colegioId)/usuarios/$(data.destinatarioUid)).data.activo == true);
           }
-          allow read: if isAdmin() || isDirector() || (isDocente() &&
-            ("docente" in resource.data.get("destinatariosRol", []) || resource.data.get("destinatarioUid", "") == request.auth.uid));
-          allow create: if (isAdmin() || isDirector()) && request.resource.data.keys().hasOnly([
+          allow read: if canReadYear() && (isAdmin() || isDirector() || (isDocente() &&
+            ("docente" in resource.data.get("destinatariosRol", []) || resource.data.get("destinatarioUid", "") == request.auth.uid)));
+          allow create: if gestion == currentYear() && ((isAdmin() || isDirector()) && request.resource.data.keys().hasOnly([
             "titulo", "motivo", "fechaEvento", "horaEvento", "activo", "destinatariosRol", "destinatarioUid", "destinatarioNombre", "creadoPorUid", "createdAt", "updatedAt"
           ]) && request.resource.data.creadoPorUid == request.auth.uid && request.resource.data.activo == true &&
             validAudience(request.resource.data) && request.resource.data.titulo is string &&
             request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 100 && request.resource.data.motivo is string &&
             request.resource.data.motivo.size() > 0 && request.resource.data.motivo.size() <= 500 && request.resource.data.fechaEvento is string &&
             request.resource.data.fechaEvento.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && request.resource.data.horaEvento is string &&
-            request.resource.data.horaEvento.matches("([01][0-9]|2[0-3]):[0-5][0-9]");
-          allow update: if (isAdmin() || isDirector()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["activo", "updatedAt"]) &&
-            request.resource.data.activo == false;
-          allow delete: if isAdmin();
+            request.resource.data.horaEvento.matches("([01][0-9]|2[0-3]):[0-5][0-9]"));
+          allow update: if gestion == currentYear() && ((isAdmin() || isDirector()) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["activo", "updatedAt"]) &&
+            request.resource.data.activo == false);
+          allow delete: if gestion == currentYear() && (isAdmin());
         }
       }
       match /auditoria/{id} {

@@ -1,71 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { gestionDelCalendario } from "../src/services/fechaEscolar.js";
-import { estadoGestionEscolar, renderGestionEscolar } from "../src/modules/admin/GestionEscolarAdmin.js";
+import { renderGestionEscolar } from "../src/modules/admin/GestionEscolarAdmin.js";
 
 const actual2026 = new Date("2026-10-06T16:00:00Z");
-const actual2027 = new Date("2027-01-10T16:00:00Z");
 const configurada = { gestionActivaId: "2026", versionModelo: 2, gestionHabilitada: true };
 
-test("la bienvenida inicial solo permite iniciar el ano del calendario", () => {
-  const html = renderGestionEscolar({ gestionActivaId: "2025", versionModelo: 0 }, [], actual2026, true);
-  assert.match(html, /Bienvenido al sistema/);
-  assert.match(html, /data-iniciar-gestion="2026"/);
-  assert.match(html, /type="radio".*data-confirmar-ano value="2026"/);
-  assert.match(html, /data-iniciar-gestion="2026" disabled/);
-  assert.doesNotMatch(html, /type="number"|<select|Cambiar gestion|Preparar gestion/);
-});
-
-test("el administrador general ve Cambiar año incluso cuando solo hay una gestión", () => {
-  const html = renderGestionEscolar(configurada, ["2026"], actual2026, true);
-  assert.match(html, /Gestión 2026/);
-  assert.match(html, /Cambiar año/);
-  assert.match(html, /no tiene otros años registrados/);
-  assert.doesNotMatch(html, /Bienvenido|data-iniciar-gestion|<input|<select|Cambiar gestion/);
-  assert.equal(estadoGestionEscolar(configurada, actual2026).nuevoAno, false);
-});
-
-test("un nuevo ano ofrece iniciarlo sin cambiar automaticamente la gestion guardada", () => {
-  const estado = estadoGestionEscolar(configurada, actual2027, ["2026"]);
-  assert.equal(estado.activa, "2026");
-  assert.equal(estado.calendario, "2027");
-  assert.equal(estado.nuevoAno, true);
-  const html = renderGestionEscolar(configurada, ["2026"], actual2027, true);
-  assert.match(html, /La gestión activa sigue siendo 2026/);
-  assert.match(html, /data-iniciar-gestion="2027"/);
-  assert.doesNotMatch(html, /<input/);
-});
-
-test("el selector contiene solo anos ya registrados y nunca anos futuros", () => {
-  const html = renderGestionEscolar({ gestionActivaId: "2027", versionModelo: 2, gestionHabilitada: true }, ["2026", "2027", "2028", "2026", "otro"], actual2027, true);
-  assert.match(html, /data-seleccionar-gestion/);
-  assert.match(html, /<option value="2027" selected/);
-  assert.match(html, /<option value="2026"/);
-  assert.doesNotMatch(html, /2028|value="otro"|data-iniciar-gestion/);
-});
-
-test("volver a una gestion anterior ofrece activar el ano actual que ya existe", () => {
-  const html = renderGestionEscolar(configurada, ["2026", "2027"], actual2027, true);
-  assert.match(html, /data-iniciar-gestion="2027"/);
-  assert.match(html, /Activar 2027/);
-  assert.doesNotMatch(html, /Iniciar 2027/);
-});
-
-test("el administrador local ve la gestión sin controles de cambio, alta ni activación", () => {
-  for (const config of [configurada, { ...configurada, gestionActivaId: "2025" },
-    { ...configurada, gestionHabilitada: false }, {versionModelo:0}]) {
-    const html = renderGestionEscolar(config, ["2025","2026"], actual2026, false);
-    assert.doesNotMatch(html, /Cambiar año|data-iniciar-gestion|data-confirmar-ano|data-seleccionar-gestion|<select|<button/);
-    if (config.gestionHabilitada) assert.ok(html.includes("Gestión " + config.gestionActivaId));
-    else assert.match(html, /administrador general/);
+test("el panel de ambos administradores muestra el año vigente sin selector", () => {
+  for (const general of [true, false]) {
+    const html = renderGestionEscolar(configurada, actual2026, general);
+    assert.match(html, /Gestión 2026/);
+    assert.doesNotMatch(html, /Cambiar año|<select|<input|no está disponible|data-iniciar-gestion/);
   }
 });
 
-test("el cambio de ano usa la hora boliviana y no adelanta la gestion por el reloj UTC", () => {
+test("una gestión guardada desactualizada nunca habilita el panel ni ofrece reactivación", () => {
+  for (const id of ["2025","2027"]) {
+    const html = renderGestionEscolar({ ...configurada, gestionActivaId: id }, actual2026, false);
+    assert.match(html, /gestión 2026 aún no está disponible/);
+    assert.doesNotMatch(html, /2025|2027|<select|<button|<input/);
+  }
+});
+
+test("el cambio de año se produce a medianoche en Bolivia", () => {
   const antes = new Date("2027-01-01T03:59:59Z");
   const despues = new Date("2027-01-01T04:00:00Z");
   assert.equal(gestionDelCalendario(antes), "2026");
   assert.equal(gestionDelCalendario(despues), "2027");
-  assert.equal(estadoGestionEscolar(configurada, antes).nuevoAno, false);
-  assert.equal(estadoGestionEscolar(configurada, despues).nuevoAno, true);
+  assert.doesNotMatch(renderGestionEscolar(configurada, antes, true), /no está disponible/);
+  assert.match(renderGestionEscolar(configurada, despues, true), /gestión 2027 aún no está disponible/);
 });

@@ -5,7 +5,7 @@ import "./styles.css";
 import "./theme.css";
 import "./firebase/client.js";
 import { auth, firestore } from "./firebase/client.js";
-import { cargarConfiguracion, claveCache, configuracionActual, establecerConfiguracion, gestionActual, observarConfiguracion, VERSION_MODELO } from "./services/rutasFirestore.js";
+import { cargarConfiguracion, claveCache, configuracionActual, establecerConfiguracion, gestionActual, observarConfiguracion } from "./services/rutasFirestore.js";
 import { gestionDelCalendario } from "./services/fechaEscolar.js";
 import { gestionAdministrativaDisponible } from "./services/registroEscolar.js";
 import { vincularMenuLateral } from "./ui/menuLateral.js";
@@ -43,6 +43,7 @@ let stopConfigurationWatch = null;
 let stopAssignmentWatch = null;
 let stopProfileWatch = null;
 let configurationNeedsReload = false;
+const calendarYear = gestionDelCalendario();
 
 const TEACHER_SIDEBAR_COLLAPSE_KEY = "colegio-sidebar-docente-colapsado";
 
@@ -158,6 +159,15 @@ function desmontarRol() {
   document.body.classList.remove("mobile-sidebar-open");
 }
 
+function invalidarGestion() {
+  configurationNeedsReload = true;
+  stopAssignmentWatch?.();
+  stopAssignmentWatch = null;
+  stopConfigurationWatch?.();
+  stopConfigurationWatch = null;
+  establecerConfiguracion({ ...configuracionActual(), gestionHabilitada: false });
+}
+
 function afterRender(route, modulo) {
   if (modulo) modulo.actualizarIconos();
   else {
@@ -220,10 +230,19 @@ async function render() {
       return;
     }
 
+    if (activeUser && calendarYear !== gestionDelCalendario()) {
+      if (!configurationNeedsReload) invalidarGestion();
+      if (window.navigator?.onLine !== false) {
+        // Una recarga completa renueva permisos, suscripciones y cachés sin trasladar pendientes.
+        window.location.reload();
+        return;
+      }
+    }
+
     if (configurationNeedsReload) {
       desmontarRol();
       shellBindingsController?.abort();
-      setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">La gestion escolar cambio</h1><p class="mt-3 text-sm text-slate-700">Administracion actualizo el ano escolar. Recarga para consultar la gestion vigente. No se puede registrar con la configuracion anterior.</p><button data-reload-configuration class="mt-4 rounded-lg bg-school-green px-4 py-2 text-sm text-white">Recargar sistema</button><button data-exit class="ml-3 text-sm text-slate-600">Cerrar sesion</button></main>`);
+      setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">La gestion escolar cambio</h1><p class="mt-3 text-sm text-slate-700">Se necesita conexión para abrir la gestión actual. Los registros pendientes se mantienen en su año original.</p><button data-reload-configuration class="mt-4 rounded-lg bg-school-green px-4 py-2 text-sm text-white">Recargar sistema</button><button data-exit class="ml-3 text-sm text-slate-600">Cerrar sesion</button></main>`);
       document.querySelector("[data-reload-configuration]")?.addEventListener("click", () => window.location.reload());
       document.querySelector("[data-exit]")?.addEventListener("click", doLogout);
       return;
@@ -246,14 +265,13 @@ async function render() {
       if (redirectTo(homeForRole(sessionRole))) return;
     }
 
-    if (requiredRole === "admin" && !gestionAdministrativaDisponible(configuracionActual()) && route !== "/admin") {
-      if (redirectTo("/admin")) return;
-    }
-    if (requiredRole && configuracionActual().versionModelo !== VERSION_MODELO) {
-      if (sessionRole !== "admin") {
+    if (requiredRole && !gestionAdministrativaDisponible(configuracionActual())) {
+      if (sessionRole === "admin") {
+        if (redirectTo("/admin")) return;
+      } else {
         desmontarRol();
         shellBindingsController?.abort();
-        setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">Gestion escolar pendiente</h1><p class="mt-3 text-sm">Administracion debe preparar la gestion y publicar las reglas actualizadas.</p><button data-exit class="mt-4 rounded bg-school-green px-4 py-2 text-sm text-white">Cerrar sesion</button></main>`);
+        setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">Gestion escolar pendiente</h1><p class="mt-3 text-sm">La gestión de este año aún no está disponible. Solicita al administrador general que revise el colegio.</p><button data-exit class="mt-4 rounded bg-school-green px-4 py-2 text-sm text-white">Cerrar sesion</button></main>`);
         document.querySelector("[data-exit]")?.addEventListener("click", doLogout);
         return;
       }
@@ -335,9 +353,12 @@ onAuthStateChanged(auth, async (user) => {
       if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
       const role = await resolveUserRole(user, profile);
       if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
-      await cargarConfiguracion(firestore);
-      if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
       passwordChangeRequired = profile.data()?.passwordChangeRequired === true;
+      await cargarConfiguracion(firestore, {
+        uid: user.uid, passwordChangeRequired,
+        vigente: () => revision === authRevision && auth.currentUser?.uid === user.uid
+      });
+      if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
       if (passwordChangeBlocksAccess({ passwordChangeRequired }, configuracionActual())) {
         activeUser = user; activeRole = role;
         return;
@@ -361,7 +382,8 @@ onAuthStateChanged(auth, async (user) => {
           if (authReady) render();
         }
       }, error => console.warn("No se pudo actualizar el estado del perfil", error));
-      if (role === "docente") {
+      const observarAsignacion = () => {
+        if (role !== "docente" || stopAssignmentWatch || !gestionAdministrativaDisponible(configuracionActual())) return;
         let previousAssignment = null;
         stopAssignmentWatch = onSnapshot(doc(firestore, "gestiones", gestionActual(), "asignaciones", user.uid), (snapshot) => {
           if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
@@ -374,17 +396,18 @@ onAuthStateChanged(auth, async (user) => {
           // La primera lectura establece la referencia; no es un cambio de asignacion.
           if (!firstSnapshot && authReady) render();
         }, (error) => console.warn("No se pudo actualizar la asignacion docente", error));
-      }
+      };
+      observarAsignacion();
       stopConfigurationWatch = observarConfiguracion(firestore, (next) => {
         if (revision !== authRevision || auth.currentUser?.uid !== user.uid) return;
         next = { ...next, gestionActivaId: next.gestionActivaId || gestionDelCalendario(), versionModelo: Number(next.versionModelo || 0) };
         const previous = configuracionActual();
         if (next.gestionActivaId !== previous.gestionActivaId || next.versionModelo !== previous.versionModelo) {
-          configurationNeedsReload = true;
-          establecerConfiguracion({ ...previous, gestionHabilitada: false });
+          invalidarGestion();
           render();
         } else if (next.gestionHabilitada !== previous.gestionHabilitada || next.modoDemostracion !== previous.modoDemostracion) {
           establecerConfiguracion(next);
+          observarAsignacion();
           render();
         } else {
           establecerConfiguracion(next);
@@ -419,18 +442,14 @@ onAuthStateChanged(auth, async (user) => {
 window.addEventListener("hashchange", render);
 window.addEventListener("DOMContentLoaded", render);
 
-let calendarYear = gestionDelCalendario();
-setInterval(() => {
-  const next = gestionDelCalendario();
-  if (next === calendarYear) return;
-  calendarYear = next;
-  render();
-}, 60000);
-
-
-
-
-
-
-
-
+// Los navegadores suspenden los temporizadores en segundo plano.
+function revisarCalendario() {
+  if (activeUser && authReady && calendarYear !== gestionDelCalendario()) render();
+}
+setInterval(revisarCalendario, 60000);
+window.addEventListener("focus", revisarCalendario);
+window.addEventListener("pageshow", revisarCalendario);
+window.addEventListener("online", revisarCalendario);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) revisarCalendario();
+});

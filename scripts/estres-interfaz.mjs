@@ -57,6 +57,7 @@ const bloquear = '() => {throw Error("La prueba no permite operaciones de servid
 const simulados = new Map([
   [input, entrada],
   [fuente("escuela/datos.ts"), "export const colegios=(...args)=>window.leerPagina(...args), completarColegio=" + bloquear + ", guardar=async(c)=>{window.altas.push(c.id);return c}, abrir=(c,anio)=>window.simularEntrada(c.id,anio), elegir=completarColegio;"],
+  [fuente("escuela/archivo.js"), "export const listarArchivo="+bloquear+", consultarArchivo="+bloquear+";"],
   [fuente("services/users.js"), "export const createSystemUser=" + bloquear + ";"]
 ]);
 const bundle = await build({

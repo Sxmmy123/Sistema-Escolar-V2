@@ -21,7 +21,7 @@ export function DirectorConfig() {
     <section class="border-t border-slate-200 py-5">
       <h2 class="text-base font-semibold text-slate-900">Organización y permisos</h2>
       <dl class="mt-4 grid gap-4 text-sm">
-        <div><dt class="font-medium text-slate-900">Año escolar</dt><dd class="mt-1 text-slate-600">Solo el administrador puede habilitarlo. Las gestiones anteriores se conservan para consulta.</dd></div>
+        <div><dt class="font-medium text-slate-900">Año escolar</dt><dd class="mt-1 text-slate-600">El registro se abre en la gestión actual según la hora de Bolivia.</dd></div>
         <div><dt class="font-medium text-slate-900">Trimestre</dt><dd class="mt-1 text-slate-600">Cada docente elige su trimestre desde el Panel. No existe un trimestre único para todo el sistema.</dd></div>
         <div><dt class="font-medium text-slate-900">Dirección</dt><dd class="mt-1 text-slate-600">Consulta notas y asistencia, envía comunicados y administra advertencias. No modifica las calificaciones ni la asistencia del docente.</dd></div>
       </dl>

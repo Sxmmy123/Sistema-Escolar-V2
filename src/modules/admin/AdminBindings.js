@@ -3,7 +3,6 @@ import { COURSES, cursosConHorario, DAYS, SUBJECTS, findCourse, findSubject, per
 import { getAdminCounts, getAllSchedules, getSchedule, importHistoricalAttendance, importHistoricalGrades, importSchedulesPayload, listStudents, saveScheduleCell } from "../../services/adminData.js";
 import { configuracionActual, gestionActual } from "../../services/rutasFirestore.js";
 import { gestionAdministrativaDisponible, validarFechaGestion } from "../../services/registroEscolar.js";
-import { bindGestionEscolar } from "./GestionEscolarAdmin.js";
 import { bindGuiaRegistroAdmin } from "./InicioRegistroAdmin.js";
 import { auth } from "../../firebase/client.js";
 import { createSystemUser, listUsersByRole, listTeachersWithAssignments, setTeacherActive } from "../../services/users.js";
@@ -1784,7 +1783,6 @@ export function bindAdminPages(route) {
   if (route === "/admin/horarios") bindSchedulePage();
   if (route === "/admin/carga-historica") bindHistoricalPage();
   if (route === "/admin") {
-    bindGestionEscolar();
     if (disponible) {
       hydrateAdminDashboard();
       bindGuiaRegistroAdmin({ uid: auth.currentUser?.uid, configuracion: configuracionActual() });

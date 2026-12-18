@@ -39,7 +39,7 @@ test("la fecha visible tiene dia de semana, dia y mes, sin repetir el ano", () =
 
 test("ninguna escritura academica del docente llega a Firebase sin gestion habilitada", async () => {
   establecerConfiguracion({ ...habilitada, gestionHabilitada: false });
-  assert.throws(() => asegurarRegistroDocente(ahora), /Solo consulta/);
+  assert.throws(() => asegurarRegistroDocente(ahora), /Vuelve a ingresar/);
   for (const guardar of [saveAttendance, saveActivity, saveInternalActivity, updateActivity, deleteActivity, saveGrade, finalizeActivityReview, saveTeacherTrimesterPreference]) {
     await assert.rejects(guardar({}), (error) => error.code === "gestion/no-habilitada");
   }
@@ -51,11 +51,10 @@ test("una carga historica rechaza fechas de otro ano antes de hacer consultas o 
   await assert.rejects(importHistoricalGrades({ course: { id: "cuarto_a" }, materiaId: "matematica", trimestreId: "t2", activities: [{ fecha: "2027-01-01" }], rows: [{}] }), /no pertenece/);
 });
 
-test("el administrador general puede habilitar una gestion cuyo documento anual falta", () => {
-  const html = renderGestionEscolar({ ...habilitada, gestionHabilitada: false }, ["2026"], ahora, true);
-  assert.match(html, /Habilitar año escolar/);
-  assert.match(html, /data-iniciar-gestion="2026"/);
-  assert.doesNotMatch(html, /type="number"/);
+test("si falta la cabecera anual el general puede preparar el colegio desde el catálogo", () => {
+  const html = renderGestionEscolar({ ...habilitada, gestionHabilitada: false }, ahora, true);
+  assert.match(html, /Mis colegios y pulsa Abrir/);
+  assert.doesNotMatch(html, /data-iniciar-gestion|<input|<select/);
 });
 
 test("el sidebar de escritorio compartido nunca queda inert; el menu movil si se oculta", () => {

@@ -1,14 +1,15 @@
 import { gestionDelCalendario } from "./fechaEscolar.js";
 
-export function gestionAdministrativaDisponible(configuracion = {}) {
-  return configuracion.versionModelo === 2 && configuracion.gestionHabilitada === true;
+export function gestionAdministrativaDisponible(configuracion = {}, date = new Date()) {
+  return configuracion.gestionActivaId === gestionDelCalendario(date) &&
+    configuracion.versionModelo === 2 && configuracion.gestionHabilitada === true;
 }
 
 export function estadoRegistroEscolar(configuracion = {}, date = new Date()) {
   const calendario = gestionDelCalendario(date);
   const gestion = String(configuracion.gestionActivaId || calendario);
   const habilitada = configuracion.versionModelo === 2 && configuracion.gestionHabilitada === true && gestion === calendario;
-  return { gestion, calendario, habilitada, mensaje: habilitada ? "" : `Solo consulta. El administrador debe habilitar la gestion ${calendario} para registrar datos.` };
+  return { gestion, calendario, habilitada, mensaje: habilitada ? "" : `Vuelve a ingresar con conexión para cargar la gestión ${calendario}.` };
 }
 
 export function validarFechaGestion(fecha, gestion, { opcional = false } = {}) {
