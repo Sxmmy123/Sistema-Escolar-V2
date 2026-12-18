@@ -116,7 +116,7 @@ test("alta y edición, sin exponer HTML en nombres",()=>{
   assert.match(page,/Multigrado de Inicial/);
   assert.equal((page.match(/type="time"/g)||[]).length,16);
   assert.match(page,/Guardar cambios/);
-  assert.match(renderToStaticMarkup(h(Editor,{})),/Guardar y elegir gestión/);
+  assert.match(renderToStaticMarkup(h(Editor,{})),/Guardar y abrir/);
 });
 test("el aviso de salida distingue cambios del colegio y una edición deshecha",()=>{
   const copia=structuredClone(colegio);

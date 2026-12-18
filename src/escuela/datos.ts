@@ -1,4 +1,4 @@
-import {collection,doc,getDoc,getDocFromServer,getDocs,runTransaction, serverTimestamp} from "firebase/firestore";
+import {doc,getDocFromServer,runTransaction, serverTimestamp} from "firebase/firestore";
 import {auth,firestore} from "../firebase/client.js";
 import { colegioActual,normalizarColegio,seleccionarColegio } from "./contexto.js";
 import { limpiarDatosPrivados } from "../services/cachePrivada.js";
@@ -32,11 +32,6 @@ export async function guardar(c:Colegio,nuevo:boolean) {
   });
   return colegio as Colegio;
 }
-export async function gestiones(id:string) {
-  const ref=doc(firestore,"colegios",id);
-  const [lista,conf]=await Promise.all([getDocs(collection(ref,"gestiones")),getDoc(doc(ref,"configuracion","sistema"))]);
-  return {anios:lista.docs.map(d=>d.id).filter(id=>/^20\d\d$/.test(id)), activa:String(conf.data()?.gestionActivaId||"")};
-}
 export function elegir(c:Colegio) {
   if(colegioActual().id!==c.id) limpiarDatosPrivados();
   seleccionarColegio(c);
@@ -44,8 +39,14 @@ export function elegir(c:Colegio) {
 export async function abrir(c:Colegio,gestion:string) {
   const uid=auth.currentUser?.uid;
   if(!uid)throw Error("Vuelve a iniciar sesión.");
+  const anterior=colegioActual();
   elegir(c);
-  await prepararGestion(gestion);
+  try {
+    await prepararGestion(gestion);
+  } catch(error) {
+    if(auth.currentUser?.uid===uid&&colegioActual().id===c.id)seleccionarColegio(anterior);
+    throw error;
+  }
   if(auth.currentUser?.uid!==uid) throw Error("La sesión ha cambiado.");
   history.replaceState(null,"",location.pathname+"#/admin");
   location.reload();

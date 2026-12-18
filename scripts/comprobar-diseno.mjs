@@ -1,5 +1,6 @@
 // Ensayo local de las pantallas privadas. No se incluye en la aplicación publicada.
 import assert from "node:assert/strict";
+import { muestraMatricula, probarMatricula } from "./comprobar-matricula.mjs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { extname, isAbsolute, join } from "node:path";
@@ -125,6 +126,8 @@ const html = original.replace(/<script type="module"[^>]*><\/script>/, '<script 
   .replace(/<link rel="modulepreload"[^>]*>/g, "");
 assert.ok(html.includes("./muestra.js") && html.includes('rel="stylesheet"'));
 
+const matricula = await muestraMatricula(html);
+
 async function comprobar(browser, nombre, viewport) {
   const context = await browser.newContext({ viewport, locale: "es-BO", serviceWorkers: "block",
     isMobile: nombre !== "escritorio", hasTouch: nombre !== "escritorio" });
@@ -140,7 +143,8 @@ async function comprobar(browser, nombre, viewport) {
       errores.push("Solicitud bloqueada " + tipo);
       return route.abort();
     }
-    if (!archivo) return route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
+    if (!archivo) return route.fulfill({ contentType: "text/html; charset=utf-8", body: req.url() === base + "?matricula" ? matricula.html : html });
+    if (archivo === "matricula.js") return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: matricula.code });
     if (archivo === "muestra.js") return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: code });
     if (!/^[\w./-]+$/.test(archivo) || archivo.includes("..") || extname(archivo) === ".js") {
       errores.push("Recurso inesperado " + archivo);
@@ -294,7 +298,7 @@ async function comprobar(browser, nombre, viewport) {
     await page.getByRole("heading", { name: "Nuevo colegio", exact: true }).waitFor();
     await page.getByLabel(/Nombre (de la unidad educativa|del colegio)/i).fill("Escuela del Bosque");
     await page.getByText("Código interno · escuela-del-bosque", {exact:true}).waitFor();
-    const guardar = page.getByRole("button", { name: "Guardar y elegir gestión", exact: true });
+    const guardar = page.getByRole("button", { name: "Guardar y abrir", exact: true });
     if (nombre === "movil") {
       const visible = await guardar.evaluate(b => {
         const r=b.getBoundingClientRect();
@@ -384,6 +388,8 @@ async function comprobar(browser, nombre, viewport) {
       await page.goto(base + "?" + rol);
       await comprobarPanel(rol);
     }
+    await probarMatricula(page,base,captura);
+    assert.deepEqual(errores, []);
     console.log("Diseño en " + nombre + " verificado sin conexiones externas.");
   } catch (error) {
     await page.screenshot({path: join(RUNNER_TEMP, "diseno-error-" + nombre + ".png"),

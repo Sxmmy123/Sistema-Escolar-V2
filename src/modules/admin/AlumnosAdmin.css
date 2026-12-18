@@ -40,9 +40,27 @@
 .students-register-table .students-row-error td { padding: 8px 12px; height: auto; color: #ac3029; background: #fff5f4; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .students-admin button.students-cell-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 40px; color: var(--academic-muted,var(--theme-muted,#52627b)); }
 .students-row-number { text-align: center !important; color: var(--academic-muted,var(--theme-muted,#52627b)); background: var(--theme-subtle,#f6f8fb); width: 38px; }
+.students-enrollment-options {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 10px;
+  min-width: 0; margin: 18px 0 0; padding: 0; border: 0;
+}
+.students-enrollment-options legend { padding: 0 0 9px; font-weight: 600; }
+.students-enrollment-options label {
+  display: grid; grid-template-columns: auto auto minmax(0,1fr); align-items: center; gap: 10px;
+  border: 1px solid var(--academic-line,var(--theme-border,#dfe6ef)); border-radius: 10px;
+  padding: 12px; cursor: pointer; background: var(--theme-surface,#fff);
+}
+.students-enrollment-options label:has(input:checked) {
+  border-color: var(--school-primary); background: var(--school-soft);
+}
+.students-enrollment-options label:focus-within { outline: 2px solid var(--school-primary); outline-offset: 2px; }
+.students-enrollment-options input { accent-color: var(--school-primary); width: 17px; height: 17px; margin: 0; }
+.students-enrollment-options svg { color: var(--academic-tone,var(--school-primary)); width: 20px; height: 20px; }
+.students-enrollment-options strong { display: block; font-weight: 600; line-height: 1.35; }
+.students-enrollment-options small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--academic-muted,var(--theme-muted,#52627b)); }
 .students-save-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 0; }
 .students-save-bar > span { color: var(--academic-ink,var(--theme-ink,#18253b)); }
-.students-security-note { margin-top: 12px; font-size: 12px; line-height: 18px; color: #80561d; }
+.students-security-note { margin-top: 12px; font-size: 12px; line-height: 18px; color: var(--academic-muted,var(--theme-muted,#52627b)); }
 .students-search { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; max-width: 340px; min-height: 40px; padding: 7px 11px; background: var(--theme-surface,#fff); border: 1px solid var(--academic-line,var(--theme-border,#dfe6ef)); border-radius: 5px; color: var(--academic-muted,var(--theme-muted,#52627b)); }
 .students-search input { width: 100%; min-width: 0; outline: 0; background: transparent; color: var(--academic-ink,var(--theme-ink,#18253b)); }
 .students-search:focus-within { border-color: var(--academic-tone,var(--school-primary)); box-shadow: 0 0 0 2px rgb(var(--school-rgb) / .15); }
@@ -109,7 +127,7 @@
   .students-switch-track, .students-switch-track::after { transition: none; }
 }
 .students-enrollment-note { color: var(--academic-muted,var(--theme-muted,#52627b)); font-size: 14px; line-height: 1.5; flex: 1 1 250px; }
-.students-enrollment-note strong { color: var(--academic-tone,var(--school-primary)); }
+.students-security-note strong { color: var(--academic-tone,var(--school-primary)); }
 @media (max-width: 760px) {
   .students-admin .students-sheet { border: 0; background: transparent; }
   .students-admin .students-sheet table,

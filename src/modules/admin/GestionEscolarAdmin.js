@@ -76,8 +76,8 @@ export async function bindGestionEscolar() {
     if (seleccion && (!seleccion.checked || seleccion.value !== gestion)) return;
     const selector = root.querySelector("[data-seleccionar-gestion]");
     const accion = selector?.querySelector(`option[value="${gestion}"]`) ? "Activar" : "Iniciar";
-    const detalle = gestion === gestionDelCalendario() ? `Los docentes podrán registrar asistencia, actividades y notas en ${gestion}.` : "Los docentes solo podrán consultar esta gestión anterior, sin registrar cambios.";
-    if (!seleccion && !window.confirm(`${accion} la gestión ${gestion}? ${detalle} Los datos de otros años se conservan.`)) {
+    const detalle = gestion === gestionDelCalendario() ? `Los docentes podrán registrar asistencia, actividades y notas en ${gestion}.` : "El cambio afectará a todo el colegio. Los docentes solo podrán consultar datos hasta que se reactive la gestión actual.";
+    if (!seleccion && !window.confirm(`¿${accion} la gestión ${gestion}? ${detalle} Los datos de otros años se conservan.`)) {
       if (selector) selector.value = configuracionActual().gestionActivaId;
       return;
     }

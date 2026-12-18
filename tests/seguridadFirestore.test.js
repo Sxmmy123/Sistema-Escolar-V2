@@ -1064,14 +1064,19 @@ test("la tabla crea acceso seguro, o con correo real y clave manual, y permite i
   await signOut(login.auth);
 });
 
-test("un alumno borrado o movido de curso no recibe una cuenta desde una lista desactualizada", async () => {
+test("un alumno borrado, retirado o movido de curso no recibe una cuenta desde una lista desactualizada", async () => {
   const clients = { auth: { currentUser: { uid: "admin-prueba" } }, creatorAuth: creator.auth, firestore: admin.firestore };
   const missing = { id: "alumno-inexistente", ci: "990000126", cursoId: "cuarto_a", activo: true };
   await assert.rejects(createStudentAuthAccess(missing, { id: "cuarto_a" }, clients), /ya no esta registrado/);
   const moved = { id: "alumno-movido", ci: "990000127", cursoId: "cuarto_a", activo: true };
   await registrarAlumno({ ...moved, cursoId: "quinto_a" });
   await assert.rejects(createStudentAuthAccess(moved, { id: "cuarto_a" }, clients), /curso del alumno cambio/i);
-  for (const pupil of [missing, moved]) assert.equal((await get(admin, "indice_accesos", pupil.ci)).exists(), false);
+  const retired = { id: "alumno-retirado-carga", ci: "990081272", cursoId: "cuarto_a", activo: true };
+  await registrarAlumno(retired);
+  await setStudentAccessActive(retired, false, clients);
+  await assert.rejects(createStudentAuthAccess(retired, { id: "cuarto_a" }, clients), /no está activa/);
+  assert.equal((await get(admin, "alumnos", retired.id)).data().authUid, undefined);
+  for (const pupil of [missing, moved, retired]) assert.equal((await get(admin, "indice_accesos", pupil.ci)).exists(), false);
   assert.equal(creator.auth.currentUser, null);
 });
 

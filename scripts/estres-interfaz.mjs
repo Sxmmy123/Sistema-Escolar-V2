@@ -56,7 +56,7 @@ const entrada = `
 const bloquear = '() => {throw Error("La prueba no permite operaciones de servidor")}';
 const simulados = new Map([
   [input, entrada],
-  [fuente("escuela/datos.ts"), "export const colegios=(...args)=>window.leerPagina(...args), completarColegio=" + bloquear + ", guardar=completarColegio, abrir=completarColegio, gestiones=completarColegio, elegir=completarColegio;"],
+  [fuente("escuela/datos.ts"), "export const colegios=(...args)=>window.leerPagina(...args), completarColegio=" + bloquear + ", guardar=async(c)=>{window.altas.push(c.id);return c}, abrir=(c,anio)=>window.simularEntrada(c.id,anio), elegir=completarColegio;"],
   [fuente("services/users.js"), "export const createSystemUser=" + bloquear + ";"]
 ]);
 const bundle = await build({
@@ -214,6 +214,31 @@ async function probar(browser,viewport) {
     await visible(1);
     assert.equal(await page.locator(".school-card").count(),12);
     assert.deepEqual(await solicitudes(),lecturas);
+    // La fecha se calcula al abrir, incluso si el catálogo se montó antes del cambio de año en Bolivia.
+    await page.evaluate(()=>{
+      window.altas=[];window.entradas=[];
+      window.simularEntrada=(id,anio)=>{
+        window.entradas.push([id,anio]);
+        return new Promise((_,rechazar)=>{window.cancelarEntrada=()=>rechazar(Error("Fallo simulado"))});
+      };
+    });
+    await page.clock.setFixedTime(new Date("2027-01-01T03:59:59Z"));
+    await page.locator(".open-school").first().click();
+    await page.locator(".opening-school").waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.entradas),[["prueba-0001","2026"]]);
+    assert.equal(await page.locator("main").evaluate(el=>el.inert),true);
+    await page.evaluate(()=>window.cancelarEntrada());
+    await page.getByRole("alert").waitFor();
+    await page.clock.setFixedTime(new Date("2027-01-01T04:00:00Z"));
+    await page.getByRole("button",{name:"Nuevo colegio",exact:true}).click();
+    await page.locator('input[name="nombre"]').fill("Nuevo Valle");
+    await page.getByRole("button",{name:"Guardar y abrir",exact:true}).click();
+    await page.locator(".opening-school").waitFor();
+    await page.evaluate(()=>window.cancelarEntrada());
+    await page.getByRole("alert").getByText("Reintentar").click();
+    await page.locator(".opening-school").waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.altas),["nuevo-valle"]);
+    assert.deepEqual(await page.evaluate(()=>window.entradas.slice(1)),[["nuevo-valle","2027"],["nuevo-valle","2027"]]);
     await page.evaluate(()=>window.prueba.desmontar());
     assert.deepEqual(errores,[]);
     return {viewport,escalas,lecturas};

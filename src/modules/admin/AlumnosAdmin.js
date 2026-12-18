@@ -6,7 +6,7 @@ import { setStudentAccessActive } from "../../services/studentAccess.js";
 import { registrarTablaAlumnos } from "../../services/registroAlumnos.js";
 import { normalizeStudentSex } from "../../services/identidadAlumno.js";
 import { MAX_STUDENT_ROWS, CAMPOS_MATRICULA, hasStudentData, newStudentRow, pasteStudentCells, sortStudentsByName, validateStudentRows } from "../../services/tablaAlumnos.js";
-import { openStudentAccessMigration } from "./AccesosAlumnos.js";
+import { alumnosParaAcceso, openStudentAccessMigration } from "./AccesosAlumnos.js";
 import { openStudentPasswordReset } from "./RestablecerClaveAlumno.js";
 import { safeAudit } from "../../services/auditData.js";
 import { icon } from "../../ui/dom.js";
@@ -28,7 +28,7 @@ export function AlumnosAdminPanel() {
     </div>
     <section id="students-register-view" role="tabpanel" aria-labelledby="students-register-tab" data-students-register>
       <div class="students-toolbar">
-        <p class="students-enrollment-note">Matricula a tus estudiantes aquí. Podrás crear sus cuentas en <strong>Alumnos → Crear accesos</strong>.</p>
+        <p class="students-enrollment-note">Escribe los datos o pega varias filas desde Excel en el orden de la tabla.</p>
         <div class="students-tools">
           <button type="button" data-students-add>${icon("plus")} Añadir fila</button>
         </div>
@@ -40,8 +40,21 @@ export function AlumnosAdminPanel() {
           <tbody data-students-sheet-rows></tbody>
         </table>
       </div>
+      <fieldset class="students-enrollment-options">
+        <legend>¿Cómo quieres registrar a los alumnos?</legend>
+        <label>
+          <input type="radio" name="students-registration" data-enrollment-only value="matricula" checked autocomplete="off">
+          ${icon("clipboard-check")}
+          <span><strong>Solo matricular</strong><small>Guarda los datos sin crear usuarios.</small></span>
+        </label>
+        <label>
+          <input type="radio" name="students-registration" data-enrollment-accounts value="usuarios" autocomplete="off">
+          ${icon("user-plus")}
+          <span><strong>Matricular y crear usuarios</strong><small>Elige quién tendrá acceso antes de confirmar.</small></span>
+        </label>
+      </fieldset>
       <div class="students-save-bar"><span data-students-draft-count></span><button type="button" class="students-primary-button" data-students-save>${icon("save")} Guardar alumnos</button></div>
-      <p class="students-security-note">Puedes pegar varias filas desde Excel en el orden de la tabla. La matrícula no crea cuentas de acceso.</p>
+      <p class="students-security-note">También puedes crear usuarios más adelante en <strong>Alumnos → Crear accesos</strong>.</p>
     </section>
     <section id="students-list-view" role="tabpanel" aria-labelledby="students-list-tab" data-students-registered hidden>
       <div class="students-toolbar">
@@ -134,11 +147,16 @@ export function bindAlumnosAdmin() {
     root.querySelectorAll("button, select, input").forEach((control) => { control.disabled = value; });
     updateCount();
   };
-  const confirmSave = (count, course) => new Promise((resolve) => {
+  const soloMatricula = () => { $("[data-enrollment-only]").checked = true; };
+  const confirmSave = (count, course, conUsuarios) => new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "students-confirm-dialog";
     dialog.setAttribute("aria-labelledby", "students-confirm-heading");
-    dialog.innerHTML = `<header><h2 id="students-confirm-heading">Guardar alumnos</h2><button type="button" data-cancel class="students-icon-button" title="Cancelar" aria-label="Cancelar">${icon("x")}</button></header><p>${count} alumno${count === 1 ? "" : "s"} en <strong>${escape(course.nombre)}</strong></p><p>Se guardarán solo las matrículas. Las cuentas existentes se mantienen y podrás crear nuevas cuando lo necesites.</p><footer><button type="button" data-cancel>Cancelar</button><button type="button" class="students-primary-button" data-confirm>Confirmar registro</button></footer>`;
+    dialog.setAttribute("aria-describedby", "students-confirm-description");
+    const detalle = conUsuarios
+      ? "Se guardarán las matrículas. Luego podrás revisar a quiénes de esta carga les crearás un usuario. Las cuentas existentes se conservan."
+      : "Solo se guardarán las matrículas. No se crearán usuarios ni se modificarán las cuentas existentes.";
+    dialog.innerHTML = `<header><h2 id="students-confirm-heading">Guardar alumnos</h2><button type="button" data-cancel class="students-icon-button" title="Cancelar" aria-label="Cancelar">${icon("x")}</button></header><p>${count} alumno${count === 1 ? "" : "s"} en <strong>${escape(course.nombre)}</strong></p><p id="students-confirm-description">${detalle}</p><footer><button type="button" data-cancel>Cancelar</button><button type="button" class="students-primary-button" data-confirm>${conUsuarios ? "Guardar y revisar" : "Confirmar registro"}</button></footer>`;
     document.body.appendChild(dialog); dialog.showModal(); createIcons({ icons });
     let finished = false;
     const finish = (value) => { if (finished) return; finished = true; dialog.close(); dialog.remove(); resolve(value); };
@@ -174,11 +192,12 @@ export function bindAlumnosAdmin() {
 
   $("[data-students-course]").value = selectedCourse;
   $("[data-students-course]").addEventListener("change", (event) => {
-    selectedCourse = event.target.value; status(""); renderSheet();
+    selectedCourse = event.target.value; soloMatricula(); status(""); renderSheet();
     $("[data-registered-count]").textContent = cache.get(selectedCourse)?.length || "";
     if (view === "list") loadList();
   });
   root.querySelectorAll("[data-students-view]").forEach((button) => button.addEventListener("click", () => {
+    if (view !== button.dataset.studentsView) soloMatricula();
     view = button.dataset.studentsView;
     root.querySelectorAll("[data-students-view]").forEach((tab) => tab.setAttribute("aria-selected", String(tab === button)));
     $("[data-students-register]").hidden = view !== "register";
@@ -239,9 +258,10 @@ export function bindAlumnosAdmin() {
     errors.clear(); validationErrors.forEach((messages, key) => errors.set(key, messages));
     if (errors.size) { renderSheet(); status("Corrige las filas marcadas antes de guardar.", true); return; }
     if (!entries.length) return;
+    const conUsuarios = $("[data-enrollment-accounts]").checked;
     setBusy(true);
     try {
-      if (!await confirmSave(entries.length, course) || !sessionActive()) return;
+      if (!await confirmSave(entries.length, course, conUsuarios) || !sessionActive() || selectedCourse !== course.id) return;
       status("Guardando matrículas…");
       const results = await registrarTablaAlumnos(course, rows(), { importar: importStudents, isSessionActive: sessionActive });
       if (!sessionActive()) return;
@@ -249,12 +269,28 @@ export function bindAlumnosAdmin() {
         const row = rows().find((item) => item.key === result.key);
         Object.assign(row, { nombre: result.student.nombre, ci: result.student.ci, saved: true, error: false });
       }
+      soloMatricula();
       cache.delete(course.id);
       if (rows().every((row) => row.saved) && rows().length < MAX_STUDENT_ROWS) rows().push(newStudentRow(mode));
       renderSheet();
-      status(`${results.length} matrícula${results.length === 1 ? " guardada" : "s guardadas"} en ${course.nombre}.`);
+      const guardado = `${results.length} matrícula${results.length === 1 ? " guardada" : "s guardadas"} en ${course.nombre}.`;
+      status(guardado);
       await safeAudit({ tipo: "alumnos", accion: "matricular", detalle: `Matrícula de alumnos en ${course.nombre}`, datos: { cursoId: course.id, cantidad: results.length } });
-      if (sessionActive()) await loadList(true);
+      if (!sessionActive()) return;
+      await loadList(true);
+      if (!conUsuarios || !sessionActive() || selectedCourse !== course.id) return;
+
+      // La matrícula ya quedó guardada. Del curso actualizado, ofrecer solo los alumnos de esta carga.
+      const actuales = cache.get(course.id);
+      const reintentar = guardado + " No se pudieron revisar los usuarios. Vuelve a intentarlo en Alumnos → Crear accesos.";
+      if (!actuales) { status(reintentar, true); return; }
+      const candidatos = alumnosParaAcceso(course.id, results, actuales);
+      if (!candidatos.length) { status(guardado + " No hay alumnos activos sin cuenta en esta carga."); return; }
+      try {
+        await openStudentAccessMigration(course, () => loadList(true), candidatos);
+      } catch {
+        status(reintentar, true);
+      }
     } catch (error) { status(error.message || "No se pudo guardar el registro.", true); }
     finally { if (root.isConnected) { setBusy(false); renderSheet(); renderList(); } }
   });

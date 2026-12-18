@@ -7,13 +7,12 @@ import {gestionDelCalendario} from "../services/fechaEscolar.js";
 import {variablesColor} from "./contexto.js";
 import {colorHex} from "./color.js";
 import {SelectorColor} from "./SelectorColor";
-import {abrir,completarColegio,guardar,gestiones} from "./datos";
+import {abrir,completarColegio,guardar} from "./datos";
 import {POR_PAGINA,useCatalogo} from "./useCatalogo";
 import {mensaje} from "./mensajes";
 import {borrador,codigo,escudoPNG,horasBase,niveles,filasNivel,cambiarRecreos,revisar,type Colegio} from "./modelo";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 
-const anio=String(gestionDelCalendario());
 function style(c:Colegio) {
   const tonos=variablesColor(c.color);
   return {...tonos,"--tinta":tonos["--school-primary"],"--brand":tonos["--school-primary"]} as CSSProperties;
@@ -185,38 +184,13 @@ export function Editor({inicial,volver,listo,bloquear,vistaPrevia}:FormProps) {
       </div>
       <div className="editor-actions">
         {error&&<p className="problem" role="alert">{error}</p>}
-        <Button type="submit" disabled={busy||img} className="w-full">{busy?"Guardando…":inicial?"Guardar cambios":"Guardar y elegir gestión"}{busy?<LoaderCircle size={17} className="animate-spin"/>:<ArrowRight size={17}/>}</Button>
+        <Button type="submit" disabled={busy||img} className="w-full">{busy?"Guardando…":inicial?"Guardar cambios":"Guardar y abrir"}{busy?<LoaderCircle size={17} className="animate-spin"/>:<ArrowRight size={17}/>}</Button>
         <Button disabled={busy} type="button" className="w-full" variant="ghost" onClick={volver}>Cancelar</Button>
       </div>
     </aside>
   </form>
 }
 
-function Gestion({c,bloquear}:{c:Colegio;bloquear:(valor:boolean)=>void}) {
-  const {data,error,isPending,isFetching,refetch}=useQuery({queryKey:["gestiones",c.id],queryFn:()=>gestiones(c.id),staleTime:0});
-  const [choice,setChoice]=useState("");
-  const [aviso,setAviso]=useState("");
-  const [busy,setBusy]=useState(false);
-  const opciones=Array.from(new Set([anio,...(data?.anios||[]),...(data?.activa?[data.activa]:[])])).sort().reverse();
-  const actual=opciones.includes(choice)?choice:data?.activa||anio;
-  return <section className="panel year year-choice" style={style(c)}>
-    <div className="sample"><Escudo c={c}/><div><h2>{c.nombre}</h2><span>{[c.distrito,c.turno].filter(Boolean).join(" · ")}</span></div></div>
-    <label>Gestión escolar<select value={actual} disabled={!data||busy||!!error||isFetching} onChange={e=>{setChoice(e.target.value);setAviso("")}}>{opciones.map(g=><option key={g} value={g}>{g}{g===data?.activa?" · activa":g===anio?" · actual":" · solo lectura"}</option>)}</select></label>
-    {data && (actual!==data.activa&&data.activa?<p className="notice">Esta selección cambia la gestión activa para todo el colegio. {actual!==anio&&"Un año anterior permite solo consultas."}</p>:<p className="muted">{data.activa?"Podrás cambiar de gestión desde Administración.":"Se abrirá el registro de matrículas, asignaciones y horarios de este año."}</p>)}
-    {(aviso||error)&&<p className="problem" role="alert">{error?mensaje(error):aviso}</p>}
-    {error?<Button disabled={isFetching} onClick={()=>refetch()}>
-      <RefreshCw className={isFetching?"animate-spin":""} size={17}/>{isFetching?"Consultando…":"Reintentar"}
-    </Button>:<Button disabled={!data||busy||isFetching} onClick={async()=>{
-      setAviso("");setBusy(true);bloquear(true);
-      try {await abrir(c,actual)}
-      catch(e){setAviso(mensaje(e));setBusy(false);bloquear(false)}
-    }}>
-      {isFetching||busy?<LoaderCircle size={18} className="animate-spin"/>:<CalendarDays size={18}/>}
-      {isPending||isFetching?"Cargando…":busy?"Abriendo…":actual===data?.activa?"Entrar al colegio":"Activar gestión "+actual}
-    </Button>}
-
-  </section>
-}
 export function Colegios({salir}:{salir:()=>void}) {
   const client=useQueryClient();
   const paginador=useRef<HTMLElement>(null);
@@ -229,7 +203,9 @@ export function Colegios({salir}:{salir:()=>void}) {
   const [edit,setEdit]=useState<Colegio|null>();
   const [local,setLocal]=useState<Colegio>();
   const [bloqueado,bloquear]=useState(false);
-  const [activo,setActivo]=useState<Colegio>();
+  const enApertura=useRef(false);
+  const [abriendo,setAbriendo]=useState<Colegio>();
+  const [falloApertura,setFalloApertura]=useState<{colegio:Colegio;motivo:string}>();
   const [copiado,setCopiado]=useState(false);
   const [filas,setFilas]=useState(()=>{
     try {return localStorage.getItem("escolar.vistaColegios")==="lista"} catch {return false}
@@ -238,7 +214,7 @@ export function Colegios({salir}:{salir:()=>void}) {
     setFilas(comoLista);
     try {localStorage.setItem("escolar.vistaColegios",comoLista?"lista":"tarjetas")} catch { /* solo en memoria */ }
   }
-  const portada=!local&&!activo&&edit===undefined;
+  const portada=!local&&edit===undefined;
   const {buscar,setBuscar,termino,lista,total,pagina,inicio,ir,hayColegios,quedan,totalConocido,
     buscando,error,isPending,isFetching,reintentar}=useCatalogo(portada);
   // Al editar se carga el perfil completo, incluido el horario externo de un recreo.
@@ -246,7 +222,7 @@ export function Colegios({salir}:{salir:()=>void}) {
     queryKey:["detalle-colegio",edit?.id],enabled:!!edit,
     queryFn:()=>completarColegio(edit!.id),gcTime:0,staleTime:Infinity
   });
-  const seleccionado=local||activo||(edit!==undefined?previa||detalle.data||edit:undefined);
+  const seleccionado=local||(edit!==undefined?previa||detalle.data||edit:undefined);
   const base=useMemo(()=>borrador(detalle.data),[detalle.data]);
   const pendiente=cuentaPendiente||!!(previa&&(previa.colorIncompleto||borradorModificado(previa,base)));
   useEffect(()=>{
@@ -275,13 +251,13 @@ export function Colegios({salir}:{salir:()=>void}) {
       setTimeout(()=>setCopiado(false),2200);
     } catch {window.prompt("Enlace de acceso",url)}
   }
-  function mostrar(accion:()=>void) {setGuardado("");accion();window.scrollTo(0,0)}
+  function mostrar(accion:()=>void) {setGuardado("");setFalloApertura(undefined);accion();window.scrollTo(0,0)}
   function volver(){
-    setLocal(undefined);setActivo(undefined);previsualizar(undefined);setEdit(undefined);
+    setLocal(undefined);previsualizar(undefined);setEdit(undefined);
     cambiarPendiente(false);window.scrollTo(0,0);
   }
   function solicitarSalida(accion:"volver"|"salir"){
-    if(bloqueado)return;
+    if(bloqueado||enApertura.current)return;
     if(pendiente){
       destino.current=accion;
       avisoSalida.current?.showModal();
@@ -293,12 +269,26 @@ export function Colegios({salir}:{salir:()=>void}) {
     volver();
     if(destino.current==="salir")salir();
   }
+  async function entrar(c:Colegio,nuevo=false) {
+    // Un solo colegio por vez. El año se resuelve al pulsar, incluso si la pestaña quedó abierta en diciembre.
+    if(enApertura.current)return;
+    enApertura.current=true;
+    setFalloApertura(undefined);setAbriendo(c);
+    try {
+      await abrir(c,gestionDelCalendario());
+    } catch(error) {
+      enApertura.current=false;
+      setAbriendo(undefined);
+      setFalloApertura({colegio:c,motivo:(nuevo?"El colegio se guardó. ":"")+mensaje(error)});
+      window.scrollTo(0,0);
+    }
+  }
   function alGuardar(c:Colegio) {
     // El nombre es parte del cursor. Un alta o cambio de nombre puede mover
     // las páginas, así que se descarta el catálogo anterior al guardar.
     void client.resetQueries({queryKey:["colegios"],exact:true});
     volver();setBuscar("");
-    if(!edit)setActivo(c);
+    if(!edit)void entrar(c,true);
     else setGuardado("Cambios guardados en "+c.nombre+".");
   }
   const nuevo=<Button onClick={()=>mostrar(()=>setEdit(null))}><Plus size={19}/>Nuevo colegio</Button>;
@@ -307,28 +297,30 @@ export function Colegios({salir}:{salir:()=>void}) {
       {seleccionado?.nombre?<div className="wordmark chosen-school"><Escudo c={seleccionado}/><span>{seleccionado.nombre}</span></div>:<Marca/>}
       <div className="session">
         <span><ShieldCheck size={18}/>Administrador general</span>
-        <Button variant="outline" disabled={bloqueado} onClick={()=>solicitarSalida("salir")}><LogOut size={17}/>Salir</Button>
+        <Button variant="outline" disabled={bloqueado||!!abriendo} onClick={()=>solicitarSalida("salir")}><LogOut size={17}/>Salir</Button>
       </div>
     </div></header>
-    <main className="bound">
+    <main className="bound" inert={!!abriendo} aria-busy={!!abriendo}>
       {!portada&&<button className="link back" disabled={bloqueado} onClick={()=>solicitarSalida("volver")}><ArrowLeft size={17}/>Mis colegios</button>}
       <div className="title-row">
         <div>
-          <h1>{local?"Nuevo administrador":activo?"Elegir gestión":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
+          <h1>{local?"Nuevo administrador":edit===null?"Nuevo colegio":edit?"Editar colegio":"Mis colegios"}</h1>
         </div>
         {portada&&hayColegios&&nuevo}
-        {(activo||edit===null)&&<ol className="stepper" aria-label="Configuración del colegio">
-          <li aria-current={activo?undefined:"step"}><span>{activo?<Check size={15}/>:1}</span>Colegio</li>
-          <li aria-current={activo?"step":undefined}><span>2</span>Gestión</li>
-        </ol>}
+        {(portada||edit===null)&&<p className="current-year"><CalendarDays size={16}/>
+          <span>Gestión {gestionDelCalendario()}{portada&&hayColegios&&" · Puedes cambiar de año en Administración."}</span>
+        </p>}
       </div>
       {local?<AdminLocal c={local} volver={()=>solicitarSalida("volver")} bloquear={bloquear} cambiarPendiente={cambiarPendiente}/>:
-      activo?<Gestion c={activo} bloquear={bloquear}/>:
       edit&&detalle.error?<div className="problem" role="alert">{mensaje(detalle.error)} <button className="link"
         disabled={detalle.isFetching} onClick={()=>detalle.refetch()}>Reintentar</button></div>:
       edit&&!detalle.data?<p className="loading-schools" role="status"><LoaderCircle className="animate-spin" size={20}/>Cargando colegio…</p>:
       edit!==undefined?<Editor vistaPrevia={previsualizar} bloquear={bloquear} inicial={detalle.data} volver={()=>solicitarSalida("volver")} listo={alGuardar}/>:
       <>
+        {falloApertura&&<div className="problem" role="alert">
+          No se pudo abrir {falloApertura.colegio.nombre}. {falloApertura.motivo}{" "}
+          <button className="link" onClick={()=>entrar(falloApertura.colegio)}><RefreshCw size={16}/>Reintentar</button>
+        </div>}
         {guardado&&<p className="notice saved-school" role="status"><Check size={17}/>{guardado}</p>}
         {hayColegios&&<div className="catalog-tools">
           <div className="control search">
@@ -385,13 +377,14 @@ export function Colegios({salir}:{salir:()=>void}) {
             <button className="small-action" aria-label={"Añadir administrador a "+c.nombre} title="Añadir administrador" onClick={()=>mostrar(()=>setLocal(c))}>
               <UserRoundPlus size={18}/><span>Administrador</span>
             </button>
-            <button className="open-school" aria-label={"Abrir colegio "+c.nombre} onClick={()=>mostrar(()=>setActivo(c))}>
-              Abrir<ChevronRight size={17}/>
+            <button className="open-school" aria-label={"Abrir colegio "+c.nombre} onClick={()=>entrar(c)}>
+              {abriendo?.id===c.id?<LoaderCircle className="animate-spin" size={17}/>:<>Abrir<ChevronRight size={17}/></>}
             </button>
           </div>
         </article>)}</div>}
       </>}
     </main>
+    {abriendo&&<p className="opening-school" role="status"><LoaderCircle className="animate-spin" size={17}/>Abriendo {abriendo.nombre}…</p>}
     <dialog ref={avisoSalida} aria-labelledby="titulo-salida" aria-describedby="detalle-salida" className="discard-school">
       <h2 id="titulo-salida">¿Descartar los cambios?</h2>
       <p id="detalle-salida" className="muted">Si sales ahora, perderás los datos que has escrito en este formulario.</p>

@@ -1,6 +1,6 @@
 /* Catálogo de colegios y editor de identidad, gestión y horarios. */
 :where(.management) .editor .toggle-row input:focus-visible {outline:3px solid var(--brand);outline-offset:2px}
-.v2 .wordmark,.v2 .school-icons,.v2 h3,.v2 .logo-row,.v2 .summary-info,.v2 .upload,.v2 .sample,:where(.management) .session,:where(.management) .session span,:where(.management) .view-picker,:where(.management) .stepper,:where(.management) .stepper li,:where(.management) .loading-schools,:where(.management) .catalog-tools,.v2 .code,:where(.management) .school-actions,:where(.management) .school-actions button,:where(.management) .school-details p,:where(.management) .auto-id,:where(.management) .sections,:where(.management) .sections button {
+.v2 .wordmark,.v2 .school-icons,.v2 h3,.v2 .logo-row,.v2 .summary-info,.v2 .upload,.v2 .sample,:where(.management) .session,:where(.management) .session span,:where(.management) .view-picker,:where(.management) .loading-schools,:where(.management) .catalog-tools,.v2 .code,:where(.management) .school-actions,:where(.management) .school-actions button,:where(.management) .school-details p,:where(.management) .auto-id,:where(.management) .sections,:where(.management) .sections button {
   display:flex;align-items:center;gap:9px;
 }
 :where(.management) .loading-schools {justify-content:center;color:var(--brand)}
@@ -27,7 +27,15 @@
 :where(.management) .session button {min-height:38px;padding:7px 13px}
 .management main {padding:clamp(27px,3.9vw,50px) 0 54px}
 .management h1 {font-size:clamp(25px,2.5vw,31px);letter-spacing:-.035em}
-.management .title-row {margin-bottom:23px;flex-wrap:wrap}
+.management .title-row {margin-bottom:23px;flex-wrap:wrap;row-gap:8px}
+.management .current-year {display:flex;gap:7px;align-items:flex-start;flex-basis:100%;color:var(--muted);font-size:13px;line-height:1.5}
+.management .current-year svg,.management .opening-school svg {flex:none;margin-top:2px}
+.management .opening-school {
+  position:fixed;z-index:10;bottom:24px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:flex-start;gap:8px;width:max-content;max-width:calc(100% - 32px);
+  border-radius:12px;padding:12px 18px;background:var(--ink,#18253b);color:white;
+  font-size:14px;line-height:1.5;overflow-wrap:anywhere;box-shadow:0 6px 24px #0f234421;
+}
 .management .back {margin-bottom:12px;min-height:34px;font-size:13.5px}
 .management .panel {background:white;padding:26px;border-radius:16px;border:1px solid var(--line);box-shadow:0 2px 4px #23395603}
 .management .empty {padding:clamp(48px,8vw,95px) 24px;text-align:center}
@@ -65,11 +73,6 @@
 :where(.management) .rows .school-actions {grid-column:auto;padding:0;border:0;gap:10px}
 :where(.management) .rows .open-school {padding:0 10px 0 14px;background:rgb(var(--school-rgb) / .08)}
 
-:where(.management) .stepper {gap:12px;color:var(--muted);font-weight:600;font-size:14px}
-:where(.management) .stepper li+li:before {content:"";height:1px;width:32px;background:#ced8e6;margin-right:4px}
-:where(.management) .stepper li[aria-current] {color:var(--brand)}
-:where(.management) .stepper span {width:26px;height:26px;border-radius:50%;background:#e7ecf4;display:grid;place-items:center;font-size:13px;font-weight:700}
-:where(.management) .stepper li[aria-current] span {background:var(--brand);color:white}
 .v2 .editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(302px,32%);align-items:start;gap:20px}
 :where(.management) .editor .edit-fields {padding:0}
 :where(.management) .editor .sections {gap:0;border-bottom:1px solid var(--line);padding-inline:14px}
@@ -143,8 +146,6 @@
   .management .title-row {gap:12px;margin-bottom:19px}
   .management .title-row button {font-size:13px;padding-inline:12px;gap:5px}
   .management .back {margin-bottom:6px}
-  :where(.management) .stepper {font-size:13px;gap:9px}
-  :where(.management) .stepper span {width:23px;height:23px}
   :where(.management) .grid-schools {grid-template-columns:1fr;gap:14px}
   :where(.management) .school-card.panel {gap:15px 12px;padding:18px 16px 7px}
   :where(.management) .catalog-tools {gap:10px;justify-content:space-between;margin-bottom:14px}

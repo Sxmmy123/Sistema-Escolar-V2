@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bindAccessConfirmation } from "../src/modules/admin/AccesosAlumnos.js";
+import { alumnosParaAcceso, bindAccessConfirmation, openStudentAccessMigration } from "../src/modules/admin/AccesosAlumnos.js";
 
 function confirmationFixture() {
   const element = () => {
@@ -61,4 +61,20 @@ test("cancelar al cerrar sesion no autoriza cuentas ni descarta credenciales", a
   assert.equal(await result, false);
   assert.equal(ui.prepare.focused, false);
   assert.equal(await ui.confirmation.request("Crear cuentas?"), false);
+});
+
+test("al guardar solo se ofrecen los alumnos activos de la carga que aún necesitan usuario", async () => {
+  const alumno = id => ({ id, cursoId: "primero", activo: true });
+  const actuales = [alumno("otro"), alumno("nuevo"), { ...alumno("retirado"), activo: false },
+    { ...alumno("con-cuenta"), authUid: "existente" }, { ...alumno("cambio"), cursoId: "segundo" },
+    alumno("fallo"), alumno("previo")];
+  const guardados = ["nuevo", "retirado", "con-cuenta", "cambio", "ausente", "fallo", "previo"]
+    .map(id => ({ success: id !== "fallo", student: id === "previo" ? { ...alumno(id), authUid: "uid" } : alumno(id) }));
+  const seleccion = alumnosParaAcceso("primero", guardados, actuales);
+  assert.deepEqual(seleccion, [alumno("nuevo")]);
+  seleccion[0].authUid = "copia";
+  assert.equal(actuales[1].authUid, undefined);
+  assert.deepEqual(alumnosParaAcceso("primero", [], actuales), []);
+  assert.deepEqual(alumnosParaAcceso("primero", guardados, []), []);
+  await openStudentAccessMigration({id:"primero"}, () => assert.fail("Sin alumnos no hay cambios"), []);
 });

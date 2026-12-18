@@ -10,6 +10,12 @@ export { normalizeStudentAccessKey } from "./identidadAlumno.js";
 
 const defaultClients = { auth, creatorAuth, firestore };
 
+function validarMatriculaActiva(alumno, matricula) {
+  if (alumno.activo === false || matricula.estado !== "activo") {
+    throw new Error("La matrícula del alumno no está activa. Actualiza la lista antes de crear su acceso.");
+  }
+}
+
 export async function createStudentAuthAccess(student, course = null, clients = defaultClients, options = {}) {
   const adminUid = clients.auth.currentUser?.uid;
   if (!adminUid) throw new Error("Ingresa como administrador para preparar los accesos.");
@@ -29,6 +35,7 @@ export async function createStudentAuthAccess(student, course = null, clients = 
   if (!courseId || (course?.id && courseId !== course.id)) {
     throw new Error("El curso del alumno cambio o no esta asignado. Actualiza la lista antes de crear su acceso.");
   }
+  validarMatriculaActiva(registeredStudent, matriculaSnap.data());
   const existingUid = registeredStudent.authUid || (usernameSnap.exists() ? usernameSnap.data().uid : "");
   if (usernameSnap.exists() && existingUid && usernameSnap.data().uid !== existingUid) {
     throw new Error("Ese usuario ya esta vinculado a otra cuenta. No se modifico ningun acceso.");
@@ -92,6 +99,7 @@ export async function createStudentAuthAccess(student, course = null, clients = 
       if (!latest || normalizeStudentAccessKey(latest.ci || latest.usuario || student.id) !== usuario || currentEnrollment.data()?.cursoId !== courseId) {
         throw new Error("Los datos o el curso del alumno cambiaron. Actualiza la lista antes de reintentar.");
       }
+      validarMatriculaActiva(latest, currentEnrollment.data());
       if ((latest.authUid && latest.authUid !== uid) || (currentUsername.exists() && currentUsername.data().uid !== uid)) {
         throw new Error("Otro registro ya vinculo el acceso de este alumno. Actualiza la lista; se conserva esa cuenta.");
       }

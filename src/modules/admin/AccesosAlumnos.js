@@ -51,7 +51,18 @@ export function bindAccessConfirmation(dialog) {
   };
 }
 
-export async function openStudentAccessMigration(course, afterSave = () => {}) {
+export function alumnosParaAcceso(cursoId, resultados, matriculados) {
+  const ids = new Set(resultados
+    .filter(({ success, student }) => success && student?.id && !student.authUid && student.cursoId === cursoId)
+    .map(({ student }) => student.id));
+  return matriculados.filter(alumno =>
+    ids.has(alumno.id) && alumno.cursoId === cursoId && alumno.activo === true && !alumno.authUid
+  ).map(alumno => ({ ...alumno }));
+}
+
+export async function openStudentAccessMigration(course, afterSave = () => {}, carga = null) {
+  const desdeRegistro = carga !== null;
+  if (desdeRegistro && !carga.length) return;
   if (!auth.currentUser || document.querySelector("[data-student-access-dialog]")) return;
   const adminUid = auth.currentUser.uid;
   const dialog = document.createElement("dialog");
@@ -60,11 +71,11 @@ export async function openStudentAccessMigration(course, afterSave = () => {}) {
   dialog.className = "student-access-dialog max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-hidden rounded-lg border border-slate-200 p-0 text-slate-800 shadow-xl";
   dialog.innerHTML = `
     <header class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
-      <div><h2 id="student-access-title" class="text-lg font-semibold">Accesos de alumnos</h2><p class="mt-1 text-sm text-slate-600">${escapeHtml(course.nombre)}</p></div>
+      <div><h2 id="student-access-title" class="text-lg font-semibold">${desdeRegistro ? "Crear usuarios de esta carga" : "Accesos de alumnos"}</h2><p class="mt-1 text-sm text-slate-600">${escapeHtml(course.nombre)}</p></div>
       <button type="button" data-close-access title="Cerrar" aria-label="Cerrar" class="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-slate-200">${icon("x")}</button>
     </header>
     <div class="min-h-0 space-y-3 overflow-y-auto p-4">
-      <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Selecciona únicamente a quienes necesiten ingresar al sistema. Descarga las credenciales nuevas antes de cerrar.</p>
+      <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">${desdeRegistro ? "Matrículas guardadas. Desmarca a quienes no necesiten una cuenta." : "Selecciona únicamente a quienes necesiten ingresar al sistema."} Descarga las credenciales nuevas antes de cerrar.</p>
       <div class="space-y-2 border-b border-slate-200 pb-3">
         <label for="access-initial-password" class="text-sm font-medium">Contraseña inicial para cuentas nuevas</label>
         <input id="access-initial-password" type="password" data-access-common-password value="" minlength="12" autocomplete="off" aria-describedby="access-password-warning" class="min-h-11 w-full rounded-md border border-slate-200 px-3 py-2 text-sm">
@@ -213,10 +224,12 @@ export async function openStudentAccessMigration(course, afterSave = () => {}) {
     await afterSave();
   });
   try {
-    students = await listStudents(course.id);
+    students = desdeRegistro ? carga : await listStudents(course.id);
     if (!dialog.isConnected) return;
-    dialog.querySelector("[data-access-rows]").innerHTML = students.map((student) => `<tr class="border-b border-slate-100" data-access-student="${escapeHtml(student.id)}"><td class="p-2"><input type="checkbox" data-access-check value="${escapeHtml(student.id)}" aria-label="${escapeHtml(student.nombre)}" ${student.authUid || student.activo === false ? "disabled" : ""}></td><td class="p-2">${escapeHtml(student.nombre)}</td><td class="p-2">${escapeHtml(student.ci || student.usuario || student.id)}</td><td class="p-2 text-xs" data-access-state>${student.authUid ? "Con cuenta" : student.activo === false ? "Retirado" : "Sin cuenta"}</td><td class="p-2 font-mono text-xs" data-access-password>-</td></tr>`).join("");
-    status.textContent = `${students.length} alumnos en el curso.`;
+    dialog.querySelector("[data-access-rows]").innerHTML = students.map((student) => `<tr class="border-b border-slate-100" data-access-student="${escapeHtml(student.id)}"><td class="p-2"><input type="checkbox" data-access-check value="${escapeHtml(student.id)}" aria-label="${escapeHtml(student.nombre)}" ${student.authUid || student.activo === false ? "disabled" : desdeRegistro ? "checked" : ""}></td><td class="p-2">${escapeHtml(student.nombre)}</td><td class="p-2">${escapeHtml(student.ci || student.usuario || student.id)}</td><td class="p-2 text-xs" data-access-state>${student.authUid ? "Con cuenta" : student.activo === false ? "Retirado" : "Sin cuenta"}</td><td class="p-2 font-mono text-xs" data-access-password>-</td></tr>`).join("");
+    status.textContent = desdeRegistro
+      ? `${students.length} alumno${students.length === 1 ? "" : "s"} sin cuenta en esta carga.`
+      : `${students.length} alumnos en el curso.`;
     syncSelection();
   } catch (error) {
     status.textContent = error.message || "No se pudo cargar el curso.";
