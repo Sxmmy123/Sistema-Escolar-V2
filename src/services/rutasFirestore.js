@@ -1,5 +1,5 @@
 import { colegioActual } from "../escuela/contexto.js";
-import { collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from "../firebase/scope.js";
+import { collection, doc, getDoc, getDocFromServer, onSnapshot, runTransaction, serverTimestamp } from "../firebase/scope.js";
 import { gestionDelCalendario } from "./fechaEscolar.js";
 import { passwordChangeBlocksAccess } from "../../functions/password-policy.js";
 import { estadoRegistroEscolar } from "./registroEscolar.js";
@@ -85,7 +85,19 @@ export async function cargarConfiguracion(db, { uid, passwordChangeRequired = fa
   let estado = estadoActual(sistema, calendario);
   if (!passwordChangeBlocksAccess({ passwordChangeRequired }, sistema)) {
     if (uid && esGestionAnterior(sistema, calendario)) {
-      estado = await avanzarGestion(db, sistemaRef, anualRef, calendario, uid, comprobarSesion);
+      try {
+        estado = await avanzarGestion(db, sistemaRef, anualRef, calendario, uid, comprobarSesion);
+      } catch (error) {
+        // Otro ingreso puede terminar antes de que se evalúe nuestra escritura.
+        // Solo aceptar el resultado tras verificar los dos documentos en el servidor.
+        if (error.code !== "permission-denied") throw error;
+        comprobarSesion();
+        const vigenteServidor = (await getDocFromServer(sistemaRef)).data() || {};
+        if (!esGestionVigente(vigenteServidor, calendario)) throw error;
+        const cabecera = (await getDocFromServer(anualRef)).data();
+        estado = estadoActual(vigenteServidor, calendario, cabecera);
+        if (!estado.gestionHabilitada) throw error;
+      }
     } else if (esGestionVigente(sistema, calendario)) {
       estado = estadoActual(sistema, calendario, (await getDoc(anualRef)).data());
     }
