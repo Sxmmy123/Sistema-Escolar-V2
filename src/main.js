@@ -242,7 +242,7 @@ async function render() {
     if (configurationNeedsReload) {
       desmontarRol();
       shellBindingsController?.abort();
-      setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">La gestion escolar cambio</h1><p class="mt-3 text-sm text-slate-700">Se necesita conexión para abrir la gestión actual. Los registros pendientes se mantienen en su año original.</p><button data-reload-configuration class="mt-4 rounded-lg bg-school-green px-4 py-2 text-sm text-white">Recargar sistema</button><button data-exit class="ml-3 text-sm text-slate-600">Cerrar sesion</button></main>`);
+      setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">La gestión escolar cambió</h1><p class="mt-3 text-sm text-slate-700">Se necesita conexión para abrir la gestión actual. Los registros pendientes se mantienen en su año original.</p><button data-reload-configuration class="mt-4 rounded-lg bg-school-green px-4 py-2 text-sm text-white">Recargar sistema</button><button data-exit class="ml-3 text-sm text-slate-600">Cerrar sesion</button></main>`);
       document.querySelector("[data-reload-configuration]")?.addEventListener("click", () => window.location.reload());
       document.querySelector("[data-exit]")?.addEventListener("click", doLogout);
       return;
@@ -271,7 +271,7 @@ async function render() {
       } else {
         desmontarRol();
         shellBindingsController?.abort();
-        setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">Gestion escolar pendiente</h1><p class="mt-3 text-sm">La gestión de este año aún no está disponible. Solicita al administrador general que revise el colegio.</p><button data-exit class="mt-4 rounded bg-school-green px-4 py-2 text-sm text-white">Cerrar sesion</button></main>`);
+        setView(`<main class="mx-auto max-w-lg p-6"><h1 class="text-lg font-semibold">Gestión escolar pendiente</h1><p class="mt-3 text-sm">La gestión de este año aún no está disponible. Solicita al administrador general que revise el colegio.</p><button data-exit class="mt-4 rounded bg-school-green px-4 py-2 text-sm text-white">Cerrar sesion</button></main>`);
         document.querySelector("[data-exit]")?.addEventListener("click", doLogout);
         return;
       }

@@ -83,7 +83,7 @@ function Consulta({colegio,anio}:{colegio:Colegio;anio:string}) {
       <div key={titulo} className="panel"><dt><Icono size={16}/>{titulo}</dt><dd>{valor}</dd></div>)}
     </dl>
     <p className="archive-note">{r.pendientes} pendientes · {r.cualitativos} con evaluación cualitativa · {r.retirados} retirados</p>
-    <p className="archive-note">El promedio y la promoción incluyen solo resultados completos de Primaria. Un guion indica que faltan datos.</p>
+    <p className="archive-note">El promedio y la promoción incluyen solo resultados completos de Primaria. La asistencia incluye atrasos y permisos. El guion indica que faltan datos o que el indicador no corresponde.</p>
     <section className="archive-courses">
       <h2>Cursos y boletines</h2>
       {r.cursos.map(c=><div className="panel archive-course" key={c.id}>

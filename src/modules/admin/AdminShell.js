@@ -17,14 +17,14 @@ export const adminNav = [
 function currentDate() {
   const date = new Date();
   return {
-    date: date.toLocaleDateString("es-BO", { day: "2-digit", month: "long", year: "numeric" }),
-    day: date.toLocaleDateString("es-BO", { weekday: "long" })
+    date: date.toLocaleDateString("es-BO", { timeZone: "America/La_Paz", day: "2-digit", month: "long", year: "numeric" }),
+    day: date.toLocaleDateString("es-BO", { timeZone: "America/La_Paz", weekday: "long" })
   };
 }
 
 function navLink([label, href, iconName], activeRoute) {
   if (href !== "#/admin" && !gestionAdministrativaDisponible(configuracionActual())) {
-    return `<span aria-disabled="true" title="El administrador general debe habilitar el año escolar" class="flex min-h-10 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px]">
+    return `<span aria-disabled="true" title="La gestión actual aún no está disponible" class="flex min-h-10 items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-[13px]">
       ${icon(iconName, "h-4 w-4 shrink-0")}<span class="truncate">${label}</span>${icon("lock-keyhole", "ml-auto h-3.5 w-3.5 shrink-0")}
     </span>`;
   }

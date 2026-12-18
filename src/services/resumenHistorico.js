@@ -16,10 +16,9 @@ function asistencia(filas) {
   for (const fila of filas) {
     for (const estado of estados) total[estado] += fila[estado];
   }
-  total.total = estados.reduce((n, estado) => n + total[estado], 0);
+  const cantidad = estados.reduce((n, estado) => n + total[estado], 0);
   const asistio = estados.filter(isAttendanceValue).reduce((n, estado) => n + total[estado], 0);
-  total.porcentaje = total.total ? Math.round(asistio * 100 / total.total) : null;
-  return total;
+  return { ...total, total: cantidad, porcentaje: cantidad ? Math.round(asistio * 100 / cantidad) : null };
 }
 
 function totales(alumnos, docentes) {
