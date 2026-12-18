@@ -287,7 +287,7 @@ export async function getTeacherContext(uid = currentUid(), options = {}) {
 export async function getTeacherStudents(courseId, options = {}) {
   if (!courseId) return [];
   return academicResources.read("students", courseId, "", async () => {
-    const students = await listStudents(courseId);
+    const students = await listStudents(courseId, { docente: true, soloActivos: true });
     return students
       .filter((student) => student.activo !== false)
       .sort((a, b) => {

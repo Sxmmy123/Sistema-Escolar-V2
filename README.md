@@ -18,6 +18,14 @@ Para la configuración manual y los módulos adicionales, sigue estos pasos.
 6. En **Mis colegios**, usa **Añadir administrador** para delegar un solo colegio. Cada persona ingresa desde el mismo enlace con su usuario, carnet o correo y contraseña. Los nombres de usuario y carnets de acceso son únicos en la plataforma. El sistema busca el colegio asignado al UID autenticado.
 7. En la ficha del colegio abre Administración y registra alumnos, docentes, director y horarios. En **Registrar**, la opción predeterminada es **Solo matricular**, tanto para un alumno como para filas pegadas desde Excel. Con **Matricular y crear usuarios**, primero guardas la matrícula y luego confirmas qué alumnos de esa carga recibirán acceso. Descarga las credenciales privadas antes de cerrar. También puedes crear cuentas más adelante en **Alumnos → Crear accesos**.
 
+### Reinscripción y consultas
+
+La matrícula es manual en cada gestión. El administrador elige el curso, escribe o pega nombre y CI y confirma. Cuando hay una ficha coincidente de un año previo en ese colegio, la tabla y el listado muestran **Alumno antiguo**. Se conserva el acceso existente. La etiqueta no determina si aprobó, repitió o cambió de nivel.
+
+Las altas nuevas guardan `primeraGestionId` en la ficha y `alumnoAntiguo` en la matrícula anual. Para las fichas de V2 anteriores a este cambio se usa la fecha de alta del servidor en hora de Bolivia. Si tampoco existe una fecha válida, la primera matrícula comprobable será la referencia. El administrador local no necesita leer años cerrados.
+
+La búsqueda consulta por CI y nombre en grupos de hasta 15 filas. La numeración por curso se guarda en `configuracion/sistema.numeracionMatriculas` junto a la revisión de la carga. Si el año o la revisión no coinciden, se consulta el curso elegido, incluyendo retirados. Toda herramienta externa que cambie matrículas debe incrementar `revisionAlumnos` en la misma operación para invalidar la numeración. Las consultas de Dirección pueden reutilizar los datos del trimestre durante 60 segundos en la misma sesión. El botón de actualizar permite solicitar datos recientes.
+
 ## Operación
 
 - Primaria mantiene la planilla de evaluación, regularización, autoevaluación, asistencia y boletines. En móvil se puede alternar entre resumen por alumno y planilla completa. Al editar se usa la planilla original.

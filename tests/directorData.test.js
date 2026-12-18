@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { collection, query, queryEqual, where } from "firebase/firestore";
 import { firestore } from "../src/firebase/client.js";
 import { establecerConfiguracion } from "../src/services/rutasFirestore.js";
-import { getDirectorStudentAttendanceWarning } from "../src/services/directorData.js";
+import { countDirectorTeachers, getDirectorStudentAttendanceWarning, resumenAsistenciaAlumno } from "../src/services/directorData.js";
 import { organizarSeguimientoDirector, cargarSeguimientoDirectorInicial } from "../src/services/directorInicial.js";
 import { contenidoDirectorInicial, solicitarAlumnoInicial, bindDirectorInicial } from "../src/modules/director/DirectorInicial.js";
 
@@ -119,6 +119,80 @@ function entornoConsultas(contexto, opciones = {}) {
   });
   return { accesos, consultas };
 }
+
+test("Dirección cuenta docentes activos sin descargar fichas ni asignaciones", async () => {
+  let consultas = 0;
+  const total = await countDirectorTeachers({
+    count: async (actual) => {
+      consultas++;
+      const esperado = query(collection(firestore, "colegios", "prueba-direccion", "usuarios"),
+        where("rol", "==", "docente"), where("activo", "==", true));
+      assert.equal(queryEqual(actual, esperado), true);
+      return { data: () => ({ count: 40 }) };
+    }
+  });
+  assert.equal(consultas, 1);
+  assert.equal(total, 40);
+});
+
+test("Asistencia reutiliza el trimestre y los alumnos del panel sin consultar el día si hay preferencia", async (t) => {
+  const contexto = { valor: ["colegio-a", "2026", "directora", 1] };
+  const { accesos, consultas } = entornoConsultas(contexto);
+  t.after(consultas.limpiar);
+  const [panel, inicio, alumnos] = await Promise.all([
+    consultas.resumen("t3"), consultas.asistenciaInicial("t3"), consultas.estudiantes()
+  ]);
+  assert.equal(inicio.trimesterId, "t3");
+  assert.equal(inicio.records, panel.attendance);
+  assert.equal(alumnos, panel.students);
+  assert.equal(accesos.length, 4);
+  assert.equal(await consultas.asistenciaTrimestre("t3"), panel.attendance);
+  assert.equal(accesos.length, 4);
+  await consultas.asistenciaTrimestre("t3", true);
+  assert.equal(accesos.length, 5);
+  contexto.valor[1] = "2027";
+  await consultas.asistenciaTrimestre("t3");
+  assert.equal(accesos.length, 6);
+  await assert.rejects(consultas.asistenciaTrimestre("t4"), /trimestre/);
+  assert.equal(accesos.length, 6);
+});
+
+test("sin selección Asistencia usa el trimestre más frecuente del día o el último registrado", async (t) => {
+  const contexto = { valor: ["colegio-a", "2026", "directora", 1] };
+  let actuales = [{ trimestreId: "t1" }, { trimestreId: "t3" }, { trimestreId: "t3" }];
+  let ultimos = [{ trimestreId: "t1" }];
+  const { consultas } = entornoConsultas(contexto, {
+    hoy: async () => actuales,
+    recientes: async (n) => { assert.equal(n, 1); return ultimos; }
+  });
+  t.after(consultas.limpiar);
+  assert.equal((await consultas.asistenciaInicial()).trimesterId, "t3");
+  actuales = [];
+  assert.equal((await consultas.asistenciaInicial()).trimesterId, "t1");
+  ultimos = [];
+  assert.equal((await consultas.asistenciaInicial()).trimesterId, "t2");
+  const pendiente = consultas.asistenciaInicial();
+  contexto.valor[0] = "colegio-b";
+  await assert.rejects(pendiente, /Cambió la sesión/);
+});
+
+test("el índice de asistencia organiza por alumno una vez sin mezclar trimestres ni modificar los registros", () => {
+  const alumno = { id: "a" };
+  const registros = Object.freeze([
+    { alumnoId: "a", fecha: "2026-04-03", estado: "FALTA" },
+    { alumnoId: "b", fecha: "2026-04-02", estado: "presente" },
+    { alumnoId: "a", fecha: "2026-04-01", estado: "licencia" },
+    { alumnoId: "a", fecha: "2026-04-02", estado: "falta" }
+  ]);
+  const resumen = resumenAsistenciaAlumno(alumno, registros);
+  assert.equal(resumen.percent, 33);
+  assert.equal(resumen.lastAbsence, "2026-04-03");
+  assert.deepEqual(resumen.records.map(r => r.fecha), ["2026-04-01", "2026-04-02", "2026-04-03"]);
+  assert.deepEqual(resumen.totals, { presente: 0, atraso: 0, permiso: 1, falta: 2 });
+  assert.equal(resumenAsistenciaAlumno(alumno, registros).records, resumen.records);
+  assert.equal(resumenAsistenciaAlumno({ id: "b" }, registros).percent, 100);
+  assert.equal(resumenAsistenciaAlumno(alumno, []).records.length, 0);
+});
 
 test("panel, notas y alertas comparten una sola descarga del trimestre y la actualización explícita fuerza una nueva", async (t) => {
   const contexto = { valor: ["colegio-a", "2026", "directora", 1] };

@@ -17,6 +17,10 @@ const SEX_LABELS = { F: "Femenino", M: "Masculino" };
 const SEX_HELP = "F: Femenino; M: Masculino";
 let selectedCourse = COURSES[0].id;
 
+function distintivoAntiguo(alumno) {
+  return alumno.alumnoAntiguo === true ? '<small class="students-returning">Alumno antiguo</small>' : "";
+}
+
 export function AlumnosAdminPanel() {
   return `<section class="students-admin" data-alumnos-admin>
     <div class="students-navigation">
@@ -103,7 +107,7 @@ export function bindAlumnosAdmin() {
       const cell = (field) => `<input data-sheet-cell="${field}" data-row-key="${row.key}" aria-label="${field === "nombre" ? "Nombre completo" : field === "correo" ? "Correo" : "CI"} fila ${label}" value="${escape(row[field])}" type="${field === "correo" ? "email" : "text"}" autocomplete="off" ${row.saved ? "readonly" : ""} ${busy ? "disabled" : ""} ${errorAttrs}>`;
       const sexo = normalizeStudentSex(row.sexo);
       const sexCell = `<select data-sheet-cell="sexo" data-row-key="${row.key}" aria-label="Sexo fila ${label}" title="${SEX_LABELS[sexo] || SEX_HELP}" ${busy || row.saved ? "disabled" : ""} ${errorAttrs}><option value="" title="Sin indicar" ${!sexo ? "selected" : ""}>-</option><option value="F" title="Femenino" aria-label="Femenino" ${sexo === "F" ? "selected" : ""}>F</option><option value="M" title="Masculino" aria-label="Masculino" ${sexo === "M" ? "selected" : ""}>M</option>${sexo && !["M", "F"].includes(sexo) ? `<option value="${escape(sexo)}" selected>${escape(sexo)}</option>` : ""}</select>`;
-      return `<tr data-sheet-row="${row.key}" data-saved="${row.saved}" data-error="${Boolean(errorMessage)}"><td class="students-row-number">${label}</td><td data-label="Nombre completo">${cell("nombre")}</td><td data-label="CI">${cell("ci")}</td><td data-label="Correo (opcional)">${cell("correo")}</td><td data-label="Sexo">${sexCell}</td><td><button type="button" class="students-cell-button" data-students-remove="${row.key}" title="${row.saved ? "Quitar de esta vista" : "Quitar fila"}" aria-label="Quitar fila ${label}" ${busy ? "disabled" : ""}>${icon("x")}</button></td></tr>${errorMessage ? `<tr class="students-row-error" data-sheet-error="${row.key}"><td colspan="6" id="students-error-${row.key}">Fila ${label}: ${escape(errorMessage)}</td></tr>` : ""}`;
+      return `<tr data-sheet-row="${row.key}" data-saved="${row.saved}" data-error="${Boolean(errorMessage)}"><td class="students-row-number">${label}</td><td data-label="Nombre completo">${cell("nombre")}${distintivoAntiguo(row)}</td><td data-label="CI">${cell("ci")}</td><td data-label="Correo (opcional)">${cell("correo")}</td><td data-label="Sexo">${sexCell}</td><td><button type="button" class="students-cell-button" data-students-remove="${row.key}" title="${row.saved ? "Quitar de esta vista" : "Quitar fila"}" aria-label="Quitar fila ${label}" ${busy ? "disabled" : ""}>${icon("x")}</button></td></tr>${errorMessage ? `<tr class="students-row-error" data-sheet-error="${row.key}"><td colspan="6" id="students-error-${row.key}">Fila ${label}: ${escape(errorMessage)}</td></tr>` : ""}`;
     }).join("");
     createIcons({ icons }); updateCount();
     if (focus) $("[data-students-sheet-rows]").querySelector(`[data-row-key="${focus.key}"][data-sheet-cell="${focus.field}"]`)?.focus();
@@ -112,14 +116,14 @@ export function bindAlumnosAdmin() {
     const students = cache.get(selectedCourse) || [];
     const query = $("[data-students-search]").value.trim().toLocaleLowerCase("es");
     const filter = $("[data-students-filter]").value;
-    const filtered = sortStudentsByName(students).filter((student) => `${student.nombre} ${student.ci}`.toLocaleLowerCase("es").includes(query) && (filter === "all" || (filter === "active") === (student.activo !== false)));
+    const filtered = students.filter((student) => `${student.nombre} ${student.ci}`.toLocaleLowerCase("es").includes(query) && (filter === "all" || (filter === "active") === (student.activo !== false)));
     $("[data-registered-count]").textContent = students.length ? String(students.length) : "";
     $("[data-students-complete]").hidden = !students.some((student) => !student.authUid && student.activo !== false);
     $("[data-students-list-rows]").innerHTML = filtered.length ? filtered.map((student, index) => {
       const active = student.activo !== false;
       const sexo = normalizeStudentSex(student.sexo);
       const sexText = SEX_LABELS[sexo] ? `<abbr title="${SEX_LABELS[sexo]}" aria-label="${SEX_LABELS[sexo]}">${sexo}</abbr>` : "-";
-      return `<tr><td class="students-row-number">${index + 1}</td><td class="students-list-name">${escape(student.nombre)}</td><td class="students-list-ci">${escape(student.ci)}</td><td>${sexText}</td><td>${escape(student.correo || "-")}</td><td><div class="students-access-actions"><span class="students-access-state" data-ready="${Boolean(student.authUid)}">${student.authUid ? "Creado" : "Sin cuenta"}</span>${student.authUid ? `<button type="button" class="students-cell-button" data-students-reset-password="${escape(student.id)}" aria-label="Restablecer contrasena de ${escape(student.nombre)}" title="Restablecer contrasena" ${busy ? "disabled" : ""}>${icon("key-round")}</button>` : ""}</div></td><td><label class="students-switch"><input type="checkbox" role="switch" data-students-active="${escape(student.id)}" aria-label="Matrícula activa de ${escape(student.nombre)}" ${active ? "checked" : ""} ${busy ? "disabled" : ""}><span class="students-switch-track" aria-hidden="true"></span><span data-students-active-label>${active ? "Activo" : "Inactivo"}</span></label></td></tr>`;
+      return `<tr><td class="students-row-number">${index + 1}</td><td class="students-list-name">${escape(student.nombre)}${distintivoAntiguo(student)}</td><td class="students-list-ci">${escape(student.ci)}</td><td>${sexText}</td><td>${escape(student.correo || "-")}</td><td><div class="students-access-actions"><span class="students-access-state" data-ready="${Boolean(student.authUid)}">${student.authUid ? "Creado" : "Sin cuenta"}</span>${student.authUid ? `<button type="button" class="students-cell-button" data-students-reset-password="${escape(student.id)}" aria-label="Restablecer contrasena de ${escape(student.nombre)}" title="Restablecer contrasena" ${busy ? "disabled" : ""}>${icon("key-round")}</button>` : ""}</div></td><td><label class="students-switch"><input type="checkbox" role="switch" data-students-active="${escape(student.id)}" aria-label="Matrícula activa de ${escape(student.nombre)}" ${active ? "checked" : ""} ${busy ? "disabled" : ""}><span class="students-switch-track" aria-hidden="true"></span><span data-students-active-label>${active ? "Activo" : "Inactivo"}</span></label></td></tr>`;
     }).join("") : '<tr><td colspan="7" class="students-empty">No hay alumnos para mostrar.</td></tr>';
     $("[data-students-list-count]").textContent = `${filtered.length} de ${students.length} alumnos`;
     createIcons({ icons });
@@ -133,7 +137,8 @@ export function bindAlumnosAdmin() {
     try {
       const students = await request;
       if (!sessionActive() || loading.get(courseId) !== request) return;
-      cache.set(courseId, students);
+      // El nombre solo cambia al volver a cargar, no con cada tecla de búsqueda.
+      cache.set(courseId, sortStudentsByName(students));
       if (selectedCourse === courseId) renderList();
     } catch (error) {
       if (sessionActive() && selectedCourse === courseId && loading.get(courseId) === request) {
@@ -265,20 +270,28 @@ export function bindAlumnosAdmin() {
       status("Guardando matrículas…");
       const results = await registrarTablaAlumnos(course, rows(), { importar: importStudents, isSessionActive: sessionActive });
       if (!sessionActive()) return;
-      for (const result of results) {
-        const row = rows().find((item) => item.key === result.key);
-        Object.assign(row, { nombre: result.student.nombre, ci: result.student.ci, saved: true, error: false });
+      const filas = new Map(rows().map(row => [row.key, row]));
+      let antiguos = 0;
+      for (const { key, student } of results) {
+        const alumnoAntiguo = student.alumnoAntiguo === true;
+        if (alumnoAntiguo) antiguos++;
+        Object.assign(filas.get(key), { nombre: student.nombre, ci: student.ci, alumnoAntiguo, saved: true, error: false });
       }
       soloMatricula();
+      // Descartar también una consulta iniciada antes del guardado.
+      loading.delete(course.id);
       cache.delete(course.id);
       if (rows().every((row) => row.saved) && rows().length < MAX_STUDENT_ROWS) rows().push(newStudentRow(mode));
       renderSheet();
-      const guardado = `${results.length} matrícula${results.length === 1 ? " guardada" : "s guardadas"} en ${course.nombre}.`;
+      const detalle = antiguos ? ` ${antiguos} ${antiguos === 1 ? "alumno antiguo" : "alumnos antiguos"}.` : "";
+      const guardado = `${results.length} matrícula${results.length === 1 ? " guardada" : "s guardadas"} en ${course.nombre}.${detalle}`;
       status(guardado);
       await safeAudit({ tipo: "alumnos", accion: "matricular", detalle: `Matrícula de alumnos en ${course.nombre}`, datos: { cursoId: course.id, cantidad: results.length } });
-      if (!sessionActive()) return;
-      await loadList(true);
+      // Solo hace falta consultar el curso ahora si vamos a comprobar usuarios.
+      // En los demás casos la pestaña Alumnos lo leerá cuando se abra.
       if (!conUsuarios || !sessionActive() || selectedCourse !== course.id) return;
+      await loadList(true);
+      if (!sessionActive() || selectedCourse !== course.id) return;
 
       // La matrícula ya quedó guardada. Del curso actualizado, ofrecer solo los alumnos de esta carga.
       const actuales = cache.get(course.id);

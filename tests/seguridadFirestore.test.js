@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import test, { before, after } from "node:test";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, confirmPasswordReset } from "firebase/auth";
-import { collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getDocs, getFirestore, query, runTransaction, serverTimestamp, setDoc, setLogLevel, terminate, updateDoc, where, writeBatch } from "firebase/firestore";
+import { collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getDocs, getDocsFromServer, getFirestore, query, runTransaction, serverTimestamp, setDoc, setLogLevel, terminate, updateDoc, where, writeBatch } from "firebase/firestore";
 import { createStudentAuthAccess, setStudentAccessActive } from "../src/services/studentAccess.js";
 import { getStudentContext, getStudentDashboardData, observarPanelAlumno } from "../src/services/studentData.js";
 import { crearGuardadoConPeriodo, periodosCurso } from "../src/services/periodosCurso.js";
 import { leerResumenAnual } from "../src/escuela/archivo.js";
 import { cargarConfiguracion, coleccionGestion, documentoGestion, documentoSeguimiento, establecerConfiguracion, observarConfiguracion } from "../src/services/rutasFirestore.js";
-import { importStudents, importHistoricalAttendance, importHistoricalGrades } from "../src/services/adminData.js";
+import { buscarFichas, consultarMatriculas } from "../src/services/consultasMatricula.js";
+import { listarAlumnosMatriculados } from "../src/services/matriculas.js";
+import { importStudents, getAdminCounts, importHistoricalAttendance, importHistoricalGrades } from "../src/services/adminData.js";
 import { registrarTablaAlumnos } from "../src/services/registroAlumnos.js";
 import { newStudentRow, pasteStudentCells } from "../src/services/tablaAlumnos.js";
 import { createSystemUser, setTeacherActive } from "../src/services/users.js";
@@ -479,6 +481,19 @@ test("el docente lee los datos del curso completo para el boletin pero no de otr
   assert.equal((await get(teacher, "alumnos", "alumno-a")).exists(), true);
   await denied(getDocs(col(teacher, "alumnos")));
   for (const [group, id] of [["alumnos", "alumno-b"], ["asistencias", "asistencia-b"], ["actividades", "tarea-b"], ["calificaciones", "nota-b"], ["asignaciones", "docente-b"]]) await denied(get(teacher, group, id));
+});
+
+test("los lotes de fichas no amplían los permisos del docente ni del alumno", async () => {
+  const ids = async (actor, docente = false) => (await listarAlumnosMatriculados("cuarto_a", {
+    soloActivos: true, db: actor.firestore, docente
+  })).map(a => a.id);
+  const lista = await ids(admin);
+  assert.equal(lista.length, 27);
+  assert.deepEqual(await ids(director), lista);
+  assert.deepEqual(await ids(teacher, true), lista);
+  await denied(ids(teacher));
+  await denied(ids(student));
+  await denied(ids(teacherB, true));
 });
 
 test("la consulta por actividad usada por Calificar conserva sus permisos", async () => {
@@ -1840,4 +1855,114 @@ test("si cambia la sesion mientras se vincula, no se borra la cuenta Auth que ya
   assert.equal((await get(admin, "alumnos", pupil.id)).data().authUid, undefined);
   assert.equal((await signInWithEmailAndPassword(creator.auth, email, "123456")).user.uid, uid);
   await signOut(creator.auth);
+});
+
+test("la reinscripción es manual, reconoce la antigüedad y respeta cuenta y acta anterior", async t => {
+  const id = "reinscripcion-manual";
+  const escuela = serverRoot.doc("colegios/" + id);
+  const gestion = escuela.collection("gestiones").doc(THIS_YEAR);
+  const anterior = escuela.collection("gestiones").doc(LAST_YEAR);
+  const sistema = escuela.collection("configuracion").doc("sistema");
+  const ficha = escuela.collection("alumnos").doc("ant");
+  const alumno = { nombre:"ANA EJEMPLO", ci:"00TEST-A", activo:true, authUid:"cuenta-vigente", createdAt:new Date(LAST_YEAR + "-03-01T13:00:00Z") };
+  const acta = { alumnoId:"ant", cursoId:"primero_a", numeroAgregacion:1, estado:"activo" };
+  const curso = { id:"segundo_a" };
+  const clientes = admin.firestore;
+  const batch = serverRoot.batch();
+  batch.set(escuela, schoolInfo);
+  batch.set(escuela.collection("usuarios").doc("admin-prueba"), { rol:"admin", activo:true });
+  batch.set(escuela.collection("usuarios").doc("cuenta-vigente"), { alumnoId:"ant", rol:"alumno", activo:true });
+  batch.set(ficha, alumno);
+  batch.set(escuela.collection("alumnos").doc("ret"), { nombre:"OTRA PERSONA", ci:"BAJA-01", activo:false, primeraGestionId:LAST_YEAR });
+  batch.set(anterior, { ano:Number(LAST_YEAR) });
+  batch.set(anterior.collection("matriculas").doc("ant"), acta);
+  batch.set(gestion, { ano:Number(THIS_YEAR) });
+  batch.set(sistema, { versionModelo:2, gestionActivaId:THIS_YEAR });
+  for (const clave of ["inicial","preinicial","segundo_a"]) batch.set(gestion.collection("horarios").doc(clave), { clases:{} });
+  await batch.commit();
+  seleccionarColegio({ id, ...schoolInfo });
+  t.after(() => seleccionarColegio({ id:colegioId, ...schoolInfo }));
+  assert.equal((await getAdminCounts(clientes)).schedules, 2);
+  assert.equal((await gestion.collection("matriculas").get()).empty, true);
+  const original = (await ficha.get()).data();
+  const filas = [{ nombre:alumno.nombre, ci:alumno.ci }, { nombre:"NUEVO EJEMPLO", ci:"OTRO-01" }];
+  const carga = await importStudents(curso, filas, clientes);
+  assert.deepEqual(carga.map(a=>a.alumnoAntiguo), [true,false]);
+  assert.equal(carga[0].id,"ant");
+  assert.equal(carga[0].authUid,"cuenta-vigente");
+  assert.equal((await gestion.collection("matriculas").doc("ant").get()).data().alumnoAntiguo,true);
+  assert.equal((await escuela.collection("alumnos").doc(carga[1].id).get()).data().primeraGestionId, THIS_YEAR);
+  assert.deepEqual((await ficha.get()).data(), original);
+  assert.equal((await escuela.collection("usuarios").get()).size,2);
+  assert.deepEqual((await anterior.collection("matriculas").doc("ant").get()).data(), acta);
+  const antes = (await sistema.get()).data().revisionAlumnos;
+  const repetida = await importStudents(curso, filas, clientes);
+  assert.deepEqual(repetida.map(a=>a.alumnoAntiguo),[true,false]);
+  assert.equal((await sistema.get()).data().revisionAlumnos, antes);
+  assert.deepEqual((await listarAlumnosMatriculados(curso.id, {db:clientes})).map(a=>a.alumnoAntiguo),[true,false]);
+  await assert.rejects(importStudents({id:"tercero_a"}, filas, clientes), /otro curso/);
+  await assert.rejects(importStudents(curso,[{ nombre:"OTRA PERSONA", ci:"BAJA-01" }],clientes),/retirado/);
+  assert.deepEqual((await getAdminCounts(clientes)), { students:2, teachers:0, schedules:2 });
+  await denied(getDocFromServer(doc(clientes,"colegios",id,"gestiones",LAST_YEAR,"matriculas","ant")));
+});
+
+test("500 alumnos en el emulador: matrícula acotada, lotes completos y secuencia sin colisiones", async t => {
+  const id = "prueba-volumen";
+  const escuela = serverRoot.doc("colegios/" + id);
+  const gestion = escuela.collection("gestiones").doc(THIS_YEAR);
+  const sistema = escuela.collection("configuracion").doc("sistema");
+  const curso = { id:"cuarto_a" };
+  await escuela.set(schoolInfo);
+  await escuela.collection("usuarios").doc("admin-prueba").set({ rol:"admin", activo:true });
+  await sistema.set({ gestionActivaId:THIS_YEAR, versionModelo:2 });
+  await gestion.set({ ano:Number(THIS_YEAR) });
+  const datos = Array.from({length:500}, (_,i)=>({nombre:"EJEMPLO " + i,ci:"VOLUMEN-" + i}));
+  for (let j = 0; j < 500; j+=200) {
+    const altas = serverRoot.batch();
+    for (let i=j; i<Math.min(j+200,500); i++) {
+      const clave = "a-"+i;
+      altas.set(escuela.collection("alumnos").doc(clave), { ...datos[i], activo:true, primeraGestionId:THIS_YEAR });
+      altas.set(gestion.collection("matriculas").doc(clave), { alumnoId:clave, cursoId:i<50?curso.id:"sexto_a", estado:"activo", numeroAgregacion:i+1 });
+    }
+    await altas.commit();
+  }
+  seleccionarColegio({ id, ...schoolInfo });
+  t.after(() => seleccionarColegio({ id:colegioId, ...schoolInfo }));
+  const personas = collection(admin.firestore,"colegios",id,"alumnos");
+  const anual = coleccionGestion(admin.firestore,"matriculas");
+  const medir = async (operacion) => {
+    let documentos = 0, solicitudes = 0;
+    const inicio = performance.now();
+    await operacion(async q => {
+      const r = await getDocsFromServer(q);
+      documentos += r.size;
+      solicitudes++;
+      return r;
+    });
+    return { documentos, solicitudes, ms:Math.round(performance.now()-inicio) };
+  };
+  const completa = await medir(leer => Promise.all([leer(personas),leer(anual)]));
+  const consulta = async config => medir(async leer => {
+    const fichas = await buscarFichas(personas,[datos[0]],leer);
+    const resultado = await consultarMatriculas(anual,fichas,curso.id,THIS_YEAR,config,leer);
+    assert.equal(resultado.matriculas.get("a-0").numeroAgregacion,1);
+  });
+  const primera = await consulta((await sistema.get()).data());
+  const nuevas = Array.from({length:200},(_,i)=>({nombre:"NUEVO " + i,ci:"ALTA-" + i}));
+  const altas = await importStudents(curso,nuevas,admin.firestore);
+  assert.equal(altas.length,200);
+  assert.equal(altas.at(-1).numeroAgregacion,250);
+  const siguientes = await consulta((await sistema.get()).data());
+  assert.equal(completa.documentos,1000);
+  assert.equal(primera.documentos,51);
+  assert.equal(siguientes.documentos,2);
+  t.diagnostic("Lecturas de fichas y matrículas en emulador " + JSON.stringify({completa,primera,siguientes}));
+  const simultaneas = await Promise.all(["A","B"].map(letra => importStudents(curso,
+    [{nombre:"CONCURRENTE "+letra,ci:"DOBLE-"+letra}],admin.firestore)));
+  assert.deepEqual(simultaneas.map(([a])=>a.numeroAgregacion).sort(),[251,252]);
+  const control = await sistema.get();
+  await sistema.update({revisionAlumnos:control.data().revisionAlumnos+1});
+  await gestion.collection("matriculas").doc("preexistente").set({alumnoId:"preexistente",estado:"retirado",cursoId:curso.id,numeroAgregacion:260});
+  const [siguiente] = await importStudents(curso,[{nombre:"SIGUIENTE PERSONA",ci:"FINAL-1"}],admin.firestore);
+  assert.equal(siguiente.numeroAgregacion,261);
 });

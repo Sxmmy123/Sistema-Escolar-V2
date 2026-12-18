@@ -4,7 +4,6 @@ import { icon } from "../../ui/dom.js";
 import {
   SUBJECTS,
   direccion,
-  listDirectorAttendanceByTrimester,
   subjectName
 } from "../../services/directorData.js";
 import { PRIMARY_COURSES as COURSES } from "../../data/catalog.js";
@@ -436,7 +435,7 @@ async function ensureAttendanceForTrimester(trimesterId) {
   const data = notesData;
   if (!data) return [];
   if (Object.prototype.hasOwnProperty.call(data.attendanceByTrimester, trimesterId)) return data.attendanceByTrimester[trimesterId];
-  const pending = data.attendancePromises[trimesterId] || listDirectorAttendanceByTrimester(trimesterId);
+  const pending = data.attendancePromises[trimesterId] || direccion.asistenciaTrimestre(trimesterId);
   data.attendancePromises[trimesterId] = pending;
   let records;
   try {

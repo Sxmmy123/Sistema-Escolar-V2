@@ -1,3 +1,4 @@
+import { colegioActual } from "../escuela/contexto.js";
 import { coleccionGestion, documentoGestion, gestionActual } from "./rutasFirestore.js";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where } from "../firebase/scope.js";
 import { findCourse, findSubject, SUBJECTS } from "../data/catalog.js";
@@ -26,17 +27,23 @@ export async function getStudentContext(clients = defaultClients) {
   const { auth, firestore } = clients;
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error("No hay sesion de alumno autenticada.");
+  const colegio = colegioActual().id, gestionId = gestionActual();
   const profileSnap = await getDoc(doc(firestore, "usuarios", uid));
   if (!profileSnap.exists()) throw new Error("No se encontro el perfil del alumno.");
   const profile = profileSnap.data();
   const studentId = studentIdFromProfile(profile);
-  const studentSnap = await getDoc(doc(firestore, "alumnos", studentId));
+  verifyStudentSession(clients, uid);
+  if (colegioActual().id !== colegio || gestionActual() !== gestionId) throw new Error("Cambió el colegio o la gestión. Vuelve a ingresar.");
+  const [studentSnap, matricula] = await Promise.all([
+    getDoc(doc(firestore, "alumnos", studentId)),
+    getDoc(documentoGestion(firestore, "matriculas", studentId, gestionId))
+  ]);
+  if (colegioActual().id !== colegio || gestionActual() !== gestionId) throw new Error("Cambió el colegio o la gestión. Vuelve a ingresar.");
   if (!studentSnap.exists() || studentSnap.data().activo === false) throw new Error("El alumno no esta habilitado.");
-  const matricula = await getDoc(documentoGestion(firestore, "matriculas", studentId));
   if (!matricula.exists() || matricula.data().estado !== "activo") throw new Error("El alumno no tiene matricula activa en esta gestion.");
   verifyStudentSession(clients, uid);
   const student = alumnoConMatricula(studentSnap.id, studentSnap.data(), matricula.data());
-  return { uid, profile, student, gestionId: gestionActual(), course: findCourse(student.cursoId) };
+  return { uid, profile, student, gestionId, course: findCourse(student.cursoId) };
 }
 
 export function buildBulletin({ student, activities, grades, attendance, trimesterId }) {

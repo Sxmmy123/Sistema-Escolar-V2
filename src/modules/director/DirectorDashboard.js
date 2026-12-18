@@ -10,7 +10,7 @@ import {
   listDirectorRecentAttendanceDays,
   listDirectorAudit,
   listDirectorSchedules,
-  listDirectorTeachers
+  countDirectorTeachers
 } from "../../services/directorData.js";
 import { DirectorShell, directorCard, directorStat } from "./DirectorShell.js";
 import { escapeDirectorHtml, refreshDirectorIcons } from "./DirectorUtils.js";
@@ -218,9 +218,9 @@ function studentRiskRows(courseSummaries) {
 
 async function buildDashboardSnapshot(force) {
   const calendarDays = lastSevenDays();
-  const [summary, teachers, attendanceRows, auditRows, schedules] = await Promise.all([
+  const [summary, teachersCount, attendanceRows, auditRows, schedules] = await Promise.all([
     direccion.resumen(preferenciasSesion.getItem("directorNotasTrimestre") || "", force),
-    listDirectorTeachers(),
+    countDirectorTeachers(),
     listDirectorRecentAttendanceDays(),
     listDirectorAudit(8),
     listDirectorSchedules()
@@ -281,7 +281,7 @@ async function buildDashboardSnapshot(force) {
     updatedAt: Date.now(),
     trimestreId,
     studentsCount: students.length,
-    teachersCount: teachers.length,
+    teachersCount,
     todayCount: todayRows.length,
     todayPercent,
     todayTotals,

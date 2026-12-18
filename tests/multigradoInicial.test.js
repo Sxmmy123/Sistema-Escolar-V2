@@ -139,7 +139,13 @@ function scheduleService(initial = {}) {
     gestionActual: () => "2026", serverTimestamp: () => "server-time",
     documentoGestion: (_, name, id, year = "2026") => ({ name, id, year }),
     coleccionGestion: (_, name) => name, collection: (_, name) => name,
-    query: (source) => source, where: () => ({}), getCountFromServer: async () => ({ data: () => ({ count: 0 }) }),
+    documentId: () => "__name__", query: (source, filtro) => ({ source, filtro }), where: (campo, op, valores) => ({ campo, op, valores }),
+    getCountFromServer: async ({ source, filtro }) => {
+      if (source !== "horarios") return { data: () => ({ count: 0 }) };
+      assert.equal(filtro.campo, "__name__");
+      assert.equal(filtro.op, "in");
+      return { data: () => ({ count: filtro.valores.filter(id => store.has(id)).length }) };
+    },
     getDoc: async (ref) => { reads.push(ref); return snapshot(ref.id); },
     getDocs: async () => ({ docs: [...store.keys()].map(snapshot) }),
     setDoc: async (ref, data, options) => save(ref, data, options),

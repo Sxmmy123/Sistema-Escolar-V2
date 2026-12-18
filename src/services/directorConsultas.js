@@ -10,7 +10,7 @@ export function elegirTrimestreDireccion(conteos, preferido = "") {
 
 // Caché exclusivamente en memoria. Las pantallas y la campana se montan
 // simultáneamente y comparten peticiones si coinciden ámbito y trimestre.
-export function crearConsultasDireccion({ ambito, contar, alumnos, actividades, notas, asistencia }) {
+export function crearConsultasDireccion({ ambito, contar, alumnos, actividades, notas, asistencia, hoy, recientes }) {
   const cache = new QueryClient({
     defaultOptions: { queries: {
       retry: false, networkMode: "always", staleTime: 60_000,
@@ -36,6 +36,10 @@ export function crearConsultasDireccion({ ambito, contar, alumnos, actividades, 
       return valor;
     };
   }
+  function leerAsistencia(leer, id) {
+    if (!trimestres.includes(id)) throw new Error("Elige un trimestre válido.");
+    return leer(["asistencia", id], () => asistencia(id));
+  }
   async function trimestre(leer, preferido, curso = "") {
     if (!curso && trimestres.includes(preferido)) return preferido;
     const conteos = await leer(["conteos", curso], async () => Object.fromEntries(
@@ -47,6 +51,24 @@ export function crearConsultasDireccion({ ambito, contar, alumnos, actividades, 
     limpiar() { cache.clear(); },
     async estudiantes(forzar = false) {
       return sesion(forzar)(["alumnos"], alumnos);
+    },
+    async asistenciaInicial(preferido = "") {
+      const leer = sesion(false);
+      let trimesterId = preferido;
+      if (!trimestres.includes(trimesterId)) {
+        // Solo al entrar sin trimestre conocido necesitamos averiguarlo.
+        const [actuales, ultimos] = await Promise.all([hoy(), recientes(1)]);
+        const totales = { t1: 0, t2: 0, t3: 0 };
+        for (const registro of actuales) {
+          const id = registro.trimestreId || "t1";
+          if (trimestres.includes(id)) totales[id]++;
+        }
+        trimesterId = actuales.length ? elegirTrimestreDireccion(totales) : ultimos[0]?.trimestreId || "t2";
+      }
+      return { trimesterId, records: await leerAsistencia(leer, trimesterId) };
+    },
+    async asistenciaTrimestre(id, forzar = false) {
+      return leerAsistencia(sesion(forzar), id);
     },
     async trimestreCurso(curso, preferido) {
       if (!curso) throw new Error("Falta el curso para el informe.");
@@ -60,7 +82,7 @@ export function crearConsultasDireccion({ ambito, contar, alumnos, actividades, 
           const [activities, grades, attendance] = await Promise.all([
             leer(["actividades", trimesterId], () => actividades(trimesterId)),
             leer(["notas", trimesterId], () => notas(trimesterId)),
-            leer(["asistencia", trimesterId], () => asistencia(trimesterId))
+            leerAsistencia(leer, trimesterId)
           ]);
           return { trimesterId, activities, grades, attendance };
         })

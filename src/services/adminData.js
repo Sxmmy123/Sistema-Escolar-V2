@@ -1,7 +1,9 @@
 import {
   collection,
   doc,
+  documentId,
   getCountFromServer,
+  getDocFromServer,
   getDoc,
   getDocs,
   query,
@@ -15,6 +17,8 @@ import { auth, firestore } from "../firebase/client.js";
 import { COURSES, cursosConHorario, SUBJECTS, periodsForCourse, scheduleCourseId } from "../data/catalog.js";
 import { claveActividad } from "./identificadoresActividad.js";
 import { coleccionGestion, documentoGestion, gestionActual } from "./rutasFirestore.js";
+import { colegioId } from "../escuela/contexto.js";
+import { buscarFichas, consultarMatriculas, primeraGestion, esAlumnoAntiguo } from "./consultasMatricula.js";
 import { listarAlumnosMatriculados } from "./matriculas.js";
 import { validarFechaGestion } from "./registroEscolar.js";
 import { parseStudentsBulk } from "./parsearAlumnos.js";
@@ -63,64 +67,83 @@ export async function importStudents(course, rawText, db = firestore, opciones =
     if (identities.has(key)) throw new Error(`CI repetido en la carga: ${student.ci}.`);
     identities.add(key);
   }
+  // Fijar las tres rutas antes de la primera espera impide mezclar colegios al cambiar de sesión.
+  const colegio = colegioId(), uid = auth.currentUser?.uid;
   const controlRef = doc(db, "configuracion", "sistema");
-  const control = await getDoc(controlRef);
-  if (!control.exists() || control.data().versionModelo !== 2) throw new Error("Primero prepara la gestion desde el panel.");
-  const revision = Number(control.data().revisionAlumnos || 0);
-  const [registry, enrollments] = await Promise.all([
-    getDocs(collection(db, "alumnos")), getDocs(coleccionGestion(db, "matriculas", gestionId))
-  ]);
-  const existentes = registry.docs.map((item) => ({ id: item.id, ...item.data() }));
-  const matriculas = new Map(enrollments.docs.map((item) => [item.id, item.data()]));
-  let numero = Math.max(0, ...[...matriculas.values()].filter((item) => item.cursoId === course.id).map((item) => Number(item.numeroAgregacion || 0)));
-  const escrituras = [];
-  const resultado = [];
-  for (const student of students) {
-    const candidatos = existentes.filter((item) => student.ci ? item.ci === student.ci : item.nombre === student.nombre);
-    if (candidatos.length > 1) throw new Error(`Hay registros ambiguos para ${student.nombre}. Revisa el carnet.`);
-    const anterior = candidatos[0];
-    if (!anterior && student.ci && existentes.some((item) => item.nombre === student.nombre)) {
-      throw new Error(`${student.nombre} ya existe con otro carnet. Revisa su identidad antes de importar.`);
+  const registro = collection(db, "alumnos");
+  const anual = coleccionGestion(db, "matriculas", gestionId);
+  const comprobar = () => {
+    if (colegioId() !== colegio || uid !== auth.currentUser?.uid || gestionActual() !== gestionId) {
+      throw new Error("Cambió la sesión, el colegio o la gestión. Vuelve a abrir Alumnos.");
     }
-    if (anterior && anterior.nombre !== student.nombre) throw new Error(`El carnet ${student.ci} pertenece a ${anterior.nombre}. No se guardo la carga.`);
-    if (anterior?.activo === false) throw new Error(`${student.nombre} esta retirado. Reactivalo expresamente antes de matricularlo.`);
-    const id = anterior?.id || doc(collection(db, "alumnos")).id;
-    const matricula = matriculas.get(id);
-    if (matricula && matricula.cursoId !== course.id) throw new Error(`${student.nombre} ya esta matriculado en otro curso de esta gestion.`);
-    if (matricula && matricula.estado !== "activo") throw new Error(`${student.nombre} tiene una matricula retirada. Reactivala primero.`);
-    if (!anterior) escrituras.push({ ref: doc(db, "alumnos", id), data: {
-      nombre: student.nombre, ci: student.ci, ...(student.correo ? { correo: student.correo } : {}), ...(student.sexo ? { sexo: student.sexo } : {}),
-      activo: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
-    } });
-    const numeroAgregacion = matricula?.numeroAgregacion || ++numero;
-    escrituras.push({ ref: documentoGestion(db, "matriculas", id, gestionId), data: {
-      alumnoId: id, cursoId: course.id, numeroAgregacion, estado: "activo",
-      ...(!matricula ? { createdAt: serverTimestamp() } : {}), updatedAt: serverTimestamp()
-    } });
-    resultado.push({ ...anterior, ...student, id, numeroLista: numeroAgregacion, numeroAgregacion, activo: true });
-  }
-  try {
-    await runTransaction(db, async (transaction) => {
-      const actual = await transaction.get(controlRef);
-      if (Number(actual.data()?.revisionAlumnos || 0) !== revision) {
-        const error = new Error("Otra carga de alumnos termino mientras se preparaba esta carga.");
-        error.code = "importacion/concurrente";
-        throw error;
+  };
+  for (let intento = 0; ; intento++) {
+    comprobar();
+    // Leer la revisión antes de consultar identidades para detectar incluso una
+    // inscripción que termine mientras llegan los resultados de búsqueda.
+    const control = await getDocFromServer(controlRef);
+    const sistema = control.data();
+    if (sistema?.versionModelo !== 2 || sistema.gestionActivaId !== gestionId) {
+      throw new Error("Abre el colegio en la gestión actual antes de matricular.");
+    }
+    comprobar();
+    const revision = Number(sistema.revisionAlumnos || 0);
+    const fichas = await buscarFichas(registro, students);
+    comprobar();
+    const consulta = await consultarMatriculas(anual, fichas, course.id, gestionId, sistema);
+    let numero = consulta.numero;
+    const escrituras = [];
+    const resultado = students.map((student, index) => {
+      const anterior = fichas[index];
+      const ref = anterior ? doc(registro, anterior.id) : doc(registro);
+      const id = ref.id;
+      const matricula = consulta.matriculas.get(id);
+      if (matricula && matricula.cursoId !== course.id) throw new Error(`${student.nombre} ya esta matriculado en otro curso de esta gestion.`);
+      if (matricula && matricula.estado !== "activo") throw new Error(`${student.nombre} tiene una matricula retirada. Reactivala primero.`);
+      const alumnoAntiguo = esAlumnoAntiguo(anterior, matricula, gestionId);
+      if (!anterior) {
+        escrituras.push({ ref, data: {
+          nombre: student.nombre, ci: student.ci, ...(student.correo ? { correo: student.correo } : {}), ...(student.sexo ? { sexo: student.sexo } : {}),
+          primeraGestionId: gestionId, activo: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+        } });
+      } else if (!primeraGestion(anterior)) {
+        // Sin fecha comprobable, registrar la primera matrícula conocida sin inventar antigüedad.
+        escrituras.push({ ref, data: { primeraGestionId: gestionId } });
       }
-      for (const item of escrituras) transaction.set(item.ref, item.data, { merge: true });
-      transaction.update(controlRef, { revisionAlumnos: revision + 1, updatedAt: serverTimestamp() });
+      const numeroAgregacion = matricula?.numeroAgregacion || ++numero;
+      if (!matricula || !matricula.numeroAgregacion || matricula.alumnoAntiguo !== alumnoAntiguo) {
+        escrituras.push({ ref: doc(anual, id), data: {
+          alumnoId: id, cursoId: course.id, numeroAgregacion, estado: "activo", alumnoAntiguo,
+          ...(!matricula ? { createdAt: serverTimestamp() } : {}), updatedAt: serverTimestamp()
+        } });
+      }
+      return { ...anterior, ...student, id, numeroLista: numeroAgregacion, numeroAgregacion, activo: true, alumnoAntiguo };
     });
-  } catch (error) {
-    if (error.code === "importacion/concurrente" && (opciones.intento || 0) < 3) {
-      return importStudents(course, rawText, db, { gestionId, intento: (opciones.intento || 0) + 1 });
-    }
-    throw error;
+    comprobar();
+    // Toda alta o retirada incrementa la revisión. Si cambió durante las consultas,
+    // recalcular las coincidencias y los números antes de intentar escribir de nuevo.
+    const guardado = await runTransaction(db, async transaction => {
+      const actual = (await transaction.get(controlRef)).data();
+      comprobar();
+      if (actual?.gestionActivaId !== gestionId || actual.versionModelo !== 2) throw new Error("La gestión escolar cambió.");
+      if (Number(actual.revisionAlumnos || 0) !== revision) return false;
+      if (!escrituras.length) return true;
+      for (const item of escrituras) transaction.set(item.ref, item.data, { merge: true });
+      transaction.update(controlRef, {
+        revisionAlumnos: revision + 1,
+        numeracionMatriculas: { gestionId, revision: revision + 1, cursos: { ...consulta.cursos, [course.id]: numero } },
+        updatedAt: serverTimestamp()
+      });
+      return true;
+    });
+    comprobar();
+    if (guardado) return resultado;
+    if (intento >= 3) throw Object.assign(new Error("Otra carga de alumnos terminó al mismo tiempo. Vuelve a intentarlo."), { code: "importacion/concurrente" });
   }
-  return resultado;
 }
 
-export async function listStudents(courseId) {
-  return listarAlumnosMatriculados(courseId);
+export async function listStudents(courseId, opciones) {
+  return listarAlumnosMatriculados(courseId, opciones);
 }
 
 export async function getSchedule(courseId) {
@@ -230,6 +253,24 @@ export async function importSchedulesPayload(payload) {
   return shared.size;
 }
 
+// Importar un día o una actividad no requiere leer el resto del año.
+// Agrupar por fecha o actividad mantiene también los registros con ID antiguo.
+async function consultarCarga(clients, ref, campo, valores, filtros, vigente) {
+  const claves = [...new Set(valores)];
+  const encontrados = new Map();
+  for (let i = 0; i < claves.length; i += 120) {
+    if (!vigente()) throw new Error("La sesion, la gestion o la pantalla cambiaron.");
+    const consultas = [];
+    for (let j = i; j < Math.min(i + 120, claves.length); j += 30) {
+      consultas.push(clients.read(query(ref, ...filtros, where(campo, "in", claves.slice(j, j + 30)))));
+    }
+    for (const pagina of await Promise.all(consultas)) {
+      for (const registro of pagina.docs) encontrados.set(registro.id, registro);
+    }
+  }
+  return [...encontrados.values()];
+}
+
 export async function importHistoricalAttendance({ course, rows, trimestreId, onProgress, isCurrent = () => true }, clients = { auth, firestore, read: getDocs, transact: runTransaction }) {
   if (!course?.id) throw new Error("Selecciona un curso valido.");
   if (!Array.isArray(rows) || !rows.length) throw new Error("No hay asistencias para guardar.");
@@ -238,11 +279,13 @@ export async function importHistoricalAttendance({ course, rows, trimestreId, on
   rows.forEach((row) => validarFechaGestion(row.fecha, year));
   if (!uid) throw new Error("Ingresa como administrador para importar.");
   const current = () => clients.auth.currentUser?.uid === uid && gestionActual() === year && isCurrent();
-  const source = await clients.read(query(coleccionGestion(clients.firestore, "asistencias", year), where("cursoId", "==", course.id)));
-  const existing = new Map(source.docs.map((item) => [`asistencias/${item.id}`, item.data()]));
+  const dias = rows.map(row => row.fecha);
+  const registros = await consultarCarga(clients, coleccionGestion(clients.firestore, "asistencias", year),
+    "fecha", dias, [where("cursoId", "==", course.id)], current);
+  const existing = new Map(registros.map((item) => [`asistencias/${item.id}`, item.data()]));
   const requestedAttendance = new Set(rows.map((row) => JSON.stringify([row.fecha, row.student?.id])));
   const attendanceIds = new Map();
-  for (const item of source.docs) {
+  for (const item of registros) {
     const data = item.data(), key = JSON.stringify([data.fecha, data.alumnoId]);
     if (!requestedAttendance.has(key)) continue;
     if (attendanceIds.has(key)) throw new Error("Hay asistencias duplicadas para un alumno y dia. Revisalas antes de importar.");
@@ -284,8 +327,11 @@ export async function importHistoricalGrades({ course, materiaId, rows, activiti
   const current = () => clients.auth.currentUser?.uid === uid && gestionActual() === year && isCurrent();
   const subject = SUBJECTS.find((item) => item.id === materiaId);
   if (!subject) throw new Error("Selecciona una materia valida.");
-  const [existingSnapshot, gradesSnapshot] = await Promise.all(["actividades", "calificaciones"].map((name) => clients.read(query(coleccionGestion(clients.firestore, name, year), where("cursoId", "==", course.id), where("trimestreId", "==", trimestreId)))));
-  const existing = new Map([...existingSnapshot.docs.map((item) => [`actividades/${item.id}`, item.data()]), ...gradesSnapshot.docs.map((item) => [`calificaciones/${item.id}`, item.data()])]);
+  const actividadesRef = coleccionGestion(clients.firestore, "actividades", year);
+  const notasRef = coleccionGestion(clients.firestore, "calificaciones", year);
+  const existingSnapshot = await clients.read(query(actividadesRef, where("cursoId", "==", course.id),
+    where("trimestreId", "==", trimestreId), where("materiaId", "==", materiaId)));
+  const existing = new Map(existingSnapshot.docs.map((item) => [`actividades/${item.id}`, item.data()]));
   const existingIds = new Map();
   const requestedActivities = new Set(activities.map((activity) => claveActividad({ ...activity, cursoId: course.id, materiaId, trimestreId })));
   for (const item of existingSnapshot.docs) {
@@ -323,7 +369,9 @@ export async function importHistoricalGrades({ course, materiaId, rows, activiti
   const requestedIds = new Set([...activityMap.values()].map((activity) => activity.id));
   const requestedStudents = new Set(rows.map((row) => row.student?.id));
   const gradeIds = new Map();
-  for (const item of gradesSnapshot.docs) {
+  const notas = await consultarCarga(clients, notasRef, "actividadId", requestedIds, [], current);
+  for (const item of notas) {
+    existing.set(`calificaciones/${item.id}`, item.data());
     const data = item.data();
     if (!requestedIds.has(data.actividadId) || !requestedStudents.has(data.alumnoId)) continue;
     const key = JSON.stringify([data.actividadId, data.alumnoId]);
@@ -370,20 +418,23 @@ export async function saveTeacherAssignments(teacherUid, assignments) {
     updatedAt: serverTimestamp()
   }, { merge: true });
 }
-export async function getAdminCounts() {
-  const [students, teachers, directors, schedules] = await Promise.all([
-    getCountFromServer(query(coleccionGestion(firestore, "matriculas"), where("estado", "==", "activo"))),
-    getCountFromServer(query(collection(firestore, "usuarios"), where("rol", "==", "docente"), where("activo", "==", true))),
-    getCountFromServer(query(collection(firestore, "usuarios"), where("rol", "==", "director"), where("activo", "==", true))),
-    getAllSchedules()
+async function contarHorarios(db) {
+  const ref = coleccionGestion(db, "horarios");
+  const ids = cursosConHorario().map(curso => curso.id);
+  const contar = async claves => (await getCountFromServer(query(ref, where(documentId(), "in", claves)))).data().count;
+  if (ids.includes("inicial")) return contar(ids);
+  // En multigrado puede existir un horario anterior en Inicial y otro compartido.
+  const [primaria, inicial] = await Promise.all([
+    contar(ids.filter(id => id !== "preinicial")), contar(["preinicial", "inicial"])
   ]);
-
-  return {
-    students: students.data().count,
-    teachers: teachers.data().count,
-    directors: directors.data().count,
-    schedules: cursosConHorario().filter((course) => schedules[course.id]).length
-  };
+  return primaria + Math.min(inicial, 1);
 }
 
-
+export async function getAdminCounts(db = firestore) {
+  const [students, teachers, schedules] = await Promise.all([
+    getCountFromServer(query(coleccionGestion(db, "matriculas"), where("estado", "==", "activo"))),
+    getCountFromServer(query(collection(db, "usuarios"), where("rol", "==", "docente"), where("activo", "==", true))),
+    contarHorarios(db)
+  ]);
+  return { students: students.data().count, teachers: teachers.data().count, schedules };
+}

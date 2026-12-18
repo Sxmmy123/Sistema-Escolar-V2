@@ -12,6 +12,7 @@ export async function muestraMatricula(html) {
       import { seleccionarColegio } from "./escuela/contexto";
       seleccionarColegio({id:"prueba", nombre:"Colegio de prueba", color:"#6941b9"});
       window.matriculas = [];
+      window.lecturasDelCurso = 0;
       window.cuentas = [];
       document.getElementById("app").innerHTML = '<main style="max-width:980px;margin:auto;padding:12px">' + AlumnosAdminPanel() + '</main>';
       bindAlumnosAdmin();
@@ -22,11 +23,14 @@ export async function muestraMatricula(html) {
     [ruta("modules/admin/RestablecerClaveAlumno.js"), "export const openStudentPasswordReset=()=>{};"],
     [ruta("services/adminData.js"), `
       export async function importStudents(curso, filas) {
-        const alumnos = filas.map(a=>({...a,cursoId:curso.id,activo:true,id:a.ci,authUid:a.ci==="104"?"previo":""}));
+        const alumnos = filas.map(a=>({...a,cursoId:curso.id,activo:true,id:a.ci,alumnoAntiguo:["101","104"].includes(a.ci),authUid:a.ci==="104"?"previo":""}));
         window.matriculas.push(...alumnos);
         return alumnos;
       }
-      export const listStudents = async id => window.matriculas.filter(a=>a.cursoId===id);
+      export async function listStudents(id) {
+        window.lecturasDelCurso++;
+        return window.matriculas.filter(a=>a.cursoId===id);
+      }
     `],
     [ruta("services/studentAccess.js"), `
       export const setStudentAccessActive=()=>{};
@@ -74,6 +78,15 @@ export async function probarMatricula(page,base,captura) {
   await page.locator('[data-sheet-row][data-saved="true"]').first().waitFor();
   assert.equal(await accesos.count(),0);
   assert.deepEqual(await cuentas(),[]);
+  await page.locator("[data-students-course]:enabled").waitFor();
+  assert.equal(await page.evaluate(()=>window.lecturasDelCurso),0);
+  assert.match(await page.locator("[data-students-page-status]").innerText(), /1 alumno antiguo\./);
+  await page.locator("[data-students-sheet-rows]").getByText("Alumno antiguo",{exact:true}).waitFor();
+  await page.locator('[data-students-view="list"]').click();
+  const lista = page.locator("[data-students-list-rows]");
+  await lista.getByText("Alumno antiguo",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.lecturasDelCurso),1);
+  await page.locator('[data-students-view="register"]').click();
   // Fila guardada antes, dos nuevas y una con cuenta previa.
   await page.locator('[data-sheet-cell="nombre"]:not([readonly])').first().evaluate(input=>{
     const clipboardData = new DataTransfer();
@@ -104,6 +117,11 @@ export async function probarMatricula(page,base,captura) {
   await accesos.locator("[data-access-confirm]").click();
   await accesos.waitFor({state:"detached"});
   await page.locator('[data-students-view="list"]').click();
+  assert.equal(await lista.locator(".students-returning").count(),2);
+  for (const nombre of ["Estudiante Uno","Estudiante Cuatro"]) {
+    await lista.locator("tr").filter({hasText:nombre}).getByText("Alumno antiguo",{exact:true}).waitFor();
+  }
+  await captura("alumnos-antiguos");
   await page.locator("[data-students-complete]").click();
   await accesos.locator("[data-access-check]").first().waitFor();
   assert.equal(await accesos.locator("[data-access-check]:checked").count(),0);

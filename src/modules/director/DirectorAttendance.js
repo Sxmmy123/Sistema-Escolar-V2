@@ -1,3 +1,4 @@
+import { alLimpiarCachePrivada, revisionCachePrivada } from "../../services/cachePrivada.js";
 import { preferenciasSesion } from "../../services/preferenciasUI.js";
 import { icon } from "../../ui/dom.js";
 import { normalizarEstadoAsistencia as normalizeAttendanceState } from "../../services/calculoAcademico.js";
@@ -7,10 +8,8 @@ import {
   attendanceTotals,
   getDirectorAttendanceSettings,
   getDirectorStudentAttendanceWarning,
-  listDirectorAttendance,
-  listDirectorAttendanceByTrimester,
-  listDirectorRecentAttendance,
-  listDirectorStudents,
+  direccion,
+  resumenAsistenciaAlumno,
   saveDirectorAttendanceSettings,
   sendStudentAttendanceWarning
 } from "../../services/directorData.js";
@@ -30,12 +29,19 @@ const attendanceState = {
   trimesterId: TRIMESTERS.some((item) => item.id === rememberedTrimester) ? rememberedTrimester : "",
   courseId: preferenciasSesion.getItem("directorAsistenciaCurso") || "",
   students: [],
-  todayRecords: [],
   recordsByTrimester: new Map(),
   limiteFaltas: 4,
   notice: ""
 };
 let studentModalRequest = 0;
+alLimpiarCachePrivada(() => {
+  studentModalRequest++;
+  attendanceState.recordsByTrimester.clear();
+  Object.assign(attendanceState, {
+    initialized: false, loading: false, trimesterId: "", courseId: "",
+    students: [], limiteFaltas: 4, notice: ""
+  });
+});
 
 function consumeRequestedStudent() {
   const studentId = preferenciasSesion.getItem("directorAsistenciaEstudiante") || "";
@@ -63,12 +69,6 @@ function currentRecords() {
   return attendanceState.recordsByTrimester.get(attendanceState.trimesterId) || [];
 }
 
-function recordsForStudent(studentId, records = currentRecords()) {
-  return records
-    .filter((item) => item.alumnoId === studentId)
-    .sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
-}
-
 function courseById(courseId = "") {
   return COURSES.find((item) => item.id === courseId) || { id: courseId, nombre: courseId || "Sin curso", corto: courseId || "-" };
 }
@@ -78,16 +78,7 @@ function uniqueDates(records = []) {
 }
 
 function studentSummary(student, records = currentRecords()) {
-  const studentRecords = recordsForStudent(student.id, records);
-  const normalized = studentRecords.map((item) => ({ ...item, estado: normalizeAttendanceState(item.estado) }));
-  const totals = attendanceTotals(normalized);
-  return {
-    student,
-    records: studentRecords,
-    totals,
-    percent: attendancePercent(normalized),
-    lastAbsence: [...studentRecords].reverse().find((item) => normalizeAttendanceState(item.estado) === "falta")?.fecha || ""
-  };
+  return resumenAsistenciaAlumno(student, records);
 }
 
 function visibleStudents() {
@@ -155,8 +146,7 @@ function courseOverviewRows() {
   const records = currentRecords();
   return COURSES.map((course) => {
     const courseRecords = records.filter((item) => item.cursoId === course.id);
-    const normalized = courseRecords.map((item) => ({ ...item, estado: normalizeAttendanceState(item.estado) }));
-    const totals = attendanceTotals(normalized);
+    const totals = attendanceTotals(courseRecords);
     const students = attendanceState.students.filter((student) => student.cursoId === course.id);
     const alerts = students.filter((student) => (studentSummary(student, records).totals.falta || 0) > attendanceState.limiteFaltas).length;
     return `
@@ -173,7 +163,7 @@ function courseOverviewRows() {
         <td class="px-2 py-2.5 text-center text-blue-700">${totals.permiso || 0}</td>
         <td class="px-2 py-2.5 text-center font-semibold text-red-600">${totals.falta || 0}</td>
         <td class="min-w-32 px-3 py-2.5">${compactDistribution(totals, courseRecords.length)}</td>
-        <td class="px-2 py-2.5 text-center font-semibold text-slate-900">${attendancePercent(normalized)}%</td>
+        <td class="px-2 py-2.5 text-center font-semibold text-slate-900">${attendancePercent(courseRecords)}%</td>
         <td class="px-3 py-2.5 text-right"><span class="inline-flex min-w-7 justify-center rounded-md px-2 py-1 text-[11px] font-semibold ${alerts ? "bg-red-50 text-red-600" : "bg-positive-50 text-positive-700"}">${alerts}</span></td>
       </tr>
     `;
@@ -204,14 +194,13 @@ function courseOverviewMobile() {
   const records = currentRecords();
   return COURSES.map((course) => {
     const courseRecords = records.filter((item) => item.cursoId === course.id);
-    const normalized = courseRecords.map((item) => ({ ...item, estado: normalizeAttendanceState(item.estado) }));
-    const totals = attendanceTotals(normalized);
+    const totals = attendanceTotals(courseRecords);
     const students = attendanceState.students.filter((student) => student.cursoId === course.id);
     const alerts = students.filter((student) => (studentSummary(student, records).totals.falta || 0) > attendanceState.limiteFaltas).length;
     return `
       <button type="button" data-director-attendance-course="${escapeDirectorHtml(course.id)}" class="flex w-full items-center gap-3 border-b border-slate-100 px-3 py-3 text-left last:border-0">
         <span class="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-green-50 text-school-green">${icon("school", "h-4 w-4")}</span>
-        <span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold text-slate-900">${escapeDirectorHtml(course.nombre)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${uniqueDates(courseRecords)} dias · ${attendancePercent(normalized)}% asistencia</span></span>
+        <span class="min-w-0 flex-1"><span class="block truncate text-xs font-semibold text-slate-900">${escapeDirectorHtml(course.nombre)}</span><span class="mt-0.5 block text-[10px] text-slate-500">${uniqueDates(courseRecords)} dias · ${attendancePercent(courseRecords)}% asistencia</span></span>
         <span class="text-[10px] text-slate-500"><b class="text-red-600">${totals.falta || 0} F</b>${alerts ? ` · <b class="text-red-600">${alerts} alerta(s)</b>` : ""}</span>
         ${icon("chevron-right", "h-4 w-4 shrink-0 text-slate-400")}
       </button>
@@ -365,8 +354,7 @@ function renderAttendance() {
   const root = document.querySelector("[data-director-attendance-root]");
   if (!root) return;
   const records = visibleRecords();
-  const normalized = records.map((item) => ({ ...item, estado: normalizeAttendanceState(item.estado) }));
-  const totals = attendanceTotals(normalized);
+  const totals = attendanceTotals(records);
   const alerts = alertSummaries();
   const selectedCourse = attendanceState.courseId ? courseById(attendanceState.courseId) : null;
   root.innerHTML = `
@@ -375,7 +363,7 @@ function renderAttendance() {
       ${attendanceState.notice ? `<p class="border-b border-slate-100 px-4 py-2 text-xs font-medium ${attendanceState.notice.startsWith("Error") ? "bg-red-50 text-red-700" : "bg-positive-50 text-positive-700"}">${escapeDirectorHtml(attendanceState.notice)}</p>` : ""}
       <div class="flex gap-2 overflow-x-auto p-3 sm:p-4">${courseTabs()}</div>
     </section>
-    <section class="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">${directorStat("Asistencia", `${attendancePercent(normalized)}%`, `${uniqueDates(records)} dias registrados`, "badge-check", "bg-school-green text-white")}${directorStat("Faltas", totals.falta || 0, currentTrimester().label, "user-x", "bg-red-500 text-white")}${directorStat("En alerta", alerts.length, `Mas de ${attendanceState.limiteFaltas} faltas`, "triangle-alert", "bg-school-gold text-slate-900")}${directorStat("Alumnos", visibleStudents().length, selectedCourse?.nombre || "Todos los cursos", "users", "bg-slate-800 text-white")}</section>
+    <section class="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">${directorStat("Asistencia", `${attendancePercent(records)}%`, `${uniqueDates(records)} dias registrados`, "badge-check", "bg-school-green text-white")}${directorStat("Faltas", totals.falta || 0, currentTrimester().label, "user-x", "bg-red-500 text-white")}${directorStat("En alerta", alerts.length, `Mas de ${attendanceState.limiteFaltas} faltas`, "triangle-alert", "bg-school-gold text-slate-900")}${directorStat("Alumnos", visibleStudents().length, selectedCourse?.nombre || "Todos los cursos", "users", "bg-slate-800 text-white")}</section>
     <section class="mt-3 grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_340px]"><article class="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"><header class="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-3 sm:px-4"><div><h2 class="text-sm font-semibold text-slate-950">${selectedCourse ? `Alumnos de ${escapeDirectorHtml(selectedCourse.nombre)}` : "Resumen por curso"}</h2><p class="mt-0.5 text-[11px] text-slate-500">Ordenado para identificar primero las inasistencias.</p></div><div class="flex gap-1.5 text-[10px]"><span class="rounded-md bg-positive-50 px-2 py-1 text-positive-700">P</span><span class="rounded-md bg-amber-50 px-2 py-1 text-amber-700">A</span><span class="rounded-md bg-blue-50 px-2 py-1 text-blue-700">L</span><span class="rounded-md bg-red-50 px-2 py-1 text-red-700">F</span></div></header>${overviewPanel()}</article><article class="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"><header class="border-b border-slate-100 px-3 py-3 sm:px-4"><div class="flex items-center justify-between gap-3"><div><h2 class="text-sm font-semibold text-slate-950">Top de inasistencias</h2><p class="mt-0.5 text-[11px] text-slate-500">Alumnos que superan ${attendanceState.limiteFaltas} faltas.</p></div><span class="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-red-600">${alerts.length}</span></div></header>${alertsPanel()}</article></section>
   `;
   bindRenderedAttendance();
@@ -486,6 +474,8 @@ function renderStudentModal(studentId, warningState = {}) {
 function bindRenderedAttendance() {
   const root = document.querySelector("[data-director-attendance-root]");
   if (!root) return;
+  const revision = revisionCachePrivada();
+  const vigente = () => revision === revisionCachePrivada() && root.isConnected;
   root.querySelectorAll("[data-director-attendance-course]").forEach((button) => button.addEventListener("click", () => { attendanceState.courseId = button.dataset.directorAttendanceCourse || ""; preferenciasSesion.setItem("directorAsistenciaCurso", attendanceState.courseId); renderAttendance(); }));
   root.querySelectorAll("[data-director-attendance-trimester]").forEach((button) => button.addEventListener("click", async () => {
     const trimesterId = button.dataset.directorAttendanceTrimester;
@@ -496,8 +486,15 @@ function bindRenderedAttendance() {
     if (!attendanceState.recordsByTrimester.has(trimesterId)) {
       button.disabled = true;
       button.textContent = "...";
-      try { attendanceState.recordsByTrimester.set(trimesterId, await listDirectorAttendanceByTrimester(trimesterId)); }
-      catch (error) { attendanceState.notice = `Error al cargar ${currentTrimester().label}: ${error.message}`; }
+      try {
+        const records = await direccion.asistenciaTrimestre(trimesterId);
+        if (!vigente()) return;
+        attendanceState.recordsByTrimester.set(trimesterId, records);
+      } catch (error) {
+        if (!vigente() || trimesterId !== attendanceState.trimesterId) return;
+        attendanceState.notice = `Error al cargar ${currentTrimester().label}: ${error.message}`;
+      }
+      if (trimesterId !== attendanceState.trimesterId) return;
     }
     renderAttendance();
   }));
@@ -522,13 +519,20 @@ function bindRenderedAttendance() {
     button.disabled = true;
     button.innerHTML = `${icon("loader-circle", "h-4 w-4 animate-spin")} Actualizando`;
     try {
-      const [students, todayRecords, records, settings] = await Promise.all([listDirectorStudents(), listDirectorAttendance(), listDirectorAttendanceByTrimester(attendanceState.trimesterId), getDirectorAttendanceSettings()]);
-      attendanceState.students = students;
-      attendanceState.todayRecords = todayRecords;
-      attendanceState.recordsByTrimester.set(attendanceState.trimesterId, records);
+      const id = attendanceState.trimesterId;
+      const [students, records, settings] = await Promise.all([
+        direccion.estudiantes(true), direccion.asistenciaTrimestre(id, true), getDirectorAttendanceSettings()
+      ]);
+      if (!vigente() || id !== attendanceState.trimesterId) return;
+      // El modal modifica la advertencia local, nunca el listado compartido.
+      attendanceState.students = students.map((student) => ({ ...student }));
+      attendanceState.recordsByTrimester.set(id, records);
       attendanceState.limiteFaltas = settings.limiteFaltas;
       attendanceState.notice = "Asistencia actualizada desde Firebase.";
-    } catch (error) { attendanceState.notice = `Error al actualizar: ${error.message}`; }
+    } catch (error) {
+      if (!vigente()) return;
+      attendanceState.notice = `Error al actualizar: ${error.message}`;
+    }
     renderAttendance();
   });
 }
@@ -541,11 +545,16 @@ export function DirectorAttendance() {
 export async function bindDirectorAttendance(route) {
   if (route !== "/director/asistencia" && route !== "/director/asistencias") return;
   const requestedStudentId = consumeRequestedStudent();
+  const revision = revisionCachePrivada();
   if (attendanceState.initialized) {
     if (!attendanceState.recordsByTrimester.has(attendanceState.trimesterId)) {
       try {
-        attendanceState.recordsByTrimester.set(attendanceState.trimesterId, await listDirectorAttendanceByTrimester(attendanceState.trimesterId));
+        const id = attendanceState.trimesterId;
+        const records = await direccion.asistenciaTrimestre(id);
+        if (revision !== revisionCachePrivada()) return;
+        attendanceState.recordsByTrimester.set(id, records);
       } catch (error) {
+        if (revision !== revisionCachePrivada()) return;
         attendanceState.notice = `Error al cargar ${currentTrimester().label}: ${error.message}`;
       }
     }
@@ -556,24 +565,21 @@ export async function bindDirectorAttendance(route) {
   if (attendanceState.loading) return;
   attendanceState.loading = true;
   try {
-    const [students, todayRecords, recentRecords, settings] = await Promise.all([listDirectorStudents(), listDirectorAttendance(), listDirectorRecentAttendance(1), getDirectorAttendanceSettings()]);
-    attendanceState.students = students;
-    attendanceState.todayRecords = todayRecords;
+    const [students, { trimesterId, records }, settings] = await Promise.all([
+      direccion.estudiantes(), direccion.asistenciaInicial(attendanceState.trimesterId), getDirectorAttendanceSettings()
+    ]);
+    if (revision !== revisionCachePrivada()) return;
+    attendanceState.students = students.map((student) => ({ ...student }));
     attendanceState.limiteFaltas = settings.limiteFaltas;
-    if (!attendanceState.trimesterId) {
-      const termsToday = todayRecords.reduce((acc, item) => { const key = item.trimestreId || "t1"; acc[key] = (acc[key] || 0) + 1; return acc; }, {});
-      const todayTrimester = todayRecords.length
-        ? TRIMESTERS.map((item) => item.id).sort((a, b) => (termsToday[b] || 0) - (termsToday[a] || 0))[0]
-        : "";
-      attendanceState.trimesterId = todayTrimester || recentRecords[0]?.trimestreId || "t2";
-    }
-    attendanceState.recordsByTrimester.set(attendanceState.trimesterId, await listDirectorAttendanceByTrimester(attendanceState.trimesterId));
+    attendanceState.trimesterId = trimesterId;
+    attendanceState.recordsByTrimester.set(trimesterId, records);
     if (attendanceState.courseId && !COURSES.some((item) => item.id === attendanceState.courseId)) attendanceState.courseId = "";
     attendanceState.initialized = true;
     renderAttendance();
     if (requestedStudentId) showStudentModal(requestedStudentId);
   } catch (error) {
+    if (revision !== revisionCachePrivada()) return;
     const root = document.querySelector("[data-director-attendance-root]");
     if (root) root.innerHTML = `<div class="rounded-lg border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-700">No se pudo cargar la asistencia: ${escapeDirectorHtml(error.message)}</div>`;
-  } finally { attendanceState.loading = false; }
+  } finally { if (revision === revisionCachePrivada()) attendanceState.loading = false; }
 }

@@ -51,7 +51,9 @@ export const direccion = crearConsultasDireccion({
   alumnos: () => listDirectorStudents(),
   actividades: listDirectorAllActivities,
   notas: listDirectorGrades,
-  asistencia: listDirectorAttendanceByTrimester
+  asistencia: listDirectorAttendanceByTrimester,
+  hoy: listDirectorAttendance,
+  recientes: listDirectorRecentAttendance
 });
 alLimpiarCachePrivada(direccion.limpiar);
 
@@ -83,9 +85,18 @@ export async function getDirectorStudentAttendanceWarning(studentId, trimestreId
   return warnings.length ? { id: warnings[0].id, ...warnings[0].data() } : null;
 }
 
+function docentesActivos(db) {
+  return query(collection(db, "usuarios"), where("rol", "==", "docente"), where("activo", "==", true));
+}
+
+export async function countDirectorTeachers({ db = firestore, count = getCountFromServer } = {}) {
+  const snapshot = await count(docentesActivos(db));
+  return snapshot.data().count;
+}
+
 export async function listDirectorTeachers() {
   const [teachersSnap, assignmentsSnap] = await Promise.all([
-    getDocs(query(collection(firestore, "usuarios"), where("rol", "==", "docente"), where("activo", "==", true))),
+    getDocs(docentesActivos(firestore)),
     getDocs(coleccionGestion(firestore, "asignaciones"))
   ]);
   const assignments = Object.fromEntries(rows(assignmentsSnap).map((item) => [item.id, item.cursos || {}]));
@@ -265,6 +276,36 @@ export function attendancePercent(records = []) {
   if (!records.length) return 0;
   const valid = records.filter((item) => isAttendanceValue(item.estado)).length;
   return Math.round((valid / records.length) * 100);
+}
+
+// Cada consulta entrega un arreglo nuevo. El índice se libera con ese arreglo
+// y no conserva identidad de alumnos al cambiar de usuario o de colegio.
+const resumenesAsistencia = new WeakMap();
+
+export function resumenAsistenciaAlumno(student, records) {
+  let indice = resumenesAsistencia.get(records);
+  if (!indice) {
+    indice = new Map();
+    for (const row of records) {
+      let entrada = indice.get(row.alumnoId);
+      if (!entrada) {
+        entrada = { records: [] };
+        indice.set(row.alumnoId, entrada);
+      }
+      entrada.records.push(row);
+    }
+    resumenesAsistencia.set(records, indice);
+  }
+  const entrada = indice.get(student.id);
+  if (!entrada) return { student, records: [], totals: attendanceTotals(), percent: 0, lastAbsence: "" };
+  if (!entrada.totals) {
+    const filas = entrada.records;
+    filas.sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+    entrada.totals = attendanceTotals(filas);
+    entrada.percent = attendancePercent(filas);
+    entrada.lastAbsence = [...filas].reverse().find((item) => normalizarEstadoAsistencia(item.estado) === "falta")?.fecha || "";
+  }
+  return { student, ...entrada };
 }
 
 export function courseName(courseId) {
