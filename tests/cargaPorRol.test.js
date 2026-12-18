@@ -358,7 +358,7 @@ test("el bloqueo de gestion se conserva antes de descargar las pantallas del doc
   app.fijarRuta("/docente/notas");
   await app.sesion("docente");
   await app.render();
-  assert.match(app.html(), /Gestion escolar pendiente/);
+  assert.match(app.html(), /Gestión escolar pendiente/);
   assert.deepEqual(app.descargados, []);
 });
 
@@ -448,7 +448,7 @@ test("el cambio de gestion invalida la pantalla que se estaba descargando", asyn
   app.cambiarGestion({ gestionActivaId: "2027", versionModelo: 2, gestionHabilitada: true });
   pendiente.resolver(app.modulos.docente);
   await anterior;
-  assert.match(app.html(), /La gestion escolar cambio/);
+  assert.match(app.html(), /La gestión escolar cambió/);
   assert.deepEqual(app.vinculados, []);
 });
 
